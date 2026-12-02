@@ -53,27 +53,27 @@ Monorepo. Os caminhos são relativos à raiz do repositório. Nenhum `apps/`,
 **Purpose**: proteger arquivos sensíveis **antes** de qualquer instalação e fixar o workspace.
 Bloqueia todas as User Stories.
 
-- [ ] T006 [P] Ampliar `.gitignore` (FR-021):
+- [X] T006 [P] Ampliar `.gitignore` (FR-021):
   - substituir as entradas específicas de `.env` por `.env` e `.env.*`, com a exceção `!.env.example`;
   - adicionar `*.key`, `*.p12`, `*.pfx`, `*.tsbuildinfo` e `.eslintcache`;
   - preservar `*.pem`, `.claude/settings.local.json`, `.turbo`, `node_modules`, saídas de build e logs.
-- [ ] T007 [P] Criar `.gitattributes` com `* text=auto eol=lf` (NFR-016). Rodar `git add --renormalize --dry-run .` e registrar se algum arquivo seria renormalizado; não renormalizar sem revisar
-- [ ] T008 [P] Criar `.nvmrc` com o conteúdo `24` (FR-007, decisão D3)
-- [ ] T009 Atualizar o `package.json` da raiz (FR-007):
+- [X] T007 [P] Criar `.gitattributes` com `* text=auto eol=lf` (NFR-016). Rodar `git add --renormalize --dry-run .` e registrar se algum arquivo seria renormalizado; não renormalizar sem revisar
+- [X] T008 [P] Criar `.nvmrc` com o conteúdo `24` (FR-007, decisão D3)
+- [X] T009 Atualizar o `package.json` da raiz (FR-007):
   - manter `name: nativcode-factory`, `private: true` e `packageManager: pnpm@11.25.0`;
   - definir `engines.node` como `">=24 <25"`;
   - fixar `turbo` em `2.11.13` exato, sem `^`;
   - manter `typescript` 7.0.2 e `prettier` 3.9.6 exatos.
-- [ ] T010 Confirmar na documentação oficial do pnpm `version-11.x` os nomes e valores das chaves (research.md §3) e registrar as fontes em `specs/001-factory-foundation/validation.md`:
+- [X] T010 Confirmar na documentação oficial do pnpm `version-11.x` os nomes e valores das chaves (research.md §3) e registrar as fontes em `specs/001-factory-foundation/validation.md`:
   - verificação estrita de engines;
   - prefixo de versão exato;
   - `minimumReleaseAge`, `trustPolicy`, `strictDepBuilds` e `blockExoticSubdeps`.
-- [ ] T011 Atualizar `pnpm-workspace.yaml` (FR-002, FR-003, FR-007):
+- [X] T011 Atualizar `pnpm-workspace.yaml` (FR-002, FR-003, FR-007):
   - manter os globs `apps/*/*`, `packages/shared/*` e `packages/products/*/*`;
   - adicionar as configurações confirmadas em T010, com `minimumReleaseAge: 1440` e `trustPolicy: no-downgrade`;
   - sem hoisting e sem `allowBuilds`.
-- [ ] T012 Remover `.npmrc`, que está vazio e é ignorado pelo pnpm 11 para essas chaves (research.md §3)
-- [ ] T013 Rodar `pnpm install` e conferir:
+- [X] T012 Remover `.npmrc`, que está vazio e é ignorado pelo pnpm 11 para essas chaves (research.md §3)
+- [X] T013 Rodar `pnpm install` e conferir:
   - `pnpm-lock.yaml` atualizado sem dependências novas;
   - `pnpm config get <chave>` retorna cada valor de T011;
   - `pnpm ls -r --depth -1` lista os 3 projetos.
@@ -195,7 +195,7 @@ clarificação Q2).
 **Independent Test**: os pacotes shared não dependem de produtos (`pnpm lint` passa), e
 `pnpm ls -r --depth 0` não mostra dependências de Next.js/React.
 
-- [ ] T025 [P] [US3] Limpar `packages/shared/eslint-config`:
+- [X] T025 [P] [US3] Limpar `packages/shared/eslint-config`:
   - remover `next.js` e `react-internal.js`;
   - remover o bloco `onlyWarn` de `base.js` (decisão D1);
   - em `package.json`, deixar só `exports` de `./base` e remover `@next/eslint-plugin-next`, `eslint-plugin-react-hooks`, `globals` e `eslint-plugin-only-warn`;

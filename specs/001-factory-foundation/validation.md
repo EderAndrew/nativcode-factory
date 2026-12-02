@@ -112,3 +112,235 @@ O workspace reconhece a raiz e os 2 pacotes compartilhados, como em research.md 
 
 Ambiente compatível (Node 24.23.0, pnpm 11.25.0, Turborepo 2.11.13, TypeScript 7.0.2) e
 estado inicial registrado.
+
+## Fase B — Proteção e workspace
+
+**Data**: 2026-12-02 · **Executor**: agente (Claude Code).
+
+### T006 — `.gitignore` (FR-021)
+
+- As entradas específicas de `.env` foram trocadas por `.env` e `.env.*`, com a exceção
+  `!.env.example`.
+- Entraram `*.key`, `*.p12`, `*.pfx`, `*.tsbuildinfo` e `.eslintcache`.
+- Continuam `*.pem`, `.claude/settings.local.json`, `.turbo`, `node_modules`, as saídas de
+  build e os logs.
+- A eficácia é verificada em T030.
+
+### T007 — `.gitattributes` (NFR-016)
+
+Conteúdo: `* text=auto eol=lf`.
+
+`git add --renormalize --dry-run .` lista todos os 56 arquivos versionados, então não
+distingue o que mudaria. O estado real do índice:
+
+```text
+$ git ls-files --eol | awk '{print $1, $2}' | sort | uniq -c
+  55 i/lf w/lf
+   1 i/none w/none
+```
+
+Todos os arquivos já estão em LF. O único `i/none` é o `.npmrc` vazio, removido em T012.
+Nenhum arquivo precisa ser renormalizado, e nada foi renormalizado.
+
+### T008 — `.nvmrc`
+
+Conteúdo: `24`. Com ele, `nvm use` sem argumento ativa `v24.23.0`.
+
+### T009 — `package.json` da raiz
+
+```diff
+-    "turbo": "^2.11.13",
++    "turbo": "2.11.13",
+-    "node": ">=24"
++    "node": ">=24 <25"
+```
+
+`name`, `private`, `packageManager: pnpm@11.25.0`, `typescript 7.0.2` e `prettier 3.9.6`
+não mudaram.
+
+### T010 — Chaves do pnpm 11.x (fontes)
+
+Páginas consultadas em 2026-12-02 (todas HTTP 200). Nenhuma informa a versão documentada,
+e o índice menciona recursos "Since v12.x". Por isso cada chave também foi confirmada com
+o pnpm 11.25.0 instalado (`pnpm config get`, abaixo).
+
+| Necessidade | Chave | Fonte | Default documentado |
+|---|---|---|---|
+| Engines estrito | `engineStrict` | <https://pnpm.io/11.x/settings/cli#enginestrict> | `false` |
+| Versão exata | `saveExact` | <https://pnpm.io/11.x/settings/other#saveprefix> | `false` |
+| Idade mínima | `minimumReleaseAge` (minutos) | <https://pnpm.io/11.x/settings/dependency-resolution#minimumreleaseage> | `1440` |
+| Política de confiança | `trustPolicy` (`no-downgrade` \| `off`) | <https://pnpm.io/11.x/settings/dependency-resolution#trustpolicy> | `off` |
+| Build scripts | `strictDepBuilds` | <https://pnpm.io/11.x/settings/build#strictdepbuilds> | `true` |
+| Fontes exóticas | `blockExoticSubdeps` | <https://pnpm.io/11.x/settings/dependency-resolution#blockexoticsubdeps> | `true` |
+| Escopo do `.npmrc` | — | <https://pnpm.io/11.x/settings> ("Only auth, registry, TLS, proxy, and `local-address` settings are read from `.npmrc` files.") | — |
+
+Escolha do prefixo: a documentação descreve `savePrefix: '='` como fixação exata, mas ele
+grava `=1.2.3`. O valor `''` é aceito, porém sem significado documentado. `saveExact: true`
+"saves the resolved version without a range operator", o mesmo formato já usado no
+repositório (`"typescript": "7.0.2"`). Exceções de confiança, se necessárias, usam
+`trustPolicyExclude` (`string[]`, default `[]`).
+
+### T011 — `pnpm-workspace.yaml`
+
+Os globs foram mantidos, e foram adicionadas as chaves `engineStrict: true`,
+`saveExact: true`, `minimumReleaseAge: 1440`, `trustPolicy: no-downgrade`,
+`strictDepBuilds: true` e `blockExoticSubdeps: true`. Não há hoisting nem `allowBuilds`.
+
+```text
+$ pnpm config get engineStrict        → true
+$ pnpm config get saveExact           → true
+$ pnpm config get minimumReleaseAge   → 1440
+$ pnpm config get trustPolicy         → no-downgrade
+$ pnpm config get strictDepBuilds     → true
+$ pnpm config get blockExoticSubdeps  → true
+```
+
+### T012 — `.npmrc`
+
+Removido com `git rm .npmrc` (arquivo vazio, 0 bytes).
+
+### T013 — `pnpm install` (**FALHOU**, bloqueado)
+
+```text
+$ pnpm install
+Scope: all 3 workspace projects
+✗ Lockfile failed supply-chain policy check (200 entries in 2.3s)
+[ERR_PNPM_TRUST_DOWNGRADE] 1 lockfile entries failed verification:
+  semver@6.3.1 High-risk trust downgrade for "semver@6.3.1" (possible package takeover)
+```
+
+O `pnpm-lock.yaml` não foi alterado (`git diff --stat pnpm-lock.yaml` vazio).
+`pnpm ls -r --depth -1` continua listando os 3 projetos.
+
+Origem da entrada (`pnpm why semver -r`):
+
+```text
+semver@6.3.1
+├─┬ @babel/core@7.29.7
+│ └─┬ eslint-plugin-react-hooks@7.1.1
+│   └── @nativcode/eslint-config@0.0.0 (devDependencies)
+└─┬ @babel/helper-compilation-targets@7.29.7
+  └── @babel/core@7.29.7
+```
+
+`semver@6.3.1` chega **somente** por `eslint-plugin-react-hooks`, que T025 remove. O
+restante da árvore usa `semver@7.8.5`. A causa do rebaixamento de confiança não foi
+investigada além disso, e a decisão de como prosseguir está com o responsável.
+
+#### T013 — segunda tentativa, após antecipar T025
+
+Por decisão do responsável (2026-12-02), T025 foi antecipada para tirar
+`eslint-plugin-react-hooks`, e com ele `semver@6.3.1`, da árvore sem abrir exceção na
+política. O registro de T025 fica na seção da Fase D.
+
+```text
+$ pnpm install
+✗ Lockfile failed supply-chain policy check (200 entries in 1.2s)
+[ERR_PNPM_TRUST_DOWNGRADE] 1 lockfile entries failed verification:
+  semver@6.3.1 High-risk trust downgrade for "semver@6.3.1" (possible package takeover)
+```
+
+O pnpm verifica as entradas **existentes** do lockfile antes de re-resolver. Por isso
+remover a dependência do `package.json` não basta: a entrada antiga continua no lockfile
+(`grep -c 'semver@6' pnpm-lock.yaml` → 2). O lockfile não foi alterado. Uma poda com
+`--trust-policy=off` foi recusada pela política do agente, e a decisão está com o
+responsável.
+
+## Fase D — Recursos compartilhados (T025 antecipada)
+
+### T025 — Limpeza de `packages/shared/eslint-config`
+
+Antecipada durante a Fase B, por decisão do responsável, para resolver o bloqueio de T013.
+
+- `next.js` e `react-internal.js` foram removidos (`git rm`).
+- O import e o bloco `onlyWarn` saíram de `base.js` (decisão D1).
+- `package.json`: `exports` agora tem só `./base`. Saíram `@next/eslint-plugin-next`,
+  `eslint-plugin-react-hooks`, `globals` e `eslint-plugin-only-warn`. Ficaram 7
+  devDependencies: `@babel/core`, `@babel/eslint-parser`, `@babel/preset-typescript`,
+  `@eslint/js`, `eslint`, `eslint-config-prettier`, `eslint-plugin-turbo`.
+- O `README.md` do pacote passou a descrever só o preset `base`, com exemplo de uso.
+
+O lockfile ainda não reflete essa remoção (pendente de T013, depois T027).
+
+#### T013 — terceira tentativa: lockfile recriado (concluída)
+
+O responsável decidiu (2026-12-02) recriar o lockfile como o pnpm recomenda, com a
+política ativa em toda a resolução.
+
+```text
+$ pnpm clean --lockfile
+Removing node_modules
+Removing packages/shared/eslint-config/node_modules
+Removing pnpm-lock.yaml
+
+$ pnpm install
+Scope: all 3 workspace projects
+Packages: +134
+devDependencies:
++ prettier 3.9.6 (3.9.8 is available)
++ turbo 2.11.13
++ typescript 7.0.2
+Done in 10.2s using pnpm v11.25.0          (exit 0)
+
+$ pnpm install --frozen-lockfile
+Already up to date                          (exit 0)
+
+$ grep -c 'semver@6' pnpm-lock.yaml
+0
+
+$ git diff --stat pnpm-lock.yaml
+ pnpm-lock.yaml | 919 +++++++++++++++++----------------------------------------
+ 1 file changed, 272 insertions(+), 647 deletions(-)
+```
+
+Comparação das entradas `packages:` do lockfile, antes e depois:
+
+- **Pacotes**: 200 → 158.
+- **Dependências diretas**: nenhuma nova e nenhuma alterada. As versões de
+  `package.json` (raiz e pacotes) são as mesmas, e `prettier` continua em 3.9.6, sem
+  atualização.
+- **Removidos** (28 nomes), incluindo os pacotes tirados em T025: `@next/eslint-plugin-next`,
+  `eslint-plugin-react-hooks`, `eslint-plugin-only-warn`, `globals`, `zod`,
+  `zod-validation-error`, `hermes-parser`, `fast-glob`, `micromatch`, `lru-cache`, entre
+  outros.
+- **Transitivos novos** (4 nomes):
+
+  | Pacote | Trazido por |
+  |---|---|
+  | `@humanfs/types@0.15.0` | `@humanfs/core@0.19.2` ← `eslint@10.9.1` |
+  | `@isaacs/nonrecursive-glob-match@1.1.0` | `minimatch@11.0.10` ← `@eslint/config-array` ← `eslint` |
+  | `verkit@0.5.0` | `@babel/helper-compilation-targets@8.0.7` ← `@babel/core@8.0.1` |
+  | `flru@1.0.2` | `@babel/helper-compilation-targets@8.0.7` ← `@babel/core@8.0.1` |
+
+- **Transitivos atualizados** dentro dos intervalos declarados (45 entradas): a linha
+  `@babel/*` 7.x desapareceu (só restava pelo `eslint-plugin-react-hooks`) e a 8.x subiu
+  para 8.0.6–8.1.4; `semver` 6.3.1/7.8.5 → 7.8.6; `minimatch` 10.2.6 → 11.0.10;
+  `cross-spawn` 7.0.6 → 7.1.2; e outros.
+- **Pré-lançamento**: `@jridgewell/gen-mapping@0.4.0-beta.0`. O `@babel/generator@8.1.4`
+  declara essa versão exata, então é uma escolha da dependência, não uma resolução de
+  intervalo (dist-tags: `latest` 0.3.13, `beta` 0.4.0-beta.0). A pendência é avaliada na
+  auditoria (T032) e justificada no ADR 0003 (T040).
+
+```text
+$ pnpm config get <chave>
+engineStrict = true · saveExact = true · minimumReleaseAge = 1440
+trustPolicy = no-downgrade · strictDepBuilds = true · blockExoticSubdeps = true
+
+$ pnpm ls -r --depth -1
+nativcode-factory <raiz> (PRIVATE)
+@nativcode/eslint-config@0.0.0 packages/shared/eslint-config (PRIVATE)
+@nativcode/typescript-config@0.0.0 packages/shared/typescript-config (PRIVATE)
+```
+
+O install terminou sem erro com `strictDepBuilds: true`, então nenhuma dependência tem
+build script pendente de liberação. A verificação formal fica para T034.
+
+**Divergência em relação ao texto de T013**: a tarefa previa "lockfile atualizado sem
+dependências novas". Não há dependência direta nova, mas há 4 transitivos novos e 45
+atualizados, consequência da recriação do lockfile decidida pelo responsável.
+
+### Checkpoint B
+
+A proteção de secrets está ativa (T006), o workspace está configurado (T011, confirmado por
+`pnpm config get`) e o lockfile está consistente, aprovado pela política de supply chain e
+reproduzível com `--frozen-lockfile`.
