@@ -1,0 +1,78 @@
+# CLAUDE.md — nativcode-factory
+
+Monorepo da fábrica de produtos NativCode. Cada produto é independente, pequeno e resolve
+uma dor principal.
+
+## Fonte das regras
+
+- **Constitution**: [`.specify/memory/constitution.md`](.specify/memory/constitution.md).
+  Ela prevalece sobre este arquivo, planos, specs e templates. Em caso de conflito, siga a
+  Constitution e aponte o conflito.
+- **Especificações**: `specs/<feature>/` (`spec.md`, `plan.md`, `tasks.md`), geradas pelo
+  Spec Kit.
+- **Segurança**: [`SECURITY.md`](SECURITY.md) e `docs/security/`.
+- **Decisões**: ADRs em `docs/adr/`.
+- **Turborepo**: siga [`AGENTS.md`](AGENTS.md) antes de alterar configuração ou comandos do
+  Turborepo.
+
+@AGENTS.md
+
+## Fluxo de trabalho (Spec Kit)
+
+Nenhuma implementação sem spec aprovada. Ordem:
+
+1. `/speckit-specify`: dor, público, escopo mínimo, exclusões, critérios de aceitação,
+   hipótese comercial.
+2. `/speckit-clarify`: quando houver ambiguidades relevantes.
+3. `/speckit-plan`: arquitetura mínima (nível A, B ou C), riscos de segurança, testes,
+   identidade do produto.
+4. `/speckit-tasks`, depois `/speckit-analyze` antes de implementar.
+5. `/speckit-implement`: incremental, com lint, typecheck, testes e build.
+
+Mudança de escopo durante a implementação: pare e atualize a spec antes de continuar.
+
+## Regras para agentes
+
+- Não inventar requisitos, ampliar escopo ou declarar testes executados sem evidência
+  (saída real dos comandos).
+- Não criar diretórios, pacotes, abstrações ou dependências antes de uma necessidade atual.
+- Produtos não importam código interno de outros produtos; `packages/shared/*` nunca
+  depende de produtos.
+- Não acessar secrets sem necessidade; nunca registrar secrets ou dados pessoais em código,
+  logs, commits ou specs.
+- Não publicar, fazer deploy, alterar bancos remotos ou executar ações destrutivas sem
+  autorização explícita.
+- Não enviar dados pessoais ou código confidencial a serviços externos sem permissão.
+- Decisões que exigem ADR (arquitetura, autenticação, persistência, pagamentos, deploy,
+  exceções etc.) devem ser propostas como ADR, não aplicadas silenciosamente.
+
+## Estrutura
+
+Criada incrementalmente, conforme os produtos avançam. Hoje existe apenas:
+
+```text
+packages/shared/eslint-config      # @nativcode/eslint-config
+packages/shared/typescript-config  # @nativcode/typescript-config
+```
+
+Destino de cada coisa nova:
+
+- App de produto: `apps/<produto>/web | api | mobile`
+- Módulos de produto: `packages/products/<produto>/<modulo>`
+- Biblioteca compartilhada comprovadamente reutilizável: `packages/shared/<nome>`
+
+Pacotes usam o escopo `@nativcode/`; pacotes de produto usam `@nativcode/<produto>-<modulo>`.
+
+## Comandos
+
+Gerenciador: pnpm. Node >= 24.
+
+```sh
+pnpm install
+pnpm turbo run lint check-types build          # verificação completa
+pnpm turbo run build --filter=<pacote>...      # um produto e suas dependências
+pnpm format
+```
+
+Antes de declarar uma tarefa concluída: lint, typecheck, testes e build do produto afetado,
+com a saída real verificada.
