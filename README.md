@@ -260,3 +260,21 @@ Um produto pode ir para um repositório próprio copiando:
    `pnpm-workspace.yaml`, `turbo.json`, `.nvmrc`).
 
 Como produtos não dependem uns dos outros, nenhum outro produto precisa ser editado.
+
+## Documentação
+
+| Onde                                                                 | O que guarda                                                                       |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| [`.specify/memory/constitution.md`](.specify/memory/constitution.md) | Princípios e regras; prevalece sobre todos os outros documentos                    |
+| [`specs/`](specs/)                                                   | Uma pasta por feature (`spec.md`, `plan.md`, `tasks.md`, evidências), via Spec Kit |
+| [`docs/adr/`](docs/adr/README.md)                                    | Decisões técnicas (ADRs): formato, estados e índice                                |
+| [`docs/security/`](docs/security/README.md)                          | Baseline de segurança, limitações e documentos de segurança por produto            |
+| [`SECURITY.md`](SECURITY.md)                                         | Política de segurança e como reportar vulnerabilidades                             |
+| [`CLAUDE.md`](CLAUDE.md)                                             | Fluxo de trabalho e regras para pessoas e agentes                                  |
+
+Diretórios previstos, criados só quando houver o primeiro conteúdo real (nunca vazios):
+
+- `docs/design/`: identidade visual e padrões de interface comuns;
+- `docs/engineering/`: guias de engenharia que não são decisões nem specs;
+- `docs/products/<produto>/`: documentação de um produto (visão, métricas, operação);
+- `templates/`: modelos reutilizáveis de arquivos ou pacotes.

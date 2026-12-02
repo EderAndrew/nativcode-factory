@@ -970,3 +970,87 @@ Controles aplicados e verificados: arquivos sensíveis ignorados, nenhum secret 
 conteúdo nem no histórico, auditoria zerada após a atualização do `eslint`, configurações de
 supply chain ativas, e lockfile congelado comprovado pelo caso negativo. As limitações
 estão documentadas em `docs/security/README.md`.
+
+## US6 — Documentar decisões técnicas (Phase 8; Fase G do plano)
+
+### T037 — `docs/adr/README.md`
+
+Formato com os 13 campos (título, status, data, contexto, decisão, alternativas,
+justificativa, consequências, riscos, controles, forma de verificação, implicações de
+segurança, referências), seção extra "Exceção à Constitution" para exceções, os 4 estados,
+a regra "decisão aceita não é reescrita" (substituição por novo ADR), regra de numeração
+(4 dígitos, sem reaproveitar números) e índice dos ADRs 0001–0004. Registra também que a
+arquitetura progressiva não tem ADR (D2).
+
+### T038–T041 — ADRs 0001–0004 (status "Proposto", 2026-12-02)
+
+| ADR  | Conteúdo do plan.md, seção "ADRs"                                                                                                                                                                                                                                                                                                                   |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0001 | Alternativas Nx, só pnpm workspaces e multi-repo; seis tarefas; cache só local; telemetria e opt-out; limitações                                                                                                                                                                                                                                    |
+| 0002 | Organização por produto; matriz; script próprio × `turbo boundaries` (experimental) × plugins; publicação independente; extração; limitações de T024; seção "Exceção à Constitution" com escopo, controle compensatório (`pnpm lint` local), prazo (antes do merge do primeiro produto) e aprovação (2026-12-02)                                    |
+| 0003 | Node 24 × 26 × 22; pnpm 11 × 12; versões exatas; lockfile; as seis chaves do pnpm; atualização controlada; tratamento de vulnerabilidades; Babel × typescript-eslint; justificativa de cada dependência (SC-007); resultado da auditoria de T032–T033; exceções de `trustPolicy` (nenhuma); justificativa dos dois pacotes de configuração (FR-006) |
+| 0004 | Secrets, configurações locais, supply chain, menor privilégio, limitações e controles futuros (CI, secret scanning, push protection, Dependabot)                                                                                                                                                                                                    |
+
+Verificações feitas ao escrever:
+
+- `turbo run --affected`, citado no ADR 0002 como caminho para identificar produtos
+  afetados, está documentado sem marca de experimental em
+  `node_modules/turbo/docs/reference/run.mdx` e `crafting-your-repository/constructing-ci.mdx`
+  (2.11.13), ao contrário de `turbo boundaries`.
+- O ADR 0003 registra as duas versões de pré-lançamento da árvore, pendência aberta em
+  T013:
+
+  ```text
+  $ grep -E "^  '?[^ ]+@[0-9]+\.[0-9]+\.[0-9]+-[a-z][^:]*'?:$" pnpm-lock.yaml | sort -u
+    '@jridgewell/gen-mapping@0.4.0-beta.0':   ← @babel/generator@8.1.4 (dist-tags: latest 0.3.13, beta 0.4.0-beta.0)
+    gensync@1.0.0-beta.2:                     ← @babel/core@8.0.1 (dist-tag latest = 1.0.0-beta.2)
+  ```
+
+- A tabela de dependências do ADR 0003 confere com `pnpm ls -r --depth 0` (T027 mais a
+  atualização do `eslint` em T033): 3 na raiz, 7 em `@nativcode/eslint-config`, 0 em
+  `@nativcode/typescript-config`.
+
+Conferência automática (script Node, sem dependências):
+
+```text
+links relativos quebrados em README.md, docs/security/README.md e docs/adr/*.md: 0
+0001-monorepo-turborepo-pnpm.md               campos obrigatórios faltando: nenhum
+0002-product-independence-and-boundaries.md   campos obrigatórios faltando: nenhum
+0003-dependency-and-runtime-management.md     campos obrigatórios faltando: nenhum
+0004-initial-security-baseline.md             campos obrigatórios faltando: nenhum
+```
+
+### T042 — README, seção "Documentação" (FR-017)
+
+Tabela com Constitution, `specs/`, `docs/adr/`, `docs/security/`, `SECURITY.md` e
+`CLAUDE.md`, e a convenção de `docs/design/`, `docs/engineering/`,
+`docs/products/<produto>/` e `templates/`, criados só com o primeiro conteúdo real.
+
+```text
+$ pnpm exec prettier --check README.md docs/adr/*.md
+All matched files use Prettier code style!
+
+$ git diff a1ef592 -- .specify/memory/constitution.md | wc -l
+0
+```
+
+### T043 — Aceite dos ADRs (SC-010)
+
+O responsável pela NativCode revisou e aprovou explicitamente os ADRs 0001–0004 em
+2026-12-02 (resposta "Aprovar os 4" à pergunta do agente). Mudanças:
+
+- campo Status de cada ADR: "Proposto" → "Aceito (2026-12-02, aprovado pelo responsável
+  pela NativCode)";
+- índice em `docs/adr/README.md`: os 4 ADRs como "Aceito";
+- ADR 0002, "Exceção à Constitution": "ainda segue para aceite (T043)" → "o ADR foi
+  aceito na mesma data".
+
+```text
+$ grep -h '^- \*\*Status\*\*' docs/adr/000*.md
+- **Status**: Aceito (2026-12-02, aprovado pelo responsável pela NativCode)   (×4)
+```
+
+### Checkpoint G
+
+Decisões da fase registradas e aceitas em 4 ADRs; a partir do README, a seção
+"Documentação" leva a `docs/adr/` e a `docs/security/`; Constitution sem diff.

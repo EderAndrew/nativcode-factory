@@ -264,25 +264,25 @@ Cada ADR contém título, status ("Proposto"), data, contexto, decisão, alterna
 justificativa, consequências, **riscos, controles, forma de verificação**, implicações de
 segurança e referências (Constitution, "ADRs e política de segurança").
 
-- [ ] T037 [P] [US6] Criar `docs/adr/README.md`: formato obrigatório com os campos exigidos pela Constitution (listados acima), estados (proposto, aceito, substituído, rejeitado), regra de numeração, regra "decisão aceita não é reescrita" e índice dos ADRs
-- [ ] T038 [P] [US6] Criar `docs/adr/0001-monorepo-turborepo-pnpm.md` com o conteúdo listado no plan.md, seção "ADRs", item 1
-- [ ] T039 [P] [US6] Criar `docs/adr/0002-product-independence-and-boundaries.md` com o conteúdo listado no plan.md, seção "ADRs", item 2. Incluir as limitações de T024 e a seção "Exceção à Constitution" (Governance):
+- [X] T037 [P] [US6] Criar `docs/adr/README.md`: formato obrigatório com os campos exigidos pela Constitution (listados acima), estados (proposto, aceito, substituído, rejeitado), regra de numeração, regra "decisão aceita não é reescrita" e índice dos ADRs
+- [X] T038 [P] [US6] Criar `docs/adr/0001-monorepo-turborepo-pnpm.md` com o conteúdo listado no plan.md, seção "ADRs", item 1
+- [X] T039 [P] [US6] Criar `docs/adr/0002-product-independence-and-boundaries.md` com o conteúdo listado no plan.md, seção "ADRs", item 2. Incluir as limitações de T024 e a seção "Exceção à Constitution" (Governance):
   - escopo: fronteiras de importação verificadas em CI e identificação de produtos afetados pelo CI (Constitution VII e "Organização e limites do monorepo");
   - controle compensatório: `pnpm lint` local obrigatório;
   - prazo: antes do merge do primeiro produto em `apps/` ou `packages/products/`;
   - aprovação: responsável, 2026-12-02 (exceção aprovada; o ADR ainda segue para aceite em T043).
-- [ ] T040 [P] [US6] Criar `docs/adr/0003-dependency-and-runtime-management.md` com o conteúdo listado no plan.md, seção "ADRs", item 3, mais:
+- [X] T040 [P] [US6] Criar `docs/adr/0003-dependency-and-runtime-management.md` com o conteúdo listado no plan.md, seção "ADRs", item 3, mais:
   - a lista de justificativa de **cada** dependência instalada (SC-007);
   - o resultado da auditoria de T032–T033;
   - exceções de `trustPolicy`, se houver;
   - justificativa de `@nativcode/eslint-config` e `@nativcode/typescript-config` como necessidade atual do FR-006 (configurações padronizadas), e não de uso futuro; os presets por framework só voltam com uma spec de produto.
 
   Depende de T033.
-- [ ] T041 [P] [US6] Criar `docs/adr/0004-initial-security-baseline.md` com o conteúdo listado no plan.md, seção "ADRs", item 4. Depende de T035
-- [ ] T042 [US6] Adicionar ao `README.md` a seção "Documentação" (FR-017):
+- [X] T041 [P] [US6] Criar `docs/adr/0004-initial-security-baseline.md` com o conteúdo listado no plan.md, seção "ADRs", item 4. Depende de T035
+- [X] T042 [US6] Adicionar ao `README.md` a seção "Documentação" (FR-017):
   - Constitution, `specs/`, `docs/adr/`, `docs/security/` e `SECURITY.md`;
   - convenção de `docs/design/`, `docs/engineering/`, `docs/products/<produto>/` e `templates/`, que só são criados com o primeiro conteúdo real.
-- [ ] T043 [US6] Pedir ao responsável a revisão dos ADRs 0001–0004 e mudar o status para "Aceito" em `docs/adr/*.md` **somente** após aprovação explícita (SC-010)
+- [X] T043 [US6] Pedir ao responsável a revisão dos ADRs 0001–0004 e mudar o status para "Aceito" em `docs/adr/*.md` **somente** após aprovação explícita (SC-010)
 
 **Checkpoint G**: documentação completa e decisões rastreáveis.
 
