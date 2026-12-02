@@ -1,4 +1,6 @@
-# CLAUDE.md — nativcode-factory
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 Monorepo da fábrica de produtos NativCode. Cada produto é independente, pequeno e resolve
 uma dor principal.
@@ -10,8 +12,12 @@ uma dor principal.
   Constitution e aponte o conflito.
 - **Especificações**: `specs/<feature>/` (`spec.md`, `plan.md`, `tasks.md`), geradas pelo
   Spec Kit.
-- **Segurança**: [`SECURITY.md`](SECURITY.md) e `docs/security/`.
-- **Decisões**: ADRs em `docs/adr/`.
+- **Segurança**: [`SECURITY.md`](SECURITY.md) e `docs/security/` (ainda não criado).
+- **Decisões**: ADRs em `docs/adr/` (ainda não criado; o primeiro ADR cria o diretório).
+- **Stack**: catálogo na seção "Stack tecnológica e arquitetura progressiva" da
+  Constitution (Next.js + shadcn/ui + Tailwind, Zod, TanStack Query, Drizzle + PostgreSQL,
+  NestJS, Expo, Vitest/Playwright). É um catálogo de opções, não uma lista de instalações:
+  cada dependência entra só quando houver necessidade atual.
 - **Turborepo**: siga [`AGENTS.md`](AGENTS.md) antes de alterar configuração ou comandos do
   Turborepo.
 
@@ -30,6 +36,15 @@ Nenhuma implementação sem spec aprovada. Ordem:
 5. `/speckit-implement`: incremental, com lint, typecheck, testes e build.
 
 Mudança de escopo durante a implementação: pare e atualize a spec antes de continuar.
+
+Níveis de arquitetura (Constitution):
+
+- **A — Micro App**: Next.js, UI e regras locais; sem backend dedicado nem banco por padrão.
+- **B — Micro-SaaS**: Next.js com server-side e persistência quando necessários; NestJS
+  só se uma API dedicada se justificar.
+- **C — Multiplataforma**: Expo quando a necessidade nativa for validada.
+
+Subir de nível não é obrigatório; comece pelo menor nível que resolve a dor.
 
 ## Regras para agentes
 
@@ -62,6 +77,17 @@ Destino de cada coisa nova:
 - Biblioteca compartilhada comprovadamente reutilizável: `packages/shared/<nome>`
 
 Pacotes usam o escopo `@nativcode/`; pacotes de produto usam `@nativcode/<produto>-<modulo>`.
+Os globs de `pnpm-workspace.yaml` (`apps/*/*`, `packages/shared/*`,
+`packages/products/*/*`) exigem exatamente essa profundidade de diretório.
+
+Configs compartilhadas (adicione como dependência `workspace:*`):
+
+- ESLint (flat config, ESM): `@nativcode/eslint-config/base`, `/next-js`,
+  `/react-internal`. Inclui `eslint-plugin-only-warn`, então problemas de lint aparecem
+  como avisos, não como erros.
+- TypeScript: estenda `@nativcode/typescript-config/base.json`, `nextjs.json` ou
+  `react-library.json`. A base é `strict`, com `noUncheckedIndexedAccess` e
+  `module`/`moduleResolution` `NodeNext`.
 
 ## Comandos
 
@@ -71,8 +97,13 @@ Gerenciador: pnpm. Node >= 24.
 pnpm install
 pnpm turbo run lint check-types build          # verificação completa
 pnpm turbo run build --filter=<pacote>...      # um produto e suas dependências
-pnpm format
+pnpm format                                     # prettier em **/*.{ts,tsx,md}
 ```
+
+Tasks do Turborepo (`turbo.json`): `build`, `lint`, `check-types` (dependem das mesmas tasks
+nas dependências) e `dev` (sem cache, persistente). Ainda não há task `test` nem test
+runner. Quando o primeiro produto adotar Vitest, adicione a task `test` ao `turbo.json`
+(siga `AGENTS.md`) e documente aqui como rodar um único teste.
 
 Antes de declarar uma tarefa concluída: lint, typecheck, testes e build do produto afetado,
 com a saída real verificada.
