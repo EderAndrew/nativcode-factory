@@ -91,13 +91,13 @@ Bloqueia todas as User Stories.
 **Independent Test**: em clone limpo, seguir o README até `pnpm install --frozen-lockfile`
 concluir sem erro. Não há aplicações no repositório.
 
-- [ ] T014 [US1] Reescrever `README.md` com estas seções (FR-008):
+- [X] T014 [US1] Reescrever `README.md` com estas seções (FR-008):
   - propósito da fábrica e a declaração de que ainda não existem aplicações;
   - princípios, em resumo com link para `.specify/memory/constitution.md`, sem duplicá-la;
   - pré-requisitos: Node 24 via `nvm use` lendo `.nvmrc`, e `corepack enable pnpm`;
   - instalação com `pnpm install --frozen-lockfile`;
   - opt-out de telemetria do Turborepo.
-- [ ] T015 [US1] Verificar e registrar em `specs/001-factory-foundation/validation.md`:
+- [X] T015 [US1] Verificar e registrar em `specs/001-factory-foundation/validation.md`:
   - ausência de `apps/` e de qualquer aplicação demonstrativa (SC-006);
   - comportamento de `nvm exec 22 pnpm install --frozen-lockfile`, que deve falhar indicando a versão exigida (US1, cenário 4);
   - depois, voltar para `nvm use 24`.

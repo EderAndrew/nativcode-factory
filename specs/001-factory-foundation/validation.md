@@ -246,6 +246,80 @@ remover a dependência do `package.json` não basta: a entrada antiga continua n
 `--trust-policy=off` foi recusada pela política do agente, e a decisão está com o
 responsável.
 
+## US1 — Inicializar a fábrica (Phase 3; README é parte da Fase G do plano)
+
+### T014 — `README.md` reescrito (FR-008, parcial)
+
+Seções criadas nesta tarefa:
+
+- propósito da fábrica, com a declaração explícita de que ainda não existe nenhuma aplicação;
+- "Princípios": lista dos oito princípios, só pelo nome, com link para
+  `.specify/memory/constitution.md`; nenhuma regra foi copiada;
+- "Pré-requisitos": Node 24 por `.nvmrc` (`nvm install` / `nvm use`, inclusive em cada
+  terminal novo) e `corepack enable pnpm` (pnpm 11.25.0 via `packageManager`);
+- "Instalação": `pnpm install --frozen-lockfile`;
+- "Telemetria do Turborepo": `pnpm exec turbo telemetry disable`, `... status`, e as
+  variáveis `TURBO_TELEMETRY_DISABLED=1` / `DO_NOT_TRACK=1`. Comandos conferidos em
+  `node_modules/turbo/docs/telemetry.mdx` (turbo 2.11.13), conforme AGENTS.md.
+
+Removidos do README antigo: `pnpm install` sem `--frozen-lockfile`, o comando
+`pnpm turbo run lint check-types build` e a frase sobre `apps/<produto>/`. Voltam nas
+tarefas que os definem: "Comandos" (T019), produtos (T024), bibliotecas compartilhadas
+(T029), "Documentação" (T042) e "Arquitetura progressiva" (T044). FR-008 só fica completo
+depois delas.
+
+`pnpm exec turbo telemetry status` nesta máquina:
+
+```text
+Status: Enabled
+```
+
+A telemetria não foi desativada: o README documenta o opt-out, e aplicá-lo é escolha de
+cada desenvolvedor na própria máquina.
+
+### T015 — Verificações de US1
+
+**Ausência de aplicações (SC-006):**
+
+```text
+$ ls -d apps
+ls: apps: No such file or directory
+
+$ find . -path ./node_modules -prune -o -name package.json -print | grep -v node_modules
+./package.json
+./packages/shared/eslint-config/package.json
+./packages/shared/typescript-config/package.json
+
+$ git ls-files | grep -iE '(^|/)(apps|examples?|demo)(/|$)'
+(nenhuma saída; exit 1)
+```
+
+**Instalação com Node 22 (US1, cenário 4):**
+
+```text
+$ nvm exec 22 pnpm install --frozen-lockfile
+Running node v22.23.2 (npm v10.9.8)
+[ERR_PNPM_UNSUPPORTED_ENGINE] Unsupported environment (bad pnpm and/or Node.js version)
+
+Your Node version is incompatible with "<raiz>".
+
+Expected version: >=24 <25
+Got: v22.23.2
+
+This is happening because the package's manifest has an engines.node field specified.
+To fix this issue, install the required Node version.
+exit:1
+```
+
+A instalação falha e informa a versão exigida (`>=24 <25`). Depois, `nvm use 24` →
+`v24.23.0`. A falha não alterou nenhum arquivo versionado (`git status` só mostra o
+`README.md` da T014).
+
+### Checkpoint US1
+
+O README leva da clonagem até `pnpm install --frozen-lockfile`, e o repositório não contém
+aplicações. A reprodução em clone limpo por outra pessoa fica para a T048.
+
 ## Fase D — Recursos compartilhados (T025 antecipada)
 
 ### T025 — Limpeza de `packages/shared/eslint-config`

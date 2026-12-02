@@ -3,17 +3,73 @@
 Monorepo da fábrica de produtos NativCode: produtos pequenos e independentes, cada um
 resolvendo uma dor principal.
 
-- Regras: [Constitution](.specify/memory/constitution.md)
+Este repositório contém apenas a fundação da fábrica (workspace, configurações
+compartilhadas e documentação). **Ainda não existe nenhuma aplicação**: nenhum produto,
+nenhum exemplo e nenhuma demonstração.
+
 - Como trabalhar (pessoas e agentes): [CLAUDE.md](CLAUDE.md)
 - Segurança: [SECURITY.md](SECURITY.md)
 
-## Começar
+## Princípios
 
-Requer Node >= 24 e pnpm.
+As regras da fábrica estão na [Constitution](.specify/memory/constitution.md), que
+prevalece sobre este README. Em resumo:
+
+1. Simplicidade e qualidade.
+2. Independência dos produtos.
+3. Engenharia pragmática.
+4. Desenvolvimento orientado por especificações.
+5. Segurança e privacidade desde a concepção.
+6. Design centrado no usuário.
+7. Qualidade verificável e entregas independentes.
+8. Experimentação comercial orientada por evidências.
+
+Os detalhes e as obrigações de cada princípio estão somente na Constitution.
+
+## Pré-requisitos
+
+- Git.
+- Node.js 24, a versão definida em [`.nvmrc`](.nvmrc). Com nvm:
+
+  ```sh
+  nvm install   # só na primeira vez
+  nvm use
+  ```
+
+  `nvm use` precisa ser executado em cada terminal novo se o Node padrão do nvm for outro.
+  A instalação falha com outras versões do Node (`engines` + `engineStrict`).
+
+- pnpm 11.25.0, a versão fixada em `packageManager` no `package.json`. Com Corepack (já
+  incluído no Node 24):
+
+  ```sh
+  corepack enable pnpm
+  ```
+
+Nenhuma credencial, token ou privilégio de administrador é necessário.
+
+## Instalação
 
 ```sh
-pnpm install
-pnpm turbo run lint check-types build
+git clone <url-do-repositório>
+cd nativcode-factory
+nvm use
+corepack enable pnpm
+pnpm install --frozen-lockfile
 ```
 
-Novos produtos começam com `/speckit-specify` (GitHub Spec Kit) e ficam em `apps/<produto>/`.
+`--frozen-lockfile` instala exatamente as versões de `pnpm-lock.yaml` e falha se o lockfile
+estiver desatualizado. As políticas de dependências (idade mínima de publicação, confiança
+dos pacotes, scripts de build) estão em `pnpm-workspace.yaml` e também valem nesta etapa.
+
+## Telemetria do Turborepo
+
+O Turborepo coleta telemetria anônima de uso. Para desativá-la nesta máquina:
+
+```sh
+pnpm exec turbo telemetry disable
+pnpm exec turbo telemetry status   # confirma o estado
+```
+
+Também é possível desativar por variável de ambiente: `TURBO_TELEMETRY_DISABLED=1` ou
+`DO_NOT_TRACK=1`.
