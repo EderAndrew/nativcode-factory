@@ -2,19 +2,22 @@
   "name": "nativcode-factory",
   "private": true,
   "scripts": {
-    "build": "turbo run build",
     "dev": "turbo run dev",
-    "lint": "turbo run lint",
+    "build": "turbo run build",
+    "lint": "node scripts/check-boundaries.mjs && turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "node --test scripts/check-boundaries.test.mjs && turbo run test",
+    "clean": "turbo run clean && node -e \"require('node:fs').rmSync('.turbo',{recursive:true,force:true})\"",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
-    "check-types": "turbo run check-types"
+    "format:check": "prettier --check \"**/*.{ts,tsx,md}\""
   },
   "devDependencies": {
     "prettier": "3.9.6",
-    "turbo": "^2.11.13",
+    "turbo": "2.11.13",
     "typescript": "7.0.2"
   },
   "packageManager": "pnpm@11.25.0",
   "engines": {
-    "node": ">=24"
+    "node": ">=24 <25"
   }
 }

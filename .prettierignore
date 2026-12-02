@@ -1,0 +1,4 @@
+# Arquivos governados ou gerados pelo Spec Kit: ficam como estão.
+# A Constitution não pode mudar nesta fase (FR-009).
+.specify/
+.claude/

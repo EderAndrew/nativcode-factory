@@ -5,12 +5,10 @@ node_modules
 .pnp
 .pnp.js
 
-# Local env files
+# Local env files (FR-021): todo .env é ignorado; só o exemplo é versionável
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
+!.env.example
 
 # Testing
 coverage
@@ -35,7 +33,16 @@ yarn-error.log*
 
 # Misc
 .DS_Store
+
+# Chaves e certificados (FR-021)
 *.pem
+*.key
+*.p12
+*.pfx
+
+# Caches de ferramentas
+*.tsbuildinfo
+.eslintcache
 
 # Claude Code (configurações pessoais)
 .claude/settings.local.json

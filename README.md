@@ -3,17 +3,299 @@
 Monorepo da fábrica de produtos NativCode: produtos pequenos e independentes, cada um
 resolvendo uma dor principal.
 
-- Regras: [Constitution](.specify/memory/constitution.md)
+Este repositório contém apenas a fundação da fábrica (workspace, configurações
+compartilhadas e documentação). **Ainda não existe nenhuma aplicação**: nenhum produto,
+nenhum exemplo e nenhuma demonstração.
+
 - Como trabalhar (pessoas e agentes): [CLAUDE.md](CLAUDE.md)
 - Segurança: [SECURITY.md](SECURITY.md)
 
-## Começar
+## Princípios
 
-Requer Node >= 24 e pnpm.
+As regras da fábrica estão na [Constitution](.specify/memory/constitution.md), que
+prevalece sobre este README. Em resumo:
+
+1. Simplicidade e qualidade.
+2. Independência dos produtos.
+3. Engenharia pragmática.
+4. Desenvolvimento orientado por especificações.
+5. Segurança e privacidade desde a concepção.
+6. Design centrado no usuário.
+7. Qualidade verificável e entregas independentes.
+8. Experimentação comercial orientada por evidências.
+
+Os detalhes e as obrigações de cada princípio estão somente na Constitution.
+
+## Pré-requisitos
+
+- Git.
+- Node.js 24, a versão definida em [`.nvmrc`](.nvmrc). Com nvm:
+
+  ```sh
+  nvm install   # só na primeira vez
+  nvm use
+  ```
+
+  `nvm use` precisa ser executado em cada terminal novo se o Node padrão do nvm for outro.
+  A instalação falha com outras versões do Node (`engines` + `engineStrict`).
+
+- pnpm 11.25.0, a versão fixada em `packageManager` no `package.json`. Com Corepack (já
+  incluído no Node 24):
+
+  ```sh
+  corepack enable pnpm
+  ```
+
+Nenhuma credencial, token ou privilégio de administrador é necessário.
+
+## Instalação
 
 ```sh
-pnpm install
-pnpm turbo run lint check-types build
+git clone <url-do-repositório>
+cd nativcode-factory
+nvm use
+corepack enable pnpm
+pnpm install --frozen-lockfile
 ```
 
-Novos produtos começam com `/speckit-specify` (GitHub Spec Kit) e ficam em `apps/<produto>/`.
+`--frozen-lockfile` instala exatamente as versões de `pnpm-lock.yaml` e falha se o lockfile
+estiver desatualizado. As políticas de dependências (idade mínima de publicação, confiança
+dos pacotes, scripts de build) estão em `pnpm-workspace.yaml` e também valem nesta etapa.
+
+## Telemetria do Turborepo
+
+O Turborepo coleta telemetria anônima de uso. Para desativá-la nesta máquina:
+
+```sh
+pnpm exec turbo telemetry disable
+pnpm exec turbo telemetry status   # confirma o estado
+```
+
+Também é possível desativar por variável de ambiente: `TURBO_TELEMETRY_DISABLED=1` ou
+`DO_NOT_TRACK=1`.
+
+## Comandos
+
+Execute na raiz do repositório:
+
+| Comando          | O que faz                                                           |
+| ---------------- | ------------------------------------------------------------------- |
+| `pnpm dev`       | Inicia os servidores de desenvolvimento (sem cache, persistente).   |
+| `pnpm build`     | Compila os pacotes, depois de compilar as dependências internas.    |
+| `pnpm lint`      | Verifica as fronteiras entre produtos e executa o lint dos pacotes. |
+| `pnpm typecheck` | Verifica os tipos de cada pacote.                                   |
+| `pnpm test`      | Testa a verificação de fronteiras e executa os testes dos pacotes.  |
+| `pnpm clean`     | Remove os artefatos gerados pelos pacotes e o cache `.turbo/`.      |
+
+As seis tarefas são orquestradas pelo Turborepo (`turbo.json`). Para executar uma tarefa
+só em um pacote, use `--filter`; com `...` no fim, o filtro inclui as dependências do
+pacote:
+
+```sh
+pnpm exec turbo run lint --filter=@nativcode/eslint-config   # só esse pacote
+pnpm exec turbo run build --filter=<pacote>...                # o pacote e suas dependências
+```
+
+Formatação (Prettier, arquivos `.ts`, `.tsx` e `.md`; `.specify/` e `.claude/` ficam de
+fora, ver `.prettierignore`):
+
+```sh
+pnpm format         # corrige
+pnpm format:check   # só verifica
+```
+
+Hoje nenhum pacote declara essas tarefas, então o Turborepo termina com sucesso sem
+executar nada ("No tasks were executed"). Só rodam a verificação de fronteiras (em
+`pnpm lint`) e os testes dela (em `pnpm test`), descritos em "Fronteiras entre produtos".
+`dev` e `build` só terão o que executar quando existir o primeiro produto.
+
+## Estrutura do monorepo
+
+Os diretórios são criados conforme a necessidade. Hoje só existe `packages/shared/`.
+
+| Destino                                | O que guarda                                                            |
+| -------------------------------------- | ----------------------------------------------------------------------- |
+| `apps/<produto>/<app>`                 | Aplicações de um produto: `web`, `api` ou `mobile`.                     |
+| `packages/products/<produto>/<modulo>` | Módulos de um produto usados por mais de uma aplicação dele.            |
+| `packages/shared/<nome>`               | Bibliotecas e configurações comprovadamente reutilizáveis por produtos. |
+
+A profundidade é exata: os globs de `pnpm-workspace.yaml` (`apps/*/*`, `packages/shared/*`,
+`packages/products/*/*`) só reconhecem pacotes nesses níveis, e a verificação de
+fronteiras rejeita `package.json` em qualquer outro lugar. Regras usadas por uma única
+aplicação ficam dentro dela.
+
+Adicionar um produto exige apenas criar os diretórios dele. Nenhum arquivo da raiz precisa
+mudar.
+
+## Arquitetura progressiva
+
+Cada produto começa no menor nível que resolve a dor e só sobe quando houver necessidade
+comprovada. A definição dos níveis está na Constitution, seção
+["Níveis de arquitetura"](.specify/memory/constitution.md#níveis-de-arquitetura); aqui fica
+só o destino de cada um na estrutura:
+
+| Nível                   | Em resumo                                                              | Onde fica                                                                       |
+| ----------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| **A — Micro App**       | Next.js, UI e regras locais; sem backend dedicado nem banco por padrão | `apps/<produto>/web`                                                            |
+| **B — Micro-SaaS**      | Server-side e persistência quando necessários                          | `apps/<produto>/web`; `apps/<produto>/api` só se uma API dedicada se justificar |
+| **C — Multiplataforma** | Expo quando a necessidade nativa for validada                          | `apps/<produto>/mobile`, com o backend do produto quando necessário             |
+
+Módulos usados por mais de uma aplicação do mesmo produto ficam em
+`packages/products/<produto>/<modulo>`, em qualquer nível.
+
+**Nenhum produto é obrigado a ter banco de dados, autenticação, API dedicada ou estado
+global**, e subir de nível não é obrigatório: um produto pode ficar no nível A
+indefinidamente. A fundação não instala nenhuma dessas tecnologias; cada uma entra pela spec
+do produto que precisar dela.
+
+## Nomenclatura
+
+- Diretórios em kebab-case.
+- Todos os pacotes usam o escopo `@nativcode/`.
+- Aplicações e módulos de produto: `@nativcode/<produto>-<app|modulo>`, por exemplo
+  `@nativcode/<produto>-web` ou `@nativcode/<produto>-core`.
+- Bibliotecas compartilhadas: `@nativcode/shared-<nome>`.
+- Exceção para configurações de ferramentas: `@nativcode/<ferramenta>-config`, como os
+  existentes `@nativcode/eslint-config` e `@nativcode/typescript-config`.
+
+## Fronteiras entre produtos
+
+Produtos são independentes. Dependências permitidas:
+
+| De \ Para         | shared | módulo do mesmo produto | módulo de outro produto | qualquer aplicação |
+| ----------------- | ------ | ----------------------- | ----------------------- | ------------------ |
+| Aplicação         | ✅     | ✅                      | ❌                      | ❌                 |
+| Módulo de produto | ✅     | ✅                      | ❌                      | ❌                 |
+| Shared            | ✅     | ❌                      | ❌                      | ❌                 |
+
+`pnpm lint` executa `scripts/check-boundaries.mjs` antes do lint dos pacotes, e falha
+(código 1) ao encontrar uma violação. Além da matriz, o script verifica:
+
+- `package.json` só nas localizações da seção "Estrutura do monorepo";
+- nomes únicos e com o escopo `@nativcode/`;
+- dependências internas declaradas com `workspace:` (por exemplo `"workspace:*"`);
+- ausência de ciclos entre pacotes;
+- nenhum import relativo (`../`) saindo do diretório do pacote.
+
+Cada violação aparece como `pacote | tipo | detalhe`. Os testes do script
+(`scripts/check-boundaries.test.mjs`, com `node:test`) rodam em `pnpm test`, criando
+workspaces fictícios em diretório temporário.
+
+Limitações:
+
+- imports dinâmicos montados em tempo de execução não são detectados;
+- imports de pacotes não declarados no `package.json` não são verificados pelo script: o
+  isolamento do pnpm faz a resolução falhar no build ou no typecheck;
+- a verificação ainda não roda em CI; a spec de CI vai invocar o mesmo `pnpm lint`.
+
+## Configuração por produto
+
+Cada aplicação ou pacote declara as próprias dependências e pode ter configuração própria
+sem alterar a de outros produtos:
+
+- **Tarefas**: um `turbo.json` no pacote herda a configuração da raiz e acrescenta ou
+  substitui o que precisar (por exemplo os `outputs` do framework):
+
+  ```jsonc
+  // apps/<produto>/web/turbo.json
+  {
+    "extends": ["//"],
+    "tasks": {
+      "build": { "outputs": ["$TURBO_EXTENDS$", ".next/**"] },
+    },
+  }
+  ```
+
+- **Variáveis de ambiente e secrets**: `.env` fica dentro de cada aplicação, nunca na raiz.
+  Só `.env.example` (sem valores reais) é versionado. O Turborepo usa o modo de ambiente
+  estrito: cada pacote declara no próprio `turbo.json` as variáveis de que suas tarefas
+  dependem.
+- **Lint e tipos**: o pacote estende os presets compartilhados e ajusta o que precisar no
+  próprio `eslint.config.js` e `tsconfig.json`.
+
+## Bibliotecas compartilhadas
+
+`packages/shared/` tem hoje apenas as configurações base de qualidade, sem presets de
+framework:
+
+| Pacote                         | Uso                                                                                   |
+| ------------------------------ | ------------------------------------------------------------------------------------- |
+| `@nativcode/typescript-config` | `base.json`: `strict` e verificações extras, `ES2022` sem `DOM`, `NodeNext`.          |
+| `@nativcode/eslint-config`     | `./base`: JS recomendado, Prettier, parser Babel com TypeScript e variáveis do Turbo. |
+
+Adicione como dependência de desenvolvimento com `workspace:*` no `package.json` do pacote
+e estenda as configurações:
+
+```json
+{
+  "devDependencies": {
+    "@nativcode/eslint-config": "workspace:*",
+    "@nativcode/typescript-config": "workspace:*"
+  }
+}
+```
+
+```jsonc
+// tsconfig.json do pacote
+{
+  "extends": "@nativcode/typescript-config/base.json",
+  "include": ["src"],
+}
+```
+
+```js
+// eslint.config.js do pacote
+import { config } from "@nativcode/eslint-config/base";
+
+export default config;
+```
+
+A base é deliberadamente mínima. Cada aplicação acrescenta no próprio `tsconfig.json` e
+`eslint.config.js` o que o seu framework exige, por exemplo:
+
+- `lib` com `DOM` e `DOM.Iterable` em aplicações web;
+- `jsx` (`preserve` ou `react-jsx`);
+- `module` `ESNext` com `moduleResolution` `Bundler` quando um bundler resolve os imports;
+- decorators (`experimentalDecorators`, `emitDecoratorMetadata`) em APIs que os usam;
+- plugins de lint do framework.
+
+Os presets de Next.js e React voltam como bibliotecas compartilhadas só quando uma spec de
+produto web precisar deles.
+
+Critério para criar uma nova biblioteca em `packages/shared/<nome>`:
+
+- existe necessidade concreta e atual de reutilização em mais de um produto (não
+  "talvez no futuro");
+- não contém regra de negócio de nenhum produto: o que é de um produto fica em
+  `apps/<produto>/` ou `packages/products/<produto>/`;
+- depende apenas de outras bibliotecas compartilhadas (verificado por `pnpm lint`).
+
+## Extração de um produto
+
+Um produto pode ir para um repositório próprio copiando:
+
+1. `apps/<produto>/` e `packages/products/<produto>/`;
+2. os pacotes de `packages/shared/` que ele consome (estão listados com `workspace:` nos
+   `package.json` dele);
+3. os arquivos de raiz necessários para instalar e rodar as tarefas (`package.json`,
+   `pnpm-workspace.yaml`, `turbo.json`, `.nvmrc`).
+
+Como produtos não dependem uns dos outros, nenhum outro produto precisa ser editado.
+
+## Documentação
+
+| Onde                                                                 | O que guarda                                                                       |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| [`.specify/memory/constitution.md`](.specify/memory/constitution.md) | Princípios e regras; prevalece sobre todos os outros documentos                    |
+| [`specs/`](specs/)                                                   | Uma pasta por feature (`spec.md`, `plan.md`, `tasks.md`, evidências), via Spec Kit |
+| [`docs/adr/`](docs/adr/README.md)                                    | Decisões técnicas (ADRs): formato, estados e índice                                |
+| [`docs/security/`](docs/security/README.md)                          | Baseline de segurança, limitações e documentos de segurança por produto            |
+| [`SECURITY.md`](SECURITY.md)                                         | Política de segurança e como reportar vulnerabilidades                             |
+| [`CLAUDE.md`](CLAUDE.md)                                             | Fluxo de trabalho e regras para pessoas e agentes                                  |
+
+Diretórios previstos, criados só quando houver o primeiro conteúdo real (nunca vazios):
+
+- `docs/design/`: identidade visual e padrões de interface comuns;
+- `docs/engineering/`: guias de engenharia que não são decisões nem specs;
+- `docs/products/<produto>/`: documentação de um produto (visão, métricas, operação);
+- `templates/`: modelos reutilizáveis de arquivos ou pacotes.

@@ -12,8 +12,8 @@ uma dor principal.
   Constitution e aponte o conflito.
 - **Especificações**: `specs/<feature>/` (`spec.md`, `plan.md`, `tasks.md`), geradas pelo
   Spec Kit.
-- **Segurança**: [`SECURITY.md`](SECURITY.md) e `docs/security/` (ainda não criado).
-- **Decisões**: ADRs em `docs/adr/` (ainda não criado; o primeiro ADR cria o diretório).
+- **Segurança**: [`SECURITY.md`](SECURITY.md) e [`docs/security/`](docs/security/README.md).
+- **Decisões**: ADRs em [`docs/adr/`](docs/adr/README.md) (formato, estados e índice).
 - **Stack**: catálogo na seção "Stack tecnológica e arquitetura progressiva" da
   Constitution (Next.js + shadcn/ui + Tailwind, Zod, TanStack Query, Drizzle + PostgreSQL,
   NestJS, Expo, Vitest/Playwright). É um catálogo de opções, não uma lista de instalações:
@@ -82,28 +82,36 @@ Os globs de `pnpm-workspace.yaml` (`apps/*/*`, `packages/shared/*`,
 
 Configs compartilhadas (adicione como dependência `workspace:*`):
 
-- ESLint (flat config, ESM): `@nativcode/eslint-config/base`, `/next-js`,
-  `/react-internal`. Inclui `eslint-plugin-only-warn`, então problemas de lint aparecem
-  como avisos, não como erros.
-- TypeScript: estenda `@nativcode/typescript-config/base.json`, `nextjs.json` ou
-  `react-library.json`. A base é `strict`, com `noUncheckedIndexedAccess` e
-  `module`/`moduleResolution` `NodeNext`.
+- ESLint (flat config, ESM): `@nativcode/eslint-config/base` (único preset). Erros de lint
+  falham a tarefa.
+- TypeScript: estenda `@nativcode/typescript-config/base.json` (único preset): `strict`,
+  `noUncheckedIndexedAccess`, `noImplicitOverride`, `lib` `ES2022` sem `DOM`,
+  `module`/`moduleResolution` `NodeNext`. Cada aplicação acrescenta `DOM`, `jsx`,
+  `Bundler` etc. no próprio `tsconfig.json` (README, "Bibliotecas compartilhadas").
 
 ## Comandos
 
-Gerenciador: pnpm. Node >= 24.
+Gerenciador: pnpm 11.25.0 (`packageManager`). Node 24 (`.nvmrc`; rode `nvm use`).
 
 ```sh
-pnpm install
-pnpm turbo run lint check-types build          # verificação completa
-pnpm turbo run build --filter=<pacote>...      # um produto e suas dependências
-pnpm format                                     # prettier em **/*.{ts,tsx,md}
+pnpm install --frozen-lockfile
+pnpm lint && pnpm typecheck && pnpm test && pnpm build   # verificação completa
+pnpm exec turbo run build --filter=<pacote>...           # um pacote e suas dependências
+pnpm format:check                                        # Prettier em **/*.{ts,tsx,md}
+pnpm format                                              # corrige a formatação
+pnpm clean                                               # artefatos e .turbo/
 ```
 
-Tasks do Turborepo (`turbo.json`): `build`, `lint`, `check-types` (dependem das mesmas tasks
-nas dependências) e `dev` (sem cache, persistente). Ainda não há task `test` nem test
-runner. Quando o primeiro produto adotar Vitest, adicione a task `test` ao `turbo.json`
-(siga `AGENTS.md`) e documente aqui como rodar um único teste.
+Tasks do Turborepo (`turbo.json`): `build` (depende de `^build`, outputs `dist/**`),
+`lint`, `typecheck` e `test` (sem dependências entre pacotes), `dev` (sem cache,
+persistente) e `clean` (sem cache). Hoje nenhum pacote declara essas tarefas, então elas
+terminam sem executar nada.
+
+`pnpm lint` roda antes `scripts/check-boundaries.mjs` (fronteiras entre produtos; regras
+no README, seção "Fronteiras entre produtos"). `pnpm test` roda antes os testes dele com
+`node:test`; para rodar só eles: `node --test scripts/check-boundaries.test.mjs`. Os
+produtos ainda não têm test runner: quando o primeiro adotar Vitest, declare o script
+`test` no pacote e documente aqui como rodar um único teste.
 
 Antes de declarar uma tarefa concluída: lint, typecheck, testes e build do produto afetado,
 com a saída real verificada.

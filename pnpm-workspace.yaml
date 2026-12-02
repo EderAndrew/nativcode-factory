@@ -2,3 +2,16 @@ packages:
   - "apps/*/*"
   - "packages/shared/*"
   - "packages/products/*/*"
+
+# Runtime: falha a instalação se engines.node não aceitar o Node em uso (FR-007).
+engineStrict: true
+
+# Versões exatas: `pnpm add` salva a versão resolvida sem operador de intervalo.
+saveExact: true
+
+# Supply chain (research.md §3). Os valores padrão são declarados explicitamente
+# para ficarem visíveis na revisão.
+minimumReleaseAge: 1440
+trustPolicy: no-downgrade
+strictDepBuilds: true
+blockExoticSubdeps: true
