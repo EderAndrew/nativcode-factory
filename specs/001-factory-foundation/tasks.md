@@ -38,11 +38,11 @@ Monorepo. Os caminhos são relativos à raiz do repositório. Nenhum `apps/`,
 
 **Purpose**: conhecer o estado real antes de qualquer alteração. Somente leitura, exceto T005.
 
-- [ ] T001 [P] Verificar que a branch ativa é `001-factory-foundation` e que `git status` está limpo, sem descartar alterações locais existentes (repositório raiz)
-- [ ] T002 [P] Rodar `nvm use 24` e verificar as versões: `node -v` (24.x), `pnpm -v` (11.25.0), `git --version`, `./node_modules/.bin/turbo --version` (2.11.13) e `./node_modules/.bin/tsc -v` (7.0.2). Comparar com research.md §2–§5. Nada é reinstalado se já estiver correto
-- [ ] T003 [P] Verificar a integridade da Constitution e do Spec Kit: `git diff a1ef592 -- .specify/memory/constitution.md` deve ser vazio, e `git diff a1ef592 --stat -- .specify .claude/skills` serve de linha de base
-- [ ] T004 [P] Inventariar os arquivos a alterar, preservar e remover e confirmar o estado descrito em research.md §1: `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `.gitignore`, `.npmrc`, `packages/shared/eslint-config/*` e `packages/shared/typescript-config/*`
-- [ ] T005 Criar `specs/001-factory-foundation/validation.md` com a seção "Fase A" e a saída real de T001–T004, incluindo divergências encontradas
+- [X] T001 [P] Verificar que a branch ativa é `001-factory-foundation` e que `git status` está limpo, sem descartar alterações locais existentes (repositório raiz)
+- [X] T002 [P] Rodar `nvm use 24` e verificar as versões: `node -v` (24.x), `pnpm -v` (11.25.0), `git --version`, `./node_modules/.bin/turbo --version` (2.11.13) e `./node_modules/.bin/tsc -v` (7.0.2). Comparar com research.md §2–§5. Nada é reinstalado se já estiver correto
+- [X] T003 [P] Verificar a integridade da Constitution e do Spec Kit: `git diff a1ef592 -- .specify/memory/constitution.md` deve ser vazio, e `git diff a1ef592 --stat -- .specify .claude/skills` serve de linha de base
+- [X] T004 [P] Inventariar os arquivos a alterar, preservar e remover e confirmar o estado descrito em research.md §1: `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `.gitignore`, `.npmrc`, `packages/shared/eslint-config/*` e `packages/shared/typescript-config/*`
+- [X] T005 Criar `specs/001-factory-foundation/validation.md` com a seção "Fase A" e a saída real de T001–T004, incluindo divergências encontradas
 
 **Checkpoint A**: ambiente compatível (Node 24, pnpm 11.25.0) e estado inicial registrado.
 
