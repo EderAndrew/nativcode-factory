@@ -513,3 +513,137 @@ atualizados, consequência da recriação do lockfile decidida pelo responsável
 A proteção de secrets está ativa (T006), o workspace está configurado (T011, confirmado por
 `pnpm config get`) e o lockfile está consistente, aprovado pela política de supply chain e
 reproduzível com `--frozen-lockfile`.
+
+## US2 — Produtos independentes (Phase 5; Fase E do plano)
+
+### T021 — Testes escritos primeiro (`scripts/check-boundaries.test.mjs`)
+
+12 casos com `node:test` e `node:assert/strict`. Cada caso cria um workspace em
+`fs.mkdtemp(os.tmpdir())`, executa o script com esse diretório como `cwd` e apaga o
+diretório ao final (`t.after`). Nada é versionado como aplicação de exemplo.
+
+- Devem passar: dois produtos válidos; aplicação → shared e → próprio módulo (com import
+  relativo interno e import de pacote).
+- Devem falhar, cada um com o tipo de violação esperado: aplicação → módulo de outro
+  produto, aplicação → aplicação, módulo → aplicação, shared → produto, dependência
+  interna sem `workspace:`, ciclo, import relativo para fora do pacote, `package.json` fora
+  das localizações válidas, nome duplicado, nome fora do escopo `@nativcode/`.
+
+Execução antes do script existir (fase vermelha):
+
+```text
+$ node --test --test-reporter=spec scripts/check-boundaries.test.mjs
+✖ aceita dois produtos válidos e independentes
+✖ aceita aplicação → shared e aplicação → próprio módulo
+✖ rejeita aplicação → módulo de outro produto
+... (os 12 casos com ✖)
+ℹ tests 12
+ℹ pass 0
+ℹ fail 12
+```
+
+Causa das falhas: `Error: Cannot find module '<raiz>/scripts/check-boundaries.mjs'`
+(`MODULE_NOT_FOUND`).
+
+### T022 — `scripts/check-boundaries.mjs`
+
+- Só módulos nativos (`node:fs`, `node:path`), sem argumentos e sem rede; raiz em
+  `process.cwd()`.
+- Procura `package.json` ignorando diretórios ocultos (`.git`, `.turbo`, `.specify`,
+  `.claude`...), `node_modules`, `dist`, `build` e `coverage`.
+- Regras (plan.md "Verificação de fronteiras", research.md §6): localização
+  (`localizacao-invalida`), escopo (`nome-fora-do-escopo`), nome único (`nome-duplicado`),
+  `workspace:` (`protocolo-workspace`), matriz (`dependencia-proibida`), ciclos (`ciclo`),
+  imports relativos para fora do pacote (`import-relativo-externo`); `package.json` ilegível
+  gera `package-json-invalido`.
+- Considera `dependencies`, `devDependencies`, `peerDependencies` e
+  `optionalDependencies`.
+- Caminhos com `node:path` (`path.relative`, `path.sep`); na saída, sempre relativos e com
+  `/`.
+
+```text
+$ node --test --test-reporter=spec scripts/check-boundaries.test.mjs
+✔ aceita dois produtos válidos e independentes
+✔ aceita aplicação → shared e aplicação → próprio módulo
+✔ rejeita aplicação → módulo de outro produto
+✔ rejeita aplicação → aplicação
+✔ rejeita módulo → aplicação
+✔ rejeita shared → produto
+✔ rejeita dependência interna sem workspace:
+✔ rejeita ciclo entre pacotes
+✔ rejeita import relativo para fora do pacote
+✔ rejeita package.json fora das localizações válidas
+✔ rejeita nome duplicado
+✔ rejeita nome fora do escopo @nativcode/
+ℹ tests 12
+ℹ pass 12
+ℹ fail 0
+```
+
+Exemplo de saída com violação (workspace descartável no diretório temporário da sessão,
+`@nativcode/alfa-web` dependendo de `@nativcode/beta-core` com `^0.0.0`):
+
+```text
+check-boundaries: 2 violação(ões) encontrada(s):
+  @nativcode/alfa-web | protocolo-workspace | dependencies.@nativcode/beta-core = "^0.0.0"; use "workspace:"
+  @nativcode/alfa-web | dependencia-proibida | dependencies.@nativcode/beta-core: produto "alfa" não pode depender do produto "beta"
+exit:1
+```
+
+### T023 — Integração em `pnpm lint` e `pnpm test`
+
+`package.json` da raiz:
+
+- `lint`: `node scripts/check-boundaries.mjs && turbo run lint`;
+- `test`: `node --test scripts/check-boundaries.test.mjs && turbo run test`.
+
+Repositório real (Node v24.23.0):
+
+```text
+$ pnpm lint
+$ node scripts/check-boundaries.mjs && turbo run lint
+check-boundaries: 2 pacote(s) verificado(s), nenhuma violação.
+   • Packages in scope: @nativcode/eslint-config, @nativcode/typescript-config
+   • Running lint in 2 packages
+   • Remote caching disabled
+ WARNING  No tasks were executed as part of this run.
+ Tasks:    0 successful, 0 total
+lint-exit:0
+
+$ pnpm test
+ℹ tests 12
+ℹ pass 12
+ℹ fail 0
+ WARNING  No tasks were executed as part of this run.
+ Tasks:    0 successful, 0 total
+test-exit:0
+```
+
+`quickstart.md` §4: o comentário de `pnpm test` agora cita
+`node --test scripts/check-boundaries.test.mjs`, igual ao script.
+
+A parte de SC-009 que adiciona um produto mínimo descartável e roda as tarefas dele fica
+para a validação final (T048). Aqui ficam comprovadas a aceitação e a rejeição pelos testes.
+
+### T024 — README, seções sobre produtos
+
+Novas seções: "Estrutura do monorepo" (destinos e profundidade exata), "Nomenclatura",
+"Fronteiras entre produtos" (matriz, verificações adicionais, formato da saída,
+limitações), "Configuração por produto" (`turbo.json` com `extends: ["//"]`, conferido em
+`node_modules/turbo/docs/reference/package-configurations.mdx`; `.env` dentro de cada
+aplicação; modo de ambiente estrito) e "Extração de um produto" (NFR-015).
+
+Ajustes relacionados: a tabela "Comandos" descreve agora o que `lint` e `test` executam, e
+a seção "Comandos" do `CLAUDE.md` cita a verificação de fronteiras e como rodar só os
+testes dela.
+
+```text
+$ pnpm exec prettier --check README.md CLAUDE.md
+All matched files use Prettier code style!
+```
+
+### Checkpoint E
+
+As fronteiras são verificadas automaticamente em `pnpm lint` (saída 1 em violação), os
+testes cobrem os 10 casos de rejeição e 2 de aceitação, o repositório real passa, e as
+regras estão documentadas no README.

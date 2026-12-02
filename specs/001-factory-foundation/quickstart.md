@@ -47,7 +47,7 @@ aplicação.
 ```sh
 pnpm lint          # fronteiras + turbo run lint
 pnpm typecheck
-pnpm test          # node --test scripts/ + turbo run test
+pnpm test          # node --test scripts/check-boundaries.test.mjs + turbo run test
 pnpm build
 pnpm clean
 pnpm format:check

@@ -147,7 +147,7 @@ concluir sem erro. Não há aplicações no repositório.
 **Independent Test**: os testes de `scripts/check-boundaries.test.mjs` criam produtos
 fictícios em diretório temporário e comprovam aceitação e rejeição. O repositório real passa.
 
-- [ ] T021 [US2] Escrever primeiro `scripts/check-boundaries.test.mjs`, com `node:test` e `node:assert`, criando workspaces em `fs.mkdtemp(os.tmpdir())` e executando o script com `cwd` temporário. Casos que devem falhar:
+- [X] T021 [US2] Escrever primeiro `scripts/check-boundaries.test.mjs`, com `node:test` e `node:assert`, criando workspaces em `fs.mkdtemp(os.tmpdir())` e executando o script com `cwd` temporário. Casos que devem falhar:
   - aplicação → módulo de outro produto;
   - aplicação → aplicação;
   - módulo → aplicação;
@@ -160,19 +160,19 @@ fictícios em diretório temporário e comprovam aceitação e rejeição. O rep
   - nome fora do escopo `@nativcode/`.
 
   Casos que devem passar: dois produtos válidos, e aplicação → shared e próprio módulo. Executar e confirmar que **falham** (o script ainda não existe).
-- [ ] T022 [US2] Implementar `scripts/check-boundaries.mjs`:
+- [X] T022 [US2] Implementar `scripts/check-boundaries.mjs`:
   - apenas módulos nativos do Node, sem argumentos, com raiz em `process.cwd()`;
   - aplicar as regras da matriz "Verificação de fronteiras" do plan.md e research.md §6;
   - saída 0 sem violações, ou 1 com a lista de violações (pacote, tipo e detalhe);
   - caminhos tratados com `node:path` para funcionar no Windows.
 
   Rodar `node --test scripts/check-boundaries.test.mjs` até todos passarem.
-- [ ] T023 [US2] Integrar o script ao `package.json` da raiz:
+- [X] T023 [US2] Integrar o script ao `package.json` da raiz:
   - `lint` → `node scripts/check-boundaries.mjs && turbo run lint`;
   - `test` → `node --test scripts/check-boundaries.test.mjs && turbo run test`.
 
   Rodar `pnpm lint` e `pnpm test` no repositório real e registrar a saída em `specs/001-factory-foundation/validation.md` (FR-013, SC-009). Alinhar o comando de `pnpm test` em `specs/001-factory-foundation/quickstart.md` §4.
-- [ ] T024 [US2] Adicionar ao `README.md` as seções sobre produtos:
+- [X] T024 [US2] Adicionar ao `README.md` as seções sobre produtos:
   - estrutura do monorepo: destinos e profundidade exata dos diretórios;
   - convenções de nomenclatura: `@nativcode/<produto>-<app|modulo>`, `@nativcode/shared-<nome>` e a exceção `@nativcode/<ferramenta>-config`;
   - matriz de fronteiras;

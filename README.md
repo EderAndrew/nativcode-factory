@@ -78,14 +78,14 @@ Também é possível desativar por variável de ambiente: `TURBO_TELEMETRY_DISAB
 
 Execute na raiz do repositório:
 
-| Comando          | O que faz                                                         |
-| ---------------- | ----------------------------------------------------------------- |
-| `pnpm dev`       | Inicia os servidores de desenvolvimento (sem cache, persistente). |
-| `pnpm build`     | Compila os pacotes, depois de compilar as dependências internas.  |
-| `pnpm lint`      | Executa o lint de cada pacote.                                    |
-| `pnpm typecheck` | Verifica os tipos de cada pacote.                                 |
-| `pnpm test`      | Executa os testes de cada pacote.                                 |
-| `pnpm clean`     | Remove os artefatos gerados pelos pacotes e o cache `.turbo/`.    |
+| Comando          | O que faz                                                           |
+| ---------------- | ------------------------------------------------------------------- |
+| `pnpm dev`       | Inicia os servidores de desenvolvimento (sem cache, persistente).   |
+| `pnpm build`     | Compila os pacotes, depois de compilar as dependências internas.    |
+| `pnpm lint`      | Verifica as fronteiras entre produtos e executa o lint dos pacotes. |
+| `pnpm typecheck` | Verifica os tipos de cada pacote.                                   |
+| `pnpm test`      | Testa a verificação de fronteiras e executa os testes dos pacotes.  |
+| `pnpm clean`     | Remove os artefatos gerados pelos pacotes e o cache `.turbo/`.      |
 
 As seis tarefas são orquestradas pelo Turborepo (`turbo.json`). Para executar uma tarefa
 só em um pacote, use `--filter`; com `...` no fim, o filtro inclui as dependências do
@@ -104,6 +104,102 @@ pnpm format         # corrige
 pnpm format:check   # só verifica
 ```
 
-Hoje nenhum pacote declara essas tarefas, então todas terminam com sucesso sem executar
-nada ("No tasks were executed"). `dev`, `build` e `test` só terão o que executar quando
-existir o primeiro produto.
+Hoje nenhum pacote declara essas tarefas, então o Turborepo termina com sucesso sem
+executar nada ("No tasks were executed"). Só rodam a verificação de fronteiras (em
+`pnpm lint`) e os testes dela (em `pnpm test`), descritos em "Fronteiras entre produtos".
+`dev` e `build` só terão o que executar quando existir o primeiro produto.
+
+## Estrutura do monorepo
+
+Os diretórios são criados conforme a necessidade. Hoje só existe `packages/shared/`.
+
+| Destino                                | O que guarda                                                            |
+| -------------------------------------- | ----------------------------------------------------------------------- |
+| `apps/<produto>/<app>`                 | Aplicações de um produto: `web`, `api` ou `mobile`.                     |
+| `packages/products/<produto>/<modulo>` | Módulos de um produto usados por mais de uma aplicação dele.            |
+| `packages/shared/<nome>`               | Bibliotecas e configurações comprovadamente reutilizáveis por produtos. |
+
+A profundidade é exata: os globs de `pnpm-workspace.yaml` (`apps/*/*`, `packages/shared/*`,
+`packages/products/*/*`) só reconhecem pacotes nesses níveis, e a verificação de
+fronteiras rejeita `package.json` em qualquer outro lugar. Regras usadas por uma única
+aplicação ficam dentro dela.
+
+Adicionar um produto exige apenas criar os diretórios dele. Nenhum arquivo da raiz precisa
+mudar.
+
+## Nomenclatura
+
+- Diretórios em kebab-case.
+- Todos os pacotes usam o escopo `@nativcode/`.
+- Aplicações e módulos de produto: `@nativcode/<produto>-<app|modulo>`, por exemplo
+  `@nativcode/<produto>-web` ou `@nativcode/<produto>-core`.
+- Bibliotecas compartilhadas: `@nativcode/shared-<nome>`.
+- Exceção para configurações de ferramentas: `@nativcode/<ferramenta>-config`, como os
+  existentes `@nativcode/eslint-config` e `@nativcode/typescript-config`.
+
+## Fronteiras entre produtos
+
+Produtos são independentes. Dependências permitidas:
+
+| De \ Para         | shared | módulo do mesmo produto | módulo de outro produto | qualquer aplicação |
+| ----------------- | ------ | ----------------------- | ----------------------- | ------------------ |
+| Aplicação         | ✅     | ✅                      | ❌                      | ❌                 |
+| Módulo de produto | ✅     | ✅                      | ❌                      | ❌                 |
+| Shared            | ✅     | ❌                      | ❌                      | ❌                 |
+
+`pnpm lint` executa `scripts/check-boundaries.mjs` antes do lint dos pacotes, e falha
+(código 1) ao encontrar uma violação. Além da matriz, o script verifica:
+
+- `package.json` só nas localizações da seção "Estrutura do monorepo";
+- nomes únicos e com o escopo `@nativcode/`;
+- dependências internas declaradas com `workspace:` (por exemplo `"workspace:*"`);
+- ausência de ciclos entre pacotes;
+- nenhum import relativo (`../`) saindo do diretório do pacote.
+
+Cada violação aparece como `pacote | tipo | detalhe`. Os testes do script
+(`scripts/check-boundaries.test.mjs`, com `node:test`) rodam em `pnpm test`, criando
+workspaces fictícios em diretório temporário.
+
+Limitações:
+
+- imports dinâmicos montados em tempo de execução não são detectados;
+- imports de pacotes não declarados no `package.json` não são verificados pelo script: o
+  isolamento do pnpm faz a resolução falhar no build ou no typecheck;
+- a verificação ainda não roda em CI; a spec de CI vai invocar o mesmo `pnpm lint`.
+
+## Configuração por produto
+
+Cada aplicação ou pacote declara as próprias dependências e pode ter configuração própria
+sem alterar a de outros produtos:
+
+- **Tarefas**: um `turbo.json` no pacote herda a configuração da raiz e acrescenta ou
+  substitui o que precisar (por exemplo os `outputs` do framework):
+
+  ```jsonc
+  // apps/<produto>/web/turbo.json
+  {
+    "extends": ["//"],
+    "tasks": {
+      "build": { "outputs": ["$TURBO_EXTENDS$", ".next/**"] },
+    },
+  }
+  ```
+
+- **Variáveis de ambiente e secrets**: `.env` fica dentro de cada aplicação, nunca na raiz.
+  Só `.env.example` (sem valores reais) é versionado. O Turborepo usa o modo de ambiente
+  estrito: cada pacote declara no próprio `turbo.json` as variáveis de que suas tarefas
+  dependem.
+- **Lint e tipos**: o pacote estende os presets compartilhados e ajusta o que precisar no
+  próprio `eslint.config.js` e `tsconfig.json`.
+
+## Extração de um produto
+
+Um produto pode ir para um repositório próprio copiando:
+
+1. `apps/<produto>/` e `packages/products/<produto>/`;
+2. os pacotes de `packages/shared/` que ele consome (estão listados com `workspace:` nos
+   `package.json` dele);
+3. os arquivos de raiz necessários para instalar e rodar as tarefas (`package.json`,
+   `pnpm-workspace.yaml`, `turbo.json`, `.nvmrc`).
+
+Como produtos não dependem uns dos outros, nenhum outro produto precisa ser editado.

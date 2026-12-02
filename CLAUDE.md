@@ -105,8 +105,13 @@ pnpm clean                                               # artefatos e .turbo/
 Tasks do Turborepo (`turbo.json`): `build` (depende de `^build`, outputs `dist/**`),
 `lint`, `typecheck` e `test` (sem dependências entre pacotes), `dev` (sem cache,
 persistente) e `clean` (sem cache). Hoje nenhum pacote declara essas tarefas, então elas
-terminam sem executar nada. Ainda não há test runner: quando o primeiro produto adotar
-Vitest, declare o script `test` no pacote e documente aqui como rodar um único teste.
+terminam sem executar nada.
+
+`pnpm lint` roda antes `scripts/check-boundaries.mjs` (fronteiras entre produtos; regras
+no README, seção "Fronteiras entre produtos"). `pnpm test` roda antes os testes dele com
+`node:test`; para rodar só eles: `node --test scripts/check-boundaries.test.mjs`. Os
+produtos ainda não têm test runner: quando o primeiro adotar Vitest, declare o script
+`test` no pacote e documente aqui como rodar um único teste.
 
 Antes de declarar uma tarefa concluída: lint, typecheck, testes e build do produto afetado,
 com a saída real verificada.
