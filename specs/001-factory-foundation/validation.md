@@ -647,3 +647,119 @@ All matched files use Prettier code style!
 As fronteiras são verificadas automaticamente em `pnpm lint` (saída 1 em violação), os
 testes cobrem os 10 casos de rejeição e 2 de aceitação, o repositório real passa, e as
 regras estão documentadas no README.
+
+## US3 — Recursos compartilhados (Phase 6; Fase D do plano)
+
+T025 já tinha sido antecipada na Fase B (ver "Fase D — Recursos compartilhados (T025
+antecipada)").
+
+### T026 — Limpeza de `packages/shared/typescript-config`
+
+- Removidos `nextjs.json` e `react-library.json`. Restam `base.json` e `package.json`.
+- `base.json` reescrito com as opções da seção "TypeScript" do plan.md: `strict`,
+  `noImplicitAny`, `noUncheckedIndexedAccess`, `noImplicitOverride`,
+  `noFallthroughCasesInSwitch`, `forceConsistentCasingInFileNames`, `esModuleInterop`,
+  `isolatedModules`, `resolveJsonModule`, `skipLibCheck`, `target` `ES2022`, `lib`
+  `["ES2022"]`, `module` e `moduleResolution` `NodeNext`.
+- Saíram `DOM`, `DOM.Iterable`, `declaration`, `declarationMap`, além de `incremental` e
+  `moduleDetection`, que não estão na lista do plano. O `tsc` 7.0.2 aplica
+  `moduleDetection: "force"` por padrão (ver `--showConfig` em T028).
+
+### T027 — `pnpm install`, `pnpm lint` e dependências
+
+```text
+$ pnpm install
+Scope: all 3 workspace projects
+Already up to date
+install-exit:0
+
+$ git diff --stat pnpm-lock.yaml
+(vazio: o lockfile já refletia a remoção de T025, feita na recriação de T013)
+
+$ pnpm lint
+check-boundaries: 2 pacote(s) verificado(s), nenhuma violação.
+ WARNING  No tasks were executed as part of this run.
+lint-exit:0
+
+$ pnpm ls -r --depth 0
+nativcode-factory <raiz> (PRIVATE)
+│   devDependencies:
+├── prettier@3.9.6
+├── turbo@2.11.13
+└── typescript@7.0.2
+
+@nativcode/eslint-config@0.0.0 <raiz>/packages/shared/eslint-config (PRIVATE)
+│   devDependencies:
+├── @babel/core@8.0.1
+├── @babel/eslint-parser@8.0.1
+├── @babel/preset-typescript@8.0.1
+├── @eslint/js@10.0.1
+├── eslint@10.9.1
+├── eslint-config-prettier@10.1.8
+└── eslint-plugin-turbo@2.10.12
+
+10 packages in 3 projects
+```
+
+`@nativcode/typescript-config` não tem dependências. Nenhuma ocorrência de `next`, `react`,
+`react-dom`, `@next/*` ou `eslint-plugin-react*` em `pnpm ls -r --depth Infinity` (0
+linhas) nem nas entradas de `pnpm-lock.yaml` (0 linhas).
+
+### T028 — Validação de `base.json` com `tsc` 7.0.2
+
+Diretório temporário fora do repositório (diretório temporário da sessão), com um
+`tsconfig.json` que estende `<raiz>/packages/shared/typescript-config/base.json` e acrescenta
+só `noEmit` e `include: ["*.ts"]`. O diretório foi apagado no fim.
+
+```text
+$ tsc -v
+Version 7.0.2
+
+# sem arquivos .ts
+error TS18003: No inputs were found in config file '<tmp>/tsconfig.json'. Specified 'include' paths were '["*.ts"]' and 'exclude' paths were '[]'.
+exit:2
+
+# com index.ts mínimo (função tipada e acesso indexado com | undefined)
+exit:0
+
+# com um arquivo de erro proposital (parâmetro sem tipo; acesso indexado atribuído a number)
+ruim.ts(1,19): error TS7006: Parameter 'x' implicitly has an 'any' type.
+ruim.ts(3,14): error TS2322: Type 'number | undefined' is not assignable to type 'number'.
+exit:1
+```
+
+`tsc -p . --showConfig` confirmou as opções herdadas: `strict`, `noImplicitAny`,
+`noUncheckedIndexedAccess`, `noImplicitOverride`, `noFallthroughCasesInSwitch`,
+`forceConsistentCasingInFileNames`, `esModuleInterop`, `isolatedModules`,
+`resolveJsonModule`, `skipLibCheck`, `target es2022`, `lib ["es2022"]`,
+`module`/`moduleResolution nodenext`, além dos padrões do `tsc` 7
+(`moduleDetection: "force"`, `preserveConstEnums: true`).
+
+**Limitação (TS18003)**: o repositório não tem fontes TypeScript, então não há `tsconfig`
+na raiz nem `typecheck` real. `pnpm typecheck` termina sem tarefas até o primeiro pacote
+com fontes declarar o script.
+
+### T029 — README, seção "Bibliotecas compartilhadas"
+
+Nova seção antes de "Extração de um produto":
+
+- os dois pacotes e o que cada um oferece;
+- como adicioná-los com `workspace:*` e estendê-los (`tsconfig.json`, `eslint.config.js`);
+- o que cada aplicação acrescenta: `DOM`, `jsx`, `Bundler`, decorators, plugins de lint;
+- o critério para uma nova biblioteca em `packages/shared/<nome>`.
+
+Ajuste relacionado: a seção "Configs compartilhadas" do `CLAUDE.md`, que ainda citava
+`/next-js`, `/react-internal`, `only-warn`, `nextjs.json` e `react-library.json`, agora
+descreve só os presets base. Uma busca por esses nomes em `CLAUDE.md`, `README.md` e
+`packages/shared` não encontra nada.
+
+```text
+$ pnpm exec prettier --check README.md CLAUDE.md
+All matched files use Prettier code style!
+```
+
+### Checkpoint D
+
+A configuração TypeScript base é válida no `tsc` 7.0.2, aplica as verificações estritas e
+está pronta para extensão. Os pacotes shared não dependem de produtos (`pnpm lint`) e não
+há dependências de Next.js/React.

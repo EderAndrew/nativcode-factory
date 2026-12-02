@@ -192,6 +192,63 @@ sem alterar a de outros produtos:
 - **Lint e tipos**: o pacote estende os presets compartilhados e ajusta o que precisar no
   próprio `eslint.config.js` e `tsconfig.json`.
 
+## Bibliotecas compartilhadas
+
+`packages/shared/` tem hoje apenas as configurações base de qualidade, sem presets de
+framework:
+
+| Pacote                         | Uso                                                                                   |
+| ------------------------------ | ------------------------------------------------------------------------------------- |
+| `@nativcode/typescript-config` | `base.json`: `strict` e verificações extras, `ES2022` sem `DOM`, `NodeNext`.          |
+| `@nativcode/eslint-config`     | `./base`: JS recomendado, Prettier, parser Babel com TypeScript e variáveis do Turbo. |
+
+Adicione como dependência de desenvolvimento com `workspace:*` no `package.json` do pacote
+e estenda as configurações:
+
+```json
+{
+  "devDependencies": {
+    "@nativcode/eslint-config": "workspace:*",
+    "@nativcode/typescript-config": "workspace:*"
+  }
+}
+```
+
+```jsonc
+// tsconfig.json do pacote
+{
+  "extends": "@nativcode/typescript-config/base.json",
+  "include": ["src"],
+}
+```
+
+```js
+// eslint.config.js do pacote
+import { config } from "@nativcode/eslint-config/base";
+
+export default config;
+```
+
+A base é deliberadamente mínima. Cada aplicação acrescenta no próprio `tsconfig.json` e
+`eslint.config.js` o que o seu framework exige, por exemplo:
+
+- `lib` com `DOM` e `DOM.Iterable` em aplicações web;
+- `jsx` (`preserve` ou `react-jsx`);
+- `module` `ESNext` com `moduleResolution` `Bundler` quando um bundler resolve os imports;
+- decorators (`experimentalDecorators`, `emitDecoratorMetadata`) em APIs que os usam;
+- plugins de lint do framework.
+
+Os presets de Next.js e React voltam como bibliotecas compartilhadas só quando uma spec de
+produto web precisar deles.
+
+Critério para criar uma nova biblioteca em `packages/shared/<nome>`:
+
+- existe necessidade concreta e atual de reutilização em mais de um produto (não
+  "talvez no futuro");
+- não contém regra de negócio de nenhum produto: o que é de um produto fica em
+  `apps/<produto>/` ou `packages/products/<produto>/`;
+- depende apenas de outras bibliotecas compartilhadas (verificado por `pnpm lint`).
+
 ## Extração de um produto
 
 Um produto pode ir para um repositório próprio copiando:

@@ -82,12 +82,12 @@ Os globs de `pnpm-workspace.yaml` (`apps/*/*`, `packages/shared/*`,
 
 Configs compartilhadas (adicione como dependência `workspace:*`):
 
-- ESLint (flat config, ESM): `@nativcode/eslint-config/base`, `/next-js`,
-  `/react-internal`. Inclui `eslint-plugin-only-warn`, então problemas de lint aparecem
-  como avisos, não como erros.
-- TypeScript: estenda `@nativcode/typescript-config/base.json`, `nextjs.json` ou
-  `react-library.json`. A base é `strict`, com `noUncheckedIndexedAccess` e
-  `module`/`moduleResolution` `NodeNext`.
+- ESLint (flat config, ESM): `@nativcode/eslint-config/base` (único preset). Erros de lint
+  falham a tarefa.
+- TypeScript: estenda `@nativcode/typescript-config/base.json` (único preset): `strict`,
+  `noUncheckedIndexedAccess`, `noImplicitOverride`, `lib` `ES2022` sem `DOM`,
+  `module`/`moduleResolution` `NodeNext`. Cada aplicação acrescenta `DOM`, `jsx`,
+  `Bundler` etc. no próprio `tsconfig.json` (README, "Bibliotecas compartilhadas").
 
 ## Comandos
 

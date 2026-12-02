@@ -200,12 +200,12 @@ clarificação Q2).
   - remover o bloco `onlyWarn` de `base.js` (decisão D1);
   - em `package.json`, deixar só `exports` de `./base` e remover `@next/eslint-plugin-next`, `eslint-plugin-react-hooks`, `globals` e `eslint-plugin-only-warn`;
   - atualizar `README.md` do pacote.
-- [ ] T026 [P] [US3] Limpar `packages/shared/typescript-config`:
+- [X] T026 [P] [US3] Limpar `packages/shared/typescript-config`:
   - remover `nextjs.json` e `react-library.json`;
   - reescrever `base.json` com as opções da seção "TypeScript" do plan.md: `lib: ["ES2022"]`, sem `DOM`, sem `declaration` e `declarationMap`, com `noImplicitOverride`, `noFallthroughCasesInSwitch`, `forceConsistentCasingInFileNames` e `noImplicitAny`.
-- [ ] T027 [US3] Rodar `pnpm install` para atualizar `pnpm-lock.yaml` e depois `pnpm lint` (fronteiras, incluindo shared → produto). Registrar `pnpm ls -r --depth 0` em `specs/001-factory-foundation/validation.md`
-- [ ] T028 [US3] Validar `packages/shared/typescript-config/base.json` com `tsc` 7.0.2 num diretório temporário fora do repositório: um `tsconfig.json` que o estende e um `.ts` mínimo, apagados em seguida. Registrar a saída e a limitação TS18003 (sem fontes no repositório, logo sem `typecheck` real) em `specs/001-factory-foundation/validation.md`
-- [ ] T029 [US3] Adicionar ao `README.md` a seção "Bibliotecas compartilhadas":
+- [X] T027 [US3] Rodar `pnpm install` para atualizar `pnpm-lock.yaml` e depois `pnpm lint` (fronteiras, incluindo shared → produto). Registrar `pnpm ls -r --depth 0` em `specs/001-factory-foundation/validation.md`
+- [X] T028 [US3] Validar `packages/shared/typescript-config/base.json` com `tsc` 7.0.2 num diretório temporário fora do repositório: um `tsconfig.json` que o estende e um `.ts` mínimo, apagados em seguida. Registrar a saída e a limitação TS18003 (sem fontes no repositório, logo sem `typecheck` real) em `specs/001-factory-foundation/validation.md`
+- [X] T029 [US3] Adicionar ao `README.md` a seção "Bibliotecas compartilhadas":
   - como estender `@nativcode/typescript-config/base.json` e `@nativcode/eslint-config/base`;
   - o que cada aplicação acrescenta: `DOM`, `jsx`, `Bundler`, decorators;
   - critério para criar uma nova biblioteca em `packages/shared/*`: necessidade concreta de reutilização, sem regra de negócio.
