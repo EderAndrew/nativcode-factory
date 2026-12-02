@@ -1054,3 +1054,49 @@ $ grep -h '^- \*\*Status\*\*' docs/adr/000*.md
 
 Decisões da fase registradas e aceitas em 4 ADRs; a partir do README, a seção
 "Documentação" leva a `docs/adr/` e a `docs/security/`; Constitution sem diff.
+
+## US7 — Evolução incremental (T044–T045)
+
+### T044 — README, "Arquitetura progressiva"
+
+Nova seção no `README.md`, entre "Estrutura do monorepo" e "Nomenclatura":
+
+- tabela com os níveis A, B e C, um resumo de cada e onde fica na estrutura
+  (`apps/<produto>/web`, `api` e `mobile`), com link para a Constitution, seção "Níveis de
+  arquitetura", que continua sendo a definição;
+- frase explícita: nenhum produto é obrigado a ter banco de dados, autenticação, API
+  dedicada ou estado global, e subir de nível não é obrigatório;
+- sem ADR próprio (decisão D2).
+
+Correção junto: `CLAUDE.md` dizia que `docs/adr/` "ainda não [foi] criado"; agora aponta
+para `docs/adr/README.md`.
+
+### T045 — Dependências × "Fora do escopo" (SC-007, FR-025)
+
+`pnpm ls -r --depth 0` (2026-12-02):
+
+```text
+nativcode-factory (raiz), devDependencies:
+  prettier@3.9.6, turbo@2.11.13, typescript@7.0.2
+@nativcode/eslint-config, devDependencies:
+  @babel/core@8.0.1, @babel/eslint-parser@8.0.1, @babel/preset-typescript@8.0.1,
+  @eslint/js@10.0.1, eslint@10.16.0, eslint-config-prettier@10.1.8,
+  eslint-plugin-turbo@2.10.12
+10 packages in 3 projects
+```
+
+As 10 dependências diretas são as da tabela do ADR 0003; nenhuma é de produção.
+
+Busca na árvore completa (`pnpm ls -r --depth Infinity --parseable`, 168 linhas, e nos 153
+diretórios de `node_modules/.pnpm`) pelos pacotes das categorias fora do escopo: Next.js,
+NestJS, React, React Native/Expo, Prisma, Drizzle, drivers de banco (`pg`, `postgres`,
+`mysql`, `sqlite`, `mongodb`), Redis/BullMQ, TanStack, Zustand/Redux, Zod,
+`react-hook-form`, autenticação (`next-auth`, `@auth/*`, `better-auth`, `passport`),
+pagamentos (Stripe), Tailwind/Radix, Vitest, Jest e Playwright.
+
+Resultado: **nenhuma ocorrência**, nem direta nem transitiva. FR-025 e SC-007 atendidos.
+
+### Checkpoint G (US7, complemento)
+
+O README descreve o destino de cada nível, e nenhuma dependência fora do escopo está
+instalada.

@@ -295,8 +295,8 @@ segurança e referências (Constitution, "ADRs e política de segurança").
 **Independent Test**: o README descreve o destino de cada nível, e nenhuma dependência fora
 do escopo está instalada.
 
-- [ ] T044 [US7] Adicionar ao `README.md` a seção "Arquitetura progressiva": resumo dos níveis A, B e C com link para a Constitution, deixando explícito que nenhum produto é obrigado a ter banco, autenticação ou estado global (decisão D2, sem ADR)
-- [ ] T045 [US7] Comparar `pnpm ls -r --depth 0` com a lista "Fora do escopo" da spec.md: banco, ORM, autenticação, pagamentos, filas e cache, estado global, Zod, frameworks e testes. Registrar o resultado em `specs/001-factory-foundation/validation.md` (SC-007)
+- [X] T044 [US7] Adicionar ao `README.md` a seção "Arquitetura progressiva": resumo dos níveis A, B e C com link para a Constitution, deixando explícito que nenhum produto é obrigado a ter banco, autenticação ou estado global (decisão D2, sem ADR)
+- [X] T045 [US7] Comparar `pnpm ls -r --depth 0` com a lista "Fora do escopo" da spec.md: banco, ORM, autenticação, pagamentos, filas e cache, estado global, Zod, frameworks e testes. Registrar o resultado em `specs/001-factory-foundation/validation.md` (SC-007)
 
 ---
 

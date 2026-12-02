@@ -127,6 +127,27 @@ aplicação ficam dentro dela.
 Adicionar um produto exige apenas criar os diretórios dele. Nenhum arquivo da raiz precisa
 mudar.
 
+## Arquitetura progressiva
+
+Cada produto começa no menor nível que resolve a dor e só sobe quando houver necessidade
+comprovada. A definição dos níveis está na Constitution, seção
+["Níveis de arquitetura"](.specify/memory/constitution.md#níveis-de-arquitetura); aqui fica
+só o destino de cada um na estrutura:
+
+| Nível                   | Em resumo                                                              | Onde fica                                                                       |
+| ----------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| **A — Micro App**       | Next.js, UI e regras locais; sem backend dedicado nem banco por padrão | `apps/<produto>/web`                                                            |
+| **B — Micro-SaaS**      | Server-side e persistência quando necessários                          | `apps/<produto>/web`; `apps/<produto>/api` só se uma API dedicada se justificar |
+| **C — Multiplataforma** | Expo quando a necessidade nativa for validada                          | `apps/<produto>/mobile`, com o backend do produto quando necessário             |
+
+Módulos usados por mais de uma aplicação do mesmo produto ficam em
+`packages/products/<produto>/<modulo>`, em qualquer nível.
+
+**Nenhum produto é obrigado a ter banco de dados, autenticação, API dedicada ou estado
+global**, e subir de nível não é obrigatório: um produto pode ficar no nível A
+indefinidamente. A fundação não instala nenhuma dessas tecnologias; cada uma entra pela spec
+do produto que precisar dela.
+
 ## Nomenclatura
 
 - Diretórios em kebab-case.

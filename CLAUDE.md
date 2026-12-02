@@ -13,7 +13,7 @@ uma dor principal.
 - **Especificações**: `specs/<feature>/` (`spec.md`, `plan.md`, `tasks.md`), geradas pelo
   Spec Kit.
 - **Segurança**: [`SECURITY.md`](SECURITY.md) e [`docs/security/`](docs/security/README.md).
-- **Decisões**: ADRs em `docs/adr/` (ainda não criado; o primeiro ADR cria o diretório).
+- **Decisões**: ADRs em [`docs/adr/`](docs/adr/README.md) (formato, estados e índice).
 - **Stack**: catálogo na seção "Stack tecnológica e arquitetura progressiva" da
   Constitution (Next.js + shadcn/ui + Tailwind, Zod, TanStack Query, Drizzle + PostgreSQL,
   NestJS, Expo, Vitest/Playwright). É um catálogo de opções, não uma lista de instalações:
