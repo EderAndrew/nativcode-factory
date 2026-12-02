@@ -66,7 +66,7 @@ Nenhum `NEEDS CLARIFICATION` restante. Todos foram resolvidos em [research.md](r
 | IV. Orientado por especificações | PASS | Spec clarificada. Este plano lista estado atual × mudanças. Desvios do input do responsável estão explícitos (ver "Desvios"). |
 | V. Segurança e privacidade | PASS (com risco registrado) | Os controles de supply chain e de secrets estão planejados. As vulnerabilidades atuais, só em ferramentas de desenvolvimento, têm um plano de tratamento sem ocultação. Nenhuma conformidade OWASP integral é declarada. |
 | VI. Design centrado no usuário | NOT APPLICABLE | Não há interface. O "usuário" é o desenvolvedor, atendido pelo README e pelo quickstart. |
-| VII. Qualidade verificável | PASS | Lint, typecheck, test e build executáveis com zero produtos. O script de fronteiras tem testes. Os resultados são registrados com saída real. A identificação de produtos afetados no CI fica para a spec de CI. |
+| VII. Qualidade verificável | PASS, com exceção via ADR 0002 | Lint, typecheck, test e build executáveis com zero produtos. O script de fronteiras tem testes. Os resultados são registrados com saída real. "O CI DEVE identificar os produtos afetados" é tratado como **exceção formal no ADR 0002** (Governance): não há CI nem produtos nesta fase; obrigatório antes do merge do primeiro produto. Exceção aprovada pelo responsável em 2026-12-02. |
 | VIII. Experimentação comercial | NOT APPLICABLE | Fundação sem produto, hipótese ou monetização. |
 | Clean Code | PASS | Script único, funções pequenas e nomeadas, sem configuração mágica. |
 | SOLID (pragmático) | NOT APPLICABLE | Não há modelagem de domínio ou classes. Aplicá-lo seria cerimônia. |
@@ -76,10 +76,12 @@ Nenhum `NEEDS CLARIFICATION` restante. Todos foram resolvidos em [research.md](r
 | YAGNI | PASS | Sem `templates/`, `.github/`, `docs/design`, `docs/engineering`, `docs/products`, `.gitkeep`, presets de framework ou executor de testes. |
 | Prevenção de overengineering | PASS | 4 ADRs, e não 5, para evitar duplicar a Constitution. |
 | Monorepo: "não criar diretórios vazios" | PASS | Só são criados `docs/adr/`, `docs/security/` e `scripts/`, todos com conteúdo. |
-| Monorepo: "fronteiras verificadas em CI" | PASS parcial (risco aceito) | A verificação existe e é local. O CI a invocará na spec de CI (clarificação Q1). |
+| Monorepo: "fronteiras verificadas em CI" | **Exceção via ADR 0002** | Verificação local obrigatória agora (`pnpm lint`, controle compensatório). Execução em CI obrigatória antes do merge do primeiro produto em `apps/` ou `packages/products/`. Exceção registrada conforme Governance; aprovada pelo responsável em 2026-12-02. |
 | DoD da Constitution | Parcial | Identidade, fluxo responsivo, publicação, rollback, métricas e smoke test são N/A, porque não há produto. Serão marcados assim, com justificativa. |
 
-**Resultado**: sem violações. Complexity Tracking vazio.
+**Resultado**: sem violações não tratadas. As duas exigências de CI (fronteiras e produtos
+afetados) são exceções formais registradas no ADR 0002, com escopo, controle compensatório,
+prazo e aprovação. Complexity Tracking vazio.
 
 ## Project Structure
 
@@ -91,6 +93,7 @@ specs/001-factory-foundation/
 ├── plan.md               # este arquivo
 ├── research.md           # Phase 0
 ├── quickstart.md         # Phase 1 (guia de validação)
+├── validation.md         # evidências reais da implementação (Constitution VII)
 ├── checklists/requirements.md
 └── tasks.md              # gerado por /speckit-tasks (não agora)
 ```
@@ -257,6 +260,10 @@ fontes ali e o `tsc` falharia com TS18003.
 | Limitações | Sem varredura automática de secrets nem auditoria em CI (spec futura). Recomenda-se ativar secret scanning e push protection no GitHub. | NFR-008 |
 
 ## ADRs (status inicial "Proposto"; o responsável aceita na revisão)
+
+Campos obrigatórios de cada ADR (Constitution, "ADRs e política de segurança"): título,
+status, data, contexto, decisão, alternativas, justificativa, consequências, **riscos,
+controles, forma de verificação**, implicações de segurança e referências.
 
 1. **0001 — Monorepo com Turborepo + pnpm**: alternativas (Nx, só pnpm workspaces,
    multi-repo), tarefas, cache local, telemetria, limitações.
