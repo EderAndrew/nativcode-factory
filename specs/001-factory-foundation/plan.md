@@ -43,6 +43,7 @@ framework de testes é instalado. Os produtos adotam Vitest nas suas próprias s
 os downloads.
 
 **Constraints**:
+
 - zero produtos, zero dependências fora do escopo;
 - sem recursos experimentais, alpha, beta, RC ou canary;
 - sem serviços de rede, remote cache ou CI;
@@ -56,28 +57,28 @@ Nenhum `NEEDS CLARIFICATION` restante. Todos foram resolvidos em [research.md](r
 
 ## Constitution Check
 
-*GATE: avaliado antes da pesquisa e reavaliado após o design (resultado igual).*
+_GATE: avaliado antes da pesquisa e reavaliado após o design (resultado igual)._
 
-| Princípio / regra | Resultado | Justificativa |
-|---|---|---|
-| I. Simplicidade e qualidade | PASS | Remove presets e dependências sem uso. O único código novo é um script de fronteiras sem dependências e seu teste nativo. |
-| II. Independência dos produtos | PASS | Regras de dependência verificadas automaticamente (FR-013). Configuração por pacote via `turbo.json` próprio. Nenhum `.env` na raiz. |
-| III. Engenharia pragmática | PASS | Sem abstrações, sem infraestrutura antecipada. `turbo boundaries` (experimental) e ferramentas de análise externas rejeitados. |
-| IV. Orientado por especificações | PASS | Spec clarificada. Este plano lista estado atual × mudanças. Desvios do input do responsável estão explícitos (ver "Desvios"). |
-| V. Segurança e privacidade | PASS (com risco registrado) | Os controles de supply chain e de secrets estão planejados. As vulnerabilidades atuais, só em ferramentas de desenvolvimento, têm um plano de tratamento sem ocultação. Nenhuma conformidade OWASP integral é declarada. |
-| VI. Design centrado no usuário | NOT APPLICABLE | Não há interface. O "usuário" é o desenvolvedor, atendido pelo README e pelo quickstart. |
-| VII. Qualidade verificável | PASS, com exceção via ADR 0002 | Lint, typecheck, test e build executáveis com zero produtos. O script de fronteiras tem testes. Os resultados são registrados com saída real. "O CI DEVE identificar os produtos afetados" é tratado como **exceção formal no ADR 0002** (Governance): não há CI nem produtos nesta fase; obrigatório antes do merge do primeiro produto. Exceção aprovada pelo responsável em 2026-12-02. |
-| VIII. Experimentação comercial | NOT APPLICABLE | Fundação sem produto, hipótese ou monetização. |
-| Clean Code | PASS | Script único, funções pequenas e nomeadas, sem configuração mágica. |
-| SOLID (pragmático) | NOT APPLICABLE | Não há modelagem de domínio ou classes. Aplicá-lo seria cerimônia. |
-| Design Patterns | NOT APPLICABLE | Nenhum problema exige um padrão. |
-| KISS | PASS | Configurações na raiz só onde são globais. O resto vai por pacote. |
-| DRY | PASS | Uma config base de TS e uma de lint, consumidas via `workspace:*`. |
-| YAGNI | PASS | Sem `templates/`, `.github/`, `docs/design`, `docs/engineering`, `docs/products`, `.gitkeep`, presets de framework ou executor de testes. |
-| Prevenção de overengineering | PASS | 4 ADRs, e não 5, para evitar duplicar a Constitution. |
-| Monorepo: "não criar diretórios vazios" | PASS | Só são criados `docs/adr/`, `docs/security/` e `scripts/`, todos com conteúdo. |
-| Monorepo: "fronteiras verificadas em CI" | **Exceção via ADR 0002** | Verificação local obrigatória agora (`pnpm lint`, controle compensatório). Execução em CI obrigatória antes do merge do primeiro produto em `apps/` ou `packages/products/`. Exceção registrada conforme Governance; aprovada pelo responsável em 2026-12-02. |
-| DoD da Constitution | Parcial | Identidade, fluxo responsivo, publicação, rollback, métricas e smoke test são N/A, porque não há produto. Serão marcados assim, com justificativa. |
+| Princípio / regra                        | Resultado                      | Justificativa                                                                                                                                                                                                                                                                                                                                                                              |
+| ---------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| I. Simplicidade e qualidade              | PASS                           | Remove presets e dependências sem uso. O único código novo é um script de fronteiras sem dependências e seu teste nativo.                                                                                                                                                                                                                                                                  |
+| II. Independência dos produtos           | PASS                           | Regras de dependência verificadas automaticamente (FR-013). Configuração por pacote via `turbo.json` próprio. Nenhum `.env` na raiz.                                                                                                                                                                                                                                                       |
+| III. Engenharia pragmática               | PASS                           | Sem abstrações, sem infraestrutura antecipada. `turbo boundaries` (experimental) e ferramentas de análise externas rejeitados.                                                                                                                                                                                                                                                             |
+| IV. Orientado por especificações         | PASS                           | Spec clarificada. Este plano lista estado atual × mudanças. Desvios do input do responsável estão explícitos (ver "Desvios").                                                                                                                                                                                                                                                              |
+| V. Segurança e privacidade               | PASS (com risco registrado)    | Os controles de supply chain e de secrets estão planejados. As vulnerabilidades atuais, só em ferramentas de desenvolvimento, têm um plano de tratamento sem ocultação. Nenhuma conformidade OWASP integral é declarada.                                                                                                                                                                   |
+| VI. Design centrado no usuário           | NOT APPLICABLE                 | Não há interface. O "usuário" é o desenvolvedor, atendido pelo README e pelo quickstart.                                                                                                                                                                                                                                                                                                   |
+| VII. Qualidade verificável               | PASS, com exceção via ADR 0002 | Lint, typecheck, test e build executáveis com zero produtos. O script de fronteiras tem testes. Os resultados são registrados com saída real. "O CI DEVE identificar os produtos afetados" é tratado como **exceção formal no ADR 0002** (Governance): não há CI nem produtos nesta fase; obrigatório antes do merge do primeiro produto. Exceção aprovada pelo responsável em 2026-12-02. |
+| VIII. Experimentação comercial           | NOT APPLICABLE                 | Fundação sem produto, hipótese ou monetização.                                                                                                                                                                                                                                                                                                                                             |
+| Clean Code                               | PASS                           | Script único, funções pequenas e nomeadas, sem configuração mágica.                                                                                                                                                                                                                                                                                                                        |
+| SOLID (pragmático)                       | NOT APPLICABLE                 | Não há modelagem de domínio ou classes. Aplicá-lo seria cerimônia.                                                                                                                                                                                                                                                                                                                         |
+| Design Patterns                          | NOT APPLICABLE                 | Nenhum problema exige um padrão.                                                                                                                                                                                                                                                                                                                                                           |
+| KISS                                     | PASS                           | Configurações na raiz só onde são globais. O resto vai por pacote.                                                                                                                                                                                                                                                                                                                         |
+| DRY                                      | PASS                           | Uma config base de TS e uma de lint, consumidas via `workspace:*`.                                                                                                                                                                                                                                                                                                                         |
+| YAGNI                                    | PASS                           | Sem `templates/`, `.github/`, `docs/design`, `docs/engineering`, `docs/products`, `.gitkeep`, presets de framework ou executor de testes.                                                                                                                                                                                                                                                  |
+| Prevenção de overengineering             | PASS                           | 4 ADRs, e não 5, para evitar duplicar a Constitution.                                                                                                                                                                                                                                                                                                                                      |
+| Monorepo: "não criar diretórios vazios"  | PASS                           | Só são criados `docs/adr/`, `docs/security/` e `scripts/`, todos com conteúdo.                                                                                                                                                                                                                                                                                                             |
+| Monorepo: "fronteiras verificadas em CI" | **Exceção via ADR 0002**       | Verificação local obrigatória agora (`pnpm lint`, controle compensatório). Execução em CI obrigatória antes do merge do primeiro produto em `apps/` ou `packages/products/`. Exceção registrada conforme Governance; aprovada pelo responsável em 2026-12-02.                                                                                                                              |
+| DoD da Constitution                      | Parcial                        | Identidade, fluxo responsivo, publicação, rollback, métricas e smoke test são N/A, porque não há produto. Serão marcados assim, com justificativa.                                                                                                                                                                                                                                         |
 
 **Resultado**: sem violações não tratadas. As duas exigências de CI (fronteiras e produtos
 afetados) são exceções formais registradas no ADR 0002, com escopo, controle compensatório,
@@ -167,20 +168,21 @@ Regras usadas só por uma aplicação ficam dentro dela.
 
   Os nomes das chaves devem ser confirmados na documentação 11.x e conferidos com
   `pnpm config get`.
+
 - Sem `shamefullyHoist` nem `publicHoistPattern`. O isolamento padrão impede o uso de
   dependências não declaradas.
 - Dependências internas usam `workspace:*`.
 
 ### Orquestração (Turborepo)
 
-| Task | `dependsOn` | `cache` | `outputs` | Notas |
-|---|---|---|---|---|
-| `build` | `^build` | sim | `dist/**` | Frameworks declaram seus outputs no próprio `turbo.json` (`extends: ["//"]`). |
-| `lint` | — | sim | — | O root script roda antes `node scripts/check-boundaries.mjs`. |
-| `typecheck` | — | sim | — | Renomeia `check-types`. Um pacote que consome tipos gerados adiciona `^build` localmente. |
-| `test` | — | sim | — | Os produtos definem outputs (ex.: `coverage/**`) localmente. |
-| `dev` | — | não | — | `persistent: true`. |
-| `clean` | — | não | — | Cada pacote remove só seus artefatos gerados. |
+| Task        | `dependsOn` | `cache` | `outputs` | Notas                                                                                     |
+| ----------- | ----------- | ------- | --------- | ----------------------------------------------------------------------------------------- |
+| `build`     | `^build`    | sim     | `dist/**` | Frameworks declaram seus outputs no próprio `turbo.json` (`extends: ["//"]`).             |
+| `lint`      | —           | sim     | —         | O root script roda antes `node scripts/check-boundaries.mjs`.                             |
+| `typecheck` | —           | sim     | —         | Renomeia `check-types`. Um pacote que consome tipos gerados adiciona `^build` localmente. |
+| `test`      | —           | sim     | —         | Os produtos definem outputs (ex.: `coverage/**`) localmente.                              |
+| `dev`       | —           | não     | —         | `persistent: true`.                                                                       |
+| `clean`     | —           | não     | —         | Cada pacote remove só seus artefatos gerados.                                             |
 
 Scripts da raiz:
 
@@ -191,6 +193,7 @@ Scripts da raiz:
 - `format` e `format:check` → Prettier.
 
 Política de cache:
+
 - só local, sem remote cache;
 - `.env*` não entra como input global;
 - o modo de env estrito, padrão, mantém variáveis de ambiente fora das tasks salvo
@@ -227,11 +230,11 @@ fontes ali e o `tsc` falharia com TS18003.
   - Sem argumentos e sem rede. Lê só arquivos do repositório.
 - **Regras** (ver [research.md §6](research.md)):
 
-| De \ Para | shared | módulo do mesmo produto | módulo de outro produto | qualquer aplicação |
-|---|---|---|---|---|
-| Aplicação | ✅ | ✅ | ❌ | ❌ |
-| Módulo de produto | ✅ | ✅ | ❌ | ❌ |
-| Shared | ✅ | ❌ | ❌ | ❌ |
+| De \ Para         | shared | módulo do mesmo produto | módulo de outro produto | qualquer aplicação |
+| ----------------- | ------ | ----------------------- | ----------------------- | ------------------ |
+| Aplicação         | ✅     | ✅                      | ❌                      | ❌                 |
+| Módulo de produto | ✅     | ✅                      | ❌                      | ❌                 |
+| Shared            | ✅     | ❌                      | ❌                      | ❌                 |
 
 - **Verificações adicionais**: localização válida, nome único `@nativcode/*`, protocolo
   `workspace:`, ausência de ciclos e nenhum import relativo saindo do pacote.
@@ -248,16 +251,16 @@ fontes ali e o `tsc` falharia com TS18003.
 
 ## Estratégia de segurança
 
-| Controle | Implementação | Referência |
-|---|---|---|
-| Secrets fora do Git | `.gitignore` com `.env` e `.env.*` (exceto `.env.example`), `*.pem`, `*.key`, `*.p12`, `*.pfx`, `.claude/settings.local.json` | NFR-009, FR-021 |
-| Secrets por produto | `.env` só dentro de cada aplicação; nenhum na raiz | FR-022 |
-| Versões controladas | Versões exatas, lockfile versionado, `--frozen-lockfile` na validação | FR-007, FR-020 |
-| Supply chain | `minimumReleaseAge`, `trustPolicy`, bloqueio de build scripts e de fontes exóticas | OWASP Top 10:2025 A03/A08 |
-| Vulnerabilidades conhecidas | `pnpm audit` e tratamento documentado das 9 ocorrências atuais ([research §7](research.md)) | Constitution V |
-| Menor privilégio | Nada exige admin, token ou credencial. Sem serviços ou portas. | NFR-010, NFR-012 |
-| Privacidade de telemetria | Opt-out do Turborepo documentado | Constitution V |
-| Limitações | Sem varredura automática de secrets nem auditoria em CI (spec futura). Recomenda-se ativar secret scanning e push protection no GitHub. | NFR-008 |
+| Controle                    | Implementação                                                                                                                           | Referência                |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| Secrets fora do Git         | `.gitignore` com `.env` e `.env.*` (exceto `.env.example`), `*.pem`, `*.key`, `*.p12`, `*.pfx`, `.claude/settings.local.json`           | NFR-009, FR-021           |
+| Secrets por produto         | `.env` só dentro de cada aplicação; nenhum na raiz                                                                                      | FR-022                    |
+| Versões controladas         | Versões exatas, lockfile versionado, `--frozen-lockfile` na validação                                                                   | FR-007, FR-020            |
+| Supply chain                | `minimumReleaseAge`, `trustPolicy`, bloqueio de build scripts e de fontes exóticas                                                      | OWASP Top 10:2025 A03/A08 |
+| Vulnerabilidades conhecidas | `pnpm audit` e tratamento documentado das 9 ocorrências atuais ([research §7](research.md))                                             | Constitution V            |
+| Menor privilégio            | Nada exige admin, token ou credencial. Sem serviços ou portas.                                                                          | NFR-010, NFR-012          |
+| Privacidade de telemetria   | Opt-out do Turborepo documentado                                                                                                        | Constitution V            |
+| Limitações                  | Sem varredura automática de secrets nem auditoria em CI (spec futura). Recomenda-se ativar secret scanning e push protection no GitHub. | NFR-008                   |
 
 ## ADRs (status inicial "Proposto"; o responsável aceita na revisão)
 
@@ -312,33 +315,33 @@ decisões". Proposta: README com resumo e link para a Constitution, sem ADR pró
 Os passos, comandos e resultados esperados estão em [quickstart.md](quickstart.md).
 Cobertura por critério:
 
-| Critério | Verificação |
-|---|---|
-| SC-001, SC-005 | Clone limpo + `pnpm install --frozen-lockfile` + tempo medido |
-| SC-002 | `pnpm ls -r --depth -1`, mais o script detectando `package.json` fora do lugar |
-| SC-003 | As seis tasks na raiz e com `--filter` para cada pacote. `turbo run <task> --dry=json` |
-| SC-004 | `git diff a1ef592 -- .specify/memory/constitution.md` vazio |
-| SC-006, SC-007 | `pnpm ls -r --depth 0` comparado à lista de justificativas no ADR 0003. Nenhuma pasta `apps/` |
-| SC-008 | `git ls-files` sem arquivos sensíveis, `git grep` de padrões de secret, `git check-ignore` de amostras |
-| SC-009 | Teste do script com dois produtos fictícios em diretório temporário |
-| SC-010 | 4 ADRs presentes e aceitos pelo responsável |
-| NFR-016 | **Pendente**: só macOS disponível. Linux e Windows ficam para a spec de CI. |
+| Critério       | Verificação                                                                                            |
+| -------------- | ------------------------------------------------------------------------------------------------------ |
+| SC-001, SC-005 | Clone limpo + `pnpm install --frozen-lockfile` + tempo medido                                          |
+| SC-002         | `pnpm ls -r --depth -1`, mais o script detectando `package.json` fora do lugar                         |
+| SC-003         | As seis tasks na raiz e com `--filter` para cada pacote. `turbo run <task> --dry=json`                 |
+| SC-004         | `git diff a1ef592 -- .specify/memory/constitution.md` vazio                                            |
+| SC-006, SC-007 | `pnpm ls -r --depth 0` comparado à lista de justificativas no ADR 0003. Nenhuma pasta `apps/`          |
+| SC-008         | `git ls-files` sem arquivos sensíveis, `git grep` de padrões de secret, `git check-ignore` de amostras |
+| SC-009         | Teste do script com dois produtos fictícios em diretório temporário                                    |
+| SC-010         | 4 ADRs presentes e aceitos pelo responsável                                                            |
+| NFR-016        | **Pendente**: só macOS disponível. Linux e Windows ficam para a spec de CI.                            |
 
 ## Riscos e limitações
 
-| Risco | Mitigação |
-|---|---|
-| Node local 22 ≠ 24 | `.nvmrc` mais engine estrita. O quickstart orienta a instalação. Bloqueio B1. |
-| Incompatibilidade de versões | Versões pesquisadas e fixadas. TS 7 sem typescript-eslint (Babel mantido). |
-| Vulnerabilidades em ferramentas de dev | Remoção de presets, atualização dentro da 10.x e `overrides` justificados. Resíduo documentado. |
-| Acoplamento entre produtos | Script de fronteiras no `lint` e isolamento do pnpm |
-| Script de fronteiras com falso negativo | Testes com casos negativos e positivos. Limitações documentadas (imports dinâmicos). |
-| `trustPolicy`/`minimumReleaseAge` bloquear instalações | Exceções pontuais via `trustPolicyExclude`, registradas no ADR 0003 |
-| Cache incorreto | Outputs genéricos e conservadores. Frameworks declaram os seus por pacote. |
-| Sobrescrita do Spec Kit | `.specify/` e `.claude/skills/` não são tocados. `git diff` na validação. |
-| Falsa sensação de segurança | Limitações explícitas no ADR 0004 e no README. Sem declaração de conformidade. |
-| Validação incompleta (Windows, Linux, CI) | Marcada como pendente, não como aprovada |
-| Renomear `check-types` → `typecheck` | Atualizar CLAUDE.md e README. Não há consumidores. |
+| Risco                                                  | Mitigação                                                                                       |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| Node local 22 ≠ 24                                     | `.nvmrc` mais engine estrita. O quickstart orienta a instalação. Bloqueio B1.                   |
+| Incompatibilidade de versões                           | Versões pesquisadas e fixadas. TS 7 sem typescript-eslint (Babel mantido).                      |
+| Vulnerabilidades em ferramentas de dev                 | Remoção de presets, atualização dentro da 10.x e `overrides` justificados. Resíduo documentado. |
+| Acoplamento entre produtos                             | Script de fronteiras no `lint` e isolamento do pnpm                                             |
+| Script de fronteiras com falso negativo                | Testes com casos negativos e positivos. Limitações documentadas (imports dinâmicos).            |
+| `trustPolicy`/`minimumReleaseAge` bloquear instalações | Exceções pontuais via `trustPolicyExclude`, registradas no ADR 0003                             |
+| Cache incorreto                                        | Outputs genéricos e conservadores. Frameworks declaram os seus por pacote.                      |
+| Sobrescrita do Spec Kit                                | `.specify/` e `.claude/skills/` não são tocados. `git diff` na validação.                       |
+| Falsa sensação de segurança                            | Limitações explícitas no ADR 0004 e no README. Sem declaração de conformidade.                  |
+| Validação incompleta (Windows, Linux, CI)              | Marcada como pendente, não como aprovada                                                        |
+| Renomear `check-types` → `typecheck`                   | Atualizar CLAUDE.md e README. Não há consumidores.                                              |
 
 ## Desvios em relação ao input do plano (para aprovação)
 

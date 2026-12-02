@@ -9,23 +9,23 @@ instalado ou alterado durante a pesquisa.
 
 ## 1. Estado atual do repositório (inspeção)
 
-| Item | Encontrado | Observação |
-|---|---|---|
-| Node local | `v22.23.2` | **Não atende** `engines.node: ">=24"`; o pnpm só emite aviso (`Unsupported engine`). |
-| pnpm | `11.25.0` (`packageManager: pnpm@11.25.0`) | Fixado exatamente. |
-| Turborepo | `2.11.13`, declarado `^2.11.13` | Intervalo, não versão exata. |
-| TypeScript | `7.0.2` (raiz, exato) | Aceita todas as opções propostas (teste em diretório temporário). |
-| Prettier | `3.9.6` (raiz, exato) | — |
-| Workspace | `apps/*/*`, `packages/shared/*`, `packages/products/*/*` | `pnpm ls -r` reconhece raiz + 2 pacotes. |
-| `turbo.json` | tasks `build` (outputs `.next/**`, inputs `.env*`), `lint` (`^lint`), `check-types` (`^check-types`), `dev` | Outputs e inputs específicos de Next.js; nomes divergem do plano (`typecheck`); sem `test`/`clean`. |
-| `@nativcode/eslint-config` | presets `base`, `next-js`, `react-internal`; `only-warn` ativo | Presets web/React fora do escopo (FR-016). |
-| `@nativcode/typescript-config` | `base.json`, `nextjs.json`, `react-library.json`; base inclui `lib: DOM` | Presets e `DOM` são específicos de runtime/framework. |
-| `.npmrc` | vazio | Sem função (ver §4). |
-| `.gitignore` | `.env`, `.env.local`, `.env.*.local`, `*.pem`, `.claude/settings.local.json`, builds | `.env.staging`, `.env.production` etc. **não** são ignorados; faltam `*.key`, `*.p12`, `*.tsbuildinfo`. |
-| `.gitattributes` | ausente | Finais de linha não normalizados (NFR-016). |
-| `docs/` | ausente | SECURITY.md já referencia `docs/security/` e `docs/adr/`. |
-| `pnpm audit` | 1 crítica, 4 altas, 4 moderadas | **Todas** transitivas de `@nativcode/eslint-config` (ver §7). |
-| Branch | `main`; nenhuma branch criada pelo Spec Kit (sem `.specify/extensions.yml`) | Ver plano, "Decisões pendentes". |
+| Item                           | Encontrado                                                                                                  | Observação                                                                                              |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Node local                     | `v22.23.2`                                                                                                  | **Não atende** `engines.node: ">=24"`; o pnpm só emite aviso (`Unsupported engine`).                    |
+| pnpm                           | `11.25.0` (`packageManager: pnpm@11.25.0`)                                                                  | Fixado exatamente.                                                                                      |
+| Turborepo                      | `2.11.13`, declarado `^2.11.13`                                                                             | Intervalo, não versão exata.                                                                            |
+| TypeScript                     | `7.0.2` (raiz, exato)                                                                                       | Aceita todas as opções propostas (teste em diretório temporário).                                       |
+| Prettier                       | `3.9.6` (raiz, exato)                                                                                       | —                                                                                                       |
+| Workspace                      | `apps/*/*`, `packages/shared/*`, `packages/products/*/*`                                                    | `pnpm ls -r` reconhece raiz + 2 pacotes.                                                                |
+| `turbo.json`                   | tasks `build` (outputs `.next/**`, inputs `.env*`), `lint` (`^lint`), `check-types` (`^check-types`), `dev` | Outputs e inputs específicos de Next.js; nomes divergem do plano (`typecheck`); sem `test`/`clean`.     |
+| `@nativcode/eslint-config`     | presets `base`, `next-js`, `react-internal`; `only-warn` ativo                                              | Presets web/React fora do escopo (FR-016).                                                              |
+| `@nativcode/typescript-config` | `base.json`, `nextjs.json`, `react-library.json`; base inclui `lib: DOM`                                    | Presets e `DOM` são específicos de runtime/framework.                                                   |
+| `.npmrc`                       | vazio                                                                                                       | Sem função (ver §4).                                                                                    |
+| `.gitignore`                   | `.env`, `.env.local`, `.env.*.local`, `*.pem`, `.claude/settings.local.json`, builds                        | `.env.staging`, `.env.production` etc. **não** são ignorados; faltam `*.key`, `*.p12`, `*.tsbuildinfo`. |
+| `.gitattributes`               | ausente                                                                                                     | Finais de linha não normalizados (NFR-016).                                                             |
+| `docs/`                        | ausente                                                                                                     | SECURITY.md já referencia `docs/security/` e `docs/adr/`.                                               |
+| `pnpm audit`                   | 1 crítica, 4 altas, 4 moderadas                                                                             | **Todas** transitivas de `@nativcode/eslint-config` (ver §7).                                           |
+| Branch                         | `main`; nenhuma branch criada pelo Spec Kit (sem `.specify/extensions.yml`)                                 | Ver plano, "Decisões pendentes".                                                                        |
 
 ## 2. Runtime: Node.js
 
@@ -97,7 +97,7 @@ instalado ou alterado durante a pesquisa.
   (`turbo telemetry disable` ou `TURBO_TELEMETRY_DISABLED=1`) no README e no ADR de
   segurança; não forçar por configuração.
 - **`turbo boundaries`** — docs empacotadas: "Reference for the **experimental** `turbo
-  boundaries` command". **Rejeitado**: o responsável vetou recursos experimentais.
+boundaries` command". **Rejeitado**: o responsável vetou recursos experimentais.
 
 ## 5. TypeScript
 
@@ -112,8 +112,8 @@ instalado ou alterado durante a pesquisa.
   `typecheck` na raiz.
 - **Decision**: manter TS 7.0.2. Manter o pacote existente `@nativcode/typescript-config`
   apenas com `base.json` (remover `nextjs.json` e `react-library.json`). Base = opções acima
-  + `lib: ["ES2022"]` (remove `DOM`, específico de runtime); remover `declaration`/
-  `declarationMap` (opções de emissão, definidas por pacotes que emitem).
+  - `lib: ["ES2022"]` (remove `DOM`, específico de runtime); remover `declaration`/
+    `declarationMap` (opções de emissão, definidas por pacotes que emitem).
 - **Rationale**: o pacote já existe e é consumido por `workspace:*`, sem caminho relativo
   entre workspaces; facilita extração (NFR-015).
 - **Alternatives**: `tsconfig.base.json` na raiz (proposto pelo responsável) — rejeitado,
@@ -171,7 +171,7 @@ instalado ou alterado durante a pesquisa.
 - `.gitattributes`: `* text=auto eol=lf` (NFR-016).
 - Varredura de secrets: sem ferramenta nova nesta fase; verificação por `git grep` de
   padrões e de arquivos sensíveis rastreados (quickstart). Recomendação ao responsável:
-  ativar *secret scanning* e *push protection* do GitHub (configuração do repositório,
+  ativar _secret scanning_ e _push protection_ do GitHub (configuração do repositório,
   fora do código). Automação fica para a spec de CI.
 - Referência OWASP: **OWASP Top 10:2025** (A03 Software Supply Chain Failures, A02 Security
   Misconfiguration, A08 Software or Data Integrity Failures são os aplicáveis). Versão a

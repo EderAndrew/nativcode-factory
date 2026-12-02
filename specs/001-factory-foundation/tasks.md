@@ -1,5 +1,4 @@
 ---
-
 description: "Tasks — 001 Factory Foundation"
 ---
 
@@ -38,11 +37,11 @@ Monorepo. Os caminhos são relativos à raiz do repositório. Nenhum `apps/`,
 
 **Purpose**: conhecer o estado real antes de qualquer alteração. Somente leitura, exceto T005.
 
-- [X] T001 [P] Verificar que a branch ativa é `001-factory-foundation` e que `git status` está limpo, sem descartar alterações locais existentes (repositório raiz)
-- [X] T002 [P] Rodar `nvm use 24` e verificar as versões: `node -v` (24.x), `pnpm -v` (11.25.0), `git --version`, `./node_modules/.bin/turbo --version` (2.11.13) e `./node_modules/.bin/tsc -v` (7.0.2). Comparar com research.md §2–§5. Nada é reinstalado se já estiver correto
-- [X] T003 [P] Verificar a integridade da Constitution e do Spec Kit: `git diff a1ef592 -- .specify/memory/constitution.md` deve ser vazio, e `git diff a1ef592 --stat -- .specify .claude/skills` serve de linha de base
-- [X] T004 [P] Inventariar os arquivos a alterar, preservar e remover e confirmar o estado descrito em research.md §1: `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `.gitignore`, `.npmrc`, `packages/shared/eslint-config/*` e `packages/shared/typescript-config/*`
-- [X] T005 Criar `specs/001-factory-foundation/validation.md` com a seção "Fase A" e a saída real de T001–T004, incluindo divergências encontradas
+- [x] T001 [P] Verificar que a branch ativa é `001-factory-foundation` e que `git status` está limpo, sem descartar alterações locais existentes (repositório raiz)
+- [x] T002 [P] Rodar `nvm use 24` e verificar as versões: `node -v` (24.x), `pnpm -v` (11.25.0), `git --version`, `./node_modules/.bin/turbo --version` (2.11.13) e `./node_modules/.bin/tsc -v` (7.0.2). Comparar com research.md §2–§5. Nada é reinstalado se já estiver correto
+- [x] T003 [P] Verificar a integridade da Constitution e do Spec Kit: `git diff a1ef592 -- .specify/memory/constitution.md` deve ser vazio, e `git diff a1ef592 --stat -- .specify .claude/skills` serve de linha de base
+- [x] T004 [P] Inventariar os arquivos a alterar, preservar e remover e confirmar o estado descrito em research.md §1: `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `.gitignore`, `.npmrc`, `packages/shared/eslint-config/*` e `packages/shared/typescript-config/*`
+- [x] T005 Criar `specs/001-factory-foundation/validation.md` com a seção "Fase A" e a saída real de T001–T004, incluindo divergências encontradas
 
 **Checkpoint A**: ambiente compatível (Node 24, pnpm 11.25.0) e estado inicial registrado.
 
@@ -53,27 +52,27 @@ Monorepo. Os caminhos são relativos à raiz do repositório. Nenhum `apps/`,
 **Purpose**: proteger arquivos sensíveis **antes** de qualquer instalação e fixar o workspace.
 Bloqueia todas as User Stories.
 
-- [X] T006 [P] Ampliar `.gitignore` (FR-021):
+- [x] T006 [P] Ampliar `.gitignore` (FR-021):
   - substituir as entradas específicas de `.env` por `.env` e `.env.*`, com a exceção `!.env.example`;
   - adicionar `*.key`, `*.p12`, `*.pfx`, `*.tsbuildinfo` e `.eslintcache`;
   - preservar `*.pem`, `.claude/settings.local.json`, `.turbo`, `node_modules`, saídas de build e logs.
-- [X] T007 [P] Criar `.gitattributes` com `* text=auto eol=lf` (NFR-016). Rodar `git add --renormalize --dry-run .` e registrar se algum arquivo seria renormalizado; não renormalizar sem revisar
-- [X] T008 [P] Criar `.nvmrc` com o conteúdo `24` (FR-007, decisão D3)
-- [X] T009 Atualizar o `package.json` da raiz (FR-007):
+- [x] T007 [P] Criar `.gitattributes` com `* text=auto eol=lf` (NFR-016). Rodar `git add --renormalize --dry-run .` e registrar se algum arquivo seria renormalizado; não renormalizar sem revisar
+- [x] T008 [P] Criar `.nvmrc` com o conteúdo `24` (FR-007, decisão D3)
+- [x] T009 Atualizar o `package.json` da raiz (FR-007):
   - manter `name: nativcode-factory`, `private: true` e `packageManager: pnpm@11.25.0`;
   - definir `engines.node` como `">=24 <25"`;
   - fixar `turbo` em `2.11.13` exato, sem `^`;
   - manter `typescript` 7.0.2 e `prettier` 3.9.6 exatos.
-- [X] T010 Confirmar na documentação oficial do pnpm `version-11.x` os nomes e valores das chaves (research.md §3) e registrar as fontes em `specs/001-factory-foundation/validation.md`:
+- [x] T010 Confirmar na documentação oficial do pnpm `version-11.x` os nomes e valores das chaves (research.md §3) e registrar as fontes em `specs/001-factory-foundation/validation.md`:
   - verificação estrita de engines;
   - prefixo de versão exato;
   - `minimumReleaseAge`, `trustPolicy`, `strictDepBuilds` e `blockExoticSubdeps`.
-- [X] T011 Atualizar `pnpm-workspace.yaml` (FR-002, FR-003, FR-007):
+- [x] T011 Atualizar `pnpm-workspace.yaml` (FR-002, FR-003, FR-007):
   - manter os globs `apps/*/*`, `packages/shared/*` e `packages/products/*/*`;
   - adicionar as configurações confirmadas em T010, com `minimumReleaseAge: 1440` e `trustPolicy: no-downgrade`;
   - sem hoisting e sem `allowBuilds`.
-- [X] T012 Remover `.npmrc`, que está vazio e é ignorado pelo pnpm 11 para essas chaves (research.md §3)
-- [X] T013 Rodar `pnpm install` e conferir:
+- [x] T012 Remover `.npmrc`, que está vazio e é ignorado pelo pnpm 11 para essas chaves (research.md §3)
+- [x] T013 Rodar `pnpm install` e conferir:
   - `pnpm-lock.yaml` atualizado sem dependências novas;
   - `pnpm config get <chave>` retorna cada valor de T011;
   - `pnpm ls -r --depth -1` lista os 3 projetos.
@@ -91,13 +90,13 @@ Bloqueia todas as User Stories.
 **Independent Test**: em clone limpo, seguir o README até `pnpm install --frozen-lockfile`
 concluir sem erro. Não há aplicações no repositório.
 
-- [X] T014 [US1] Reescrever `README.md` com estas seções (FR-008):
+- [x] T014 [US1] Reescrever `README.md` com estas seções (FR-008):
   - propósito da fábrica e a declaração de que ainda não existem aplicações;
   - princípios, em resumo com link para `.specify/memory/constitution.md`, sem duplicá-la;
   - pré-requisitos: Node 24 via `nvm use` lendo `.nvmrc`, e `corepack enable pnpm`;
   - instalação com `pnpm install --frozen-lockfile`;
   - opt-out de telemetria do Turborepo.
-- [X] T015 [US1] Verificar e registrar em `specs/001-factory-foundation/validation.md`:
+- [x] T015 [US1] Verificar e registrar em `specs/001-factory-foundation/validation.md`:
   - ausência de `apps/` e de qualquer aplicação demonstrativa (SC-006);
   - comportamento de `nvm exec 22 pnpm install --frozen-lockfile`, que deve falhar indicando a versão exigida (US1, cenário 4);
   - depois, voltar para `nvm use 24`.
@@ -113,28 +112,28 @@ concluir sem erro. Não há aplicações no repositório.
 **Independent Test**: `pnpm dev|build|lint|typecheck|test|clean` terminam com código 0, e
 `--filter=@nativcode/eslint-config` processa só esse pacote.
 
-- [X] T016 [US4] Reescrever `turbo.json` conforme a tabela "Orquestração" do plan.md:
+- [x] T016 [US4] Reescrever `turbo.json` conforme a tabela "Orquestração" do plan.md:
   - `build`: `dependsOn ^build`, `outputs ["dist/**"]`;
   - `lint`, `typecheck` e `test`: sem `dependsOn`;
   - `dev`: `cache: false`, `persistent: true`;
   - `clean`: `cache: false`;
   - remover `.next/**`, `inputs .env*`, `^lint` e `check-types`;
   - sem remote cache, sem `globalEnv`.
-- [X] T017 [US4] Definir os scripts do `package.json` da raiz:
+- [x] T017 [US4] Definir os scripts do `package.json` da raiz:
   - `dev`, `build` e `typecheck` → `turbo run <task>`;
   - `lint` → `turbo run lint`, provisório até T023;
   - `test` → `turbo run test`, provisório até T023;
   - `clean` → `turbo run clean && node -e "require('node:fs').rmSync('.turbo',{recursive:true,force:true})"`;
   - `format` → `prettier --write "**/*.{ts,tsx,md}"`;
   - `format:check` → `prettier --check "**/*.{ts,tsx,md}"`.
-- [X] T018 [US4] Executar e registrar em `specs/001-factory-foundation/validation.md` (SC-003, FR-018, FR-019):
+- [x] T018 [US4] Executar e registrar em `specs/001-factory-foundation/validation.md` (SC-003, FR-018, FR-019):
   - cada script de T017 deve sair com 0;
   - `pnpm exec turbo run build lint typecheck test --dry=json`;
   - `pnpm exec turbo run lint --filter=@nativcode/eslint-config`;
   - `git status` depois de `pnpm clean`, sem nenhum arquivo versionado removido;
   - registrar que `pnpm dev` não tem tarefas, pois não há aplicações.
-- [X] T019 [US4] Adicionar ao `README.md` a seção "Comandos": as seis tarefas, `format`/`format:check` e o uso de `--filter`. Deixar explícito que dev, build e test não têm o que executar até existir o primeiro produto
-- [X] T020 [P] [US4] Atualizar `CLAUDE.md`: trocar `check-types` por `typecheck` e os comandos de verificação pelos scripts de T017
+- [x] T019 [US4] Adicionar ao `README.md` a seção "Comandos": as seis tarefas, `format`/`format:check` e o uso de `--filter`. Deixar explícito que dev, build e test não têm o que executar até existir o primeiro produto
+- [x] T020 [P] [US4] Atualizar `CLAUDE.md`: trocar `check-types` por `typecheck` e os comandos de verificação pelos scripts de T017
 
 **Checkpoint C**: Turborepo interpretado corretamente, sem aplicações.
 
@@ -147,7 +146,7 @@ concluir sem erro. Não há aplicações no repositório.
 **Independent Test**: os testes de `scripts/check-boundaries.test.mjs` criam produtos
 fictícios em diretório temporário e comprovam aceitação e rejeição. O repositório real passa.
 
-- [X] T021 [US2] Escrever primeiro `scripts/check-boundaries.test.mjs`, com `node:test` e `node:assert`, criando workspaces em `fs.mkdtemp(os.tmpdir())` e executando o script com `cwd` temporário. Casos que devem falhar:
+- [x] T021 [US2] Escrever primeiro `scripts/check-boundaries.test.mjs`, com `node:test` e `node:assert`, criando workspaces em `fs.mkdtemp(os.tmpdir())` e executando o script com `cwd` temporário. Casos que devem falhar:
   - aplicação → módulo de outro produto;
   - aplicação → aplicação;
   - módulo → aplicação;
@@ -160,19 +159,22 @@ fictícios em diretório temporário e comprovam aceitação e rejeição. O rep
   - nome fora do escopo `@nativcode/`.
 
   Casos que devem passar: dois produtos válidos, e aplicação → shared e próprio módulo. Executar e confirmar que **falham** (o script ainda não existe).
-- [X] T022 [US2] Implementar `scripts/check-boundaries.mjs`:
+
+- [x] T022 [US2] Implementar `scripts/check-boundaries.mjs`:
   - apenas módulos nativos do Node, sem argumentos, com raiz em `process.cwd()`;
   - aplicar as regras da matriz "Verificação de fronteiras" do plan.md e research.md §6;
   - saída 0 sem violações, ou 1 com a lista de violações (pacote, tipo e detalhe);
   - caminhos tratados com `node:path` para funcionar no Windows.
 
   Rodar `node --test scripts/check-boundaries.test.mjs` até todos passarem.
-- [X] T023 [US2] Integrar o script ao `package.json` da raiz:
+
+- [x] T023 [US2] Integrar o script ao `package.json` da raiz:
   - `lint` → `node scripts/check-boundaries.mjs && turbo run lint`;
   - `test` → `node --test scripts/check-boundaries.test.mjs && turbo run test`.
 
   Rodar `pnpm lint` e `pnpm test` no repositório real e registrar a saída em `specs/001-factory-foundation/validation.md` (FR-013, SC-009). Alinhar o comando de `pnpm test` em `specs/001-factory-foundation/quickstart.md` §4.
-- [X] T024 [US2] Adicionar ao `README.md` as seções sobre produtos:
+
+- [x] T024 [US2] Adicionar ao `README.md` as seções sobre produtos:
   - estrutura do monorepo: destinos e profundidade exata dos diretórios;
   - convenções de nomenclatura: `@nativcode/<produto>-<app|modulo>`, `@nativcode/shared-<nome>` e a exceção `@nativcode/<ferramenta>-config`;
   - matriz de fronteiras;
@@ -195,17 +197,17 @@ clarificação Q2).
 **Independent Test**: os pacotes shared não dependem de produtos (`pnpm lint` passa), e
 `pnpm ls -r --depth 0` não mostra dependências de Next.js/React.
 
-- [X] T025 [P] [US3] Limpar `packages/shared/eslint-config`:
+- [x] T025 [P] [US3] Limpar `packages/shared/eslint-config`:
   - remover `next.js` e `react-internal.js`;
   - remover o bloco `onlyWarn` de `base.js` (decisão D1);
   - em `package.json`, deixar só `exports` de `./base` e remover `@next/eslint-plugin-next`, `eslint-plugin-react-hooks`, `globals` e `eslint-plugin-only-warn`;
   - atualizar `README.md` do pacote.
-- [X] T026 [P] [US3] Limpar `packages/shared/typescript-config`:
+- [x] T026 [P] [US3] Limpar `packages/shared/typescript-config`:
   - remover `nextjs.json` e `react-library.json`;
   - reescrever `base.json` com as opções da seção "TypeScript" do plan.md: `lib: ["ES2022"]`, sem `DOM`, sem `declaration` e `declarationMap`, com `noImplicitOverride`, `noFallthroughCasesInSwitch`, `forceConsistentCasingInFileNames` e `noImplicitAny`.
-- [X] T027 [US3] Rodar `pnpm install` para atualizar `pnpm-lock.yaml` e depois `pnpm lint` (fronteiras, incluindo shared → produto). Registrar `pnpm ls -r --depth 0` em `specs/001-factory-foundation/validation.md`
-- [X] T028 [US3] Validar `packages/shared/typescript-config/base.json` com `tsc` 7.0.2 num diretório temporário fora do repositório: um `tsconfig.json` que o estende e um `.ts` mínimo, apagados em seguida. Registrar a saída e a limitação TS18003 (sem fontes no repositório, logo sem `typecheck` real) em `specs/001-factory-foundation/validation.md`
-- [X] T029 [US3] Adicionar ao `README.md` a seção "Bibliotecas compartilhadas":
+- [x] T027 [US3] Rodar `pnpm install` para atualizar `pnpm-lock.yaml` e depois `pnpm lint` (fronteiras, incluindo shared → produto). Registrar `pnpm ls -r --depth 0` em `specs/001-factory-foundation/validation.md`
+- [x] T028 [US3] Validar `packages/shared/typescript-config/base.json` com `tsc` 7.0.2 num diretório temporário fora do repositório: um `tsconfig.json` que o estende e um `.ts` mínimo, apagados em seguida. Registrar a saída e a limitação TS18003 (sem fontes no repositório, logo sem `typecheck` real) em `specs/001-factory-foundation/validation.md`
+- [x] T029 [US3] Adicionar ao `README.md` a seção "Bibliotecas compartilhadas":
   - como estender `@nativcode/typescript-config/base.json` e `@nativcode/eslint-config/base`;
   - o que cada aplicação acrescenta: `DOM`, `jsx`, `Bundler`, decorators;
   - critério para criar uma nova biblioteca em `packages/shared/*`: necessidade concreta de reutilização, sem regra de negócio.
@@ -221,33 +223,35 @@ clarificação Q2).
 **Independent Test**: arquivos sensíveis de exemplo aparecem como ignorados; não há secrets
 versionados; o audit está sem crítica/alta ou com cada ocorrência documentada.
 
-- [X] T030 [US5] Verificar a eficácia do `.gitignore` com o bloco `git check-ignore` de `specs/001-factory-foundation/quickstart.md` §6:
+- [x] T030 [US5] Verificar a eficácia do `.gitignore` com o bloco `git check-ignore` de `specs/001-factory-foundation/quickstart.md` §6:
   - `.env`, `.env.production`, `apps/x/web/.env.staging`, `id.key`, `cert.p12` e `.claude/settings.local.json` devem estar ignorados;
   - `.env.example` deve ser versionável;
   - `git ls-files` não deve conter arquivos sensíveis.
 
   Registrar em `specs/001-factory-foundation/validation.md`.
-- [X] T031 [US5] Varrer secrets no conteúdo atual (`git grep` com os padrões do quickstart §6) e no histórico (`git log -p --all` com os mesmos padrões). Registrar em `specs/001-factory-foundation/validation.md` só a contagem e os arquivos, **nunca os valores** (SC-008)
-- [X] T032 [US5] Rodar `pnpm audit --json` depois de T027 e registrar cada ocorrência (GHSA, severidade, caminho) em `specs/001-factory-foundation/validation.md`
-- [X] T033 [US5] Tratar as ocorrências restantes conforme research.md §7, sem correção automática que quebre compatibilidade:
+
+- [x] T031 [US5] Varrer secrets no conteúdo atual (`git grep` com os padrões do quickstart §6) e no histórico (`git log -p --all` com os mesmos padrões). Registrar em `specs/001-factory-foundation/validation.md` só a contagem e os arquivos, **nunca os valores** (SC-008)
+- [x] T032 [US5] Rodar `pnpm audit --json` depois de T027 e registrar cada ocorrência (GHSA, severidade, caminho) em `specs/001-factory-foundation/validation.md`
+- [x] T033 [US5] Tratar as ocorrências restantes conforme research.md §7, sem correção automática que quebre compatibilidade:
   1. atualizar `eslint` e, se necessário, `@eslint/js` para a última 10.x estável em `packages/shared/eslint-config/package.json`;
   2. reauditar;
   3. se ainda houver, adicionar `overrides` só para os transitivos corrigidos em `pnpm-workspace.yaml`;
   4. reauditar.
 
   Registrar o resultado final, e o risco residual se houver, em `specs/001-factory-foundation/validation.md`.
-- [X] T034 [US5] Verificar os controles de supply chain e registrar em `specs/001-factory-foundation/validation.md`:
+
+- [x] T034 [US5] Verificar os controles de supply chain e registrar em `specs/001-factory-foundation/validation.md`:
   - `pnpm config get` para cada chave de T011;
   - `pnpm install --frozen-lockfile` sem mudança no lockfile (`git diff --exit-code pnpm-lock.yaml`);
   - nenhum build script de dependência executado nem pendente de liberação;
   - caso negativo (spec US5, cenário 4): numa cópia temporária **fora do repositório**, alterar uma versão no `package.json` da cópia e confirmar que `pnpm install --frozen-lockfile` falha.
-- [X] T035 [P] [US5] Criar `docs/security/README.md` (FR-024):
+- [x] T035 [P] [US5] Criar `docs/security/README.md` (FR-024):
   - índice que aponta `SECURITY.md` como a política;
   - controles do baseline e suas limitações: sem varredura automatizada e sem CI;
   - estratégia de secrets por produto (`.env` por aplicação, credenciais exclusivas) e menor privilégio;
   - recomendação de ativar secret scanning e push protection no GitHub;
   - referências OWASP Top 10 (versão confirmada em owasp.org), API Security Top 10, ASVS, MASVS e LGPD, **sem declarar conformidade**.
-- [X] T036 [US5] Revisar `SECURITY.md` e corrigir apenas o que ficou inexato após esta feature: a menção a `.env*` no `.gitignore` e o link para `docs/security/README.md`. Não ampliar a política
+- [x] T036 [US5] Revisar `SECURITY.md` e corrigir apenas o que ficou inexato após esta feature: a menção a `.env*` no `.gitignore` e o link para `docs/security/README.md`. Não ampliar a política
 
 **Checkpoint F**: controles aplicados, verificações executadas, limitações documentadas.
 
@@ -264,25 +268,26 @@ Cada ADR contém título, status ("Proposto"), data, contexto, decisão, alterna
 justificativa, consequências, **riscos, controles, forma de verificação**, implicações de
 segurança e referências (Constitution, "ADRs e política de segurança").
 
-- [X] T037 [P] [US6] Criar `docs/adr/README.md`: formato obrigatório com os campos exigidos pela Constitution (listados acima), estados (proposto, aceito, substituído, rejeitado), regra de numeração, regra "decisão aceita não é reescrita" e índice dos ADRs
-- [X] T038 [P] [US6] Criar `docs/adr/0001-monorepo-turborepo-pnpm.md` com o conteúdo listado no plan.md, seção "ADRs", item 1
-- [X] T039 [P] [US6] Criar `docs/adr/0002-product-independence-and-boundaries.md` com o conteúdo listado no plan.md, seção "ADRs", item 2. Incluir as limitações de T024 e a seção "Exceção à Constitution" (Governance):
+- [x] T037 [P] [US6] Criar `docs/adr/README.md`: formato obrigatório com os campos exigidos pela Constitution (listados acima), estados (proposto, aceito, substituído, rejeitado), regra de numeração, regra "decisão aceita não é reescrita" e índice dos ADRs
+- [x] T038 [P] [US6] Criar `docs/adr/0001-monorepo-turborepo-pnpm.md` com o conteúdo listado no plan.md, seção "ADRs", item 1
+- [x] T039 [P] [US6] Criar `docs/adr/0002-product-independence-and-boundaries.md` com o conteúdo listado no plan.md, seção "ADRs", item 2. Incluir as limitações de T024 e a seção "Exceção à Constitution" (Governance):
   - escopo: fronteiras de importação verificadas em CI e identificação de produtos afetados pelo CI (Constitution VII e "Organização e limites do monorepo");
   - controle compensatório: `pnpm lint` local obrigatório;
   - prazo: antes do merge do primeiro produto em `apps/` ou `packages/products/`;
   - aprovação: responsável, 2026-12-02 (exceção aprovada; o ADR ainda segue para aceite em T043).
-- [X] T040 [P] [US6] Criar `docs/adr/0003-dependency-and-runtime-management.md` com o conteúdo listado no plan.md, seção "ADRs", item 3, mais:
+- [x] T040 [P] [US6] Criar `docs/adr/0003-dependency-and-runtime-management.md` com o conteúdo listado no plan.md, seção "ADRs", item 3, mais:
   - a lista de justificativa de **cada** dependência instalada (SC-007);
   - o resultado da auditoria de T032–T033;
   - exceções de `trustPolicy`, se houver;
   - justificativa de `@nativcode/eslint-config` e `@nativcode/typescript-config` como necessidade atual do FR-006 (configurações padronizadas), e não de uso futuro; os presets por framework só voltam com uma spec de produto.
 
   Depende de T033.
-- [X] T041 [P] [US6] Criar `docs/adr/0004-initial-security-baseline.md` com o conteúdo listado no plan.md, seção "ADRs", item 4. Depende de T035
-- [X] T042 [US6] Adicionar ao `README.md` a seção "Documentação" (FR-017):
+
+- [x] T041 [P] [US6] Criar `docs/adr/0004-initial-security-baseline.md` com o conteúdo listado no plan.md, seção "ADRs", item 4. Depende de T035
+- [x] T042 [US6] Adicionar ao `README.md` a seção "Documentação" (FR-017):
   - Constitution, `specs/`, `docs/adr/`, `docs/security/` e `SECURITY.md`;
   - convenção de `docs/design/`, `docs/engineering/`, `docs/products/<produto>/` e `templates/`, que só são criados com o primeiro conteúdo real.
-- [X] T043 [US6] Pedir ao responsável a revisão dos ADRs 0001–0004 e mudar o status para "Aceito" em `docs/adr/*.md` **somente** após aprovação explícita (SC-010)
+- [x] T043 [US6] Pedir ao responsável a revisão dos ADRs 0001–0004 e mudar o status para "Aceito" em `docs/adr/*.md` **somente** após aprovação explícita (SC-010)
 
 **Checkpoint G**: documentação completa e decisões rastreáveis.
 
@@ -295,8 +300,8 @@ segurança e referências (Constitution, "ADRs e política de segurança").
 **Independent Test**: o README descreve o destino de cada nível, e nenhuma dependência fora
 do escopo está instalada.
 
-- [X] T044 [US7] Adicionar ao `README.md` a seção "Arquitetura progressiva": resumo dos níveis A, B e C com link para a Constitution, deixando explícito que nenhum produto é obrigado a ter banco, autenticação ou estado global (decisão D2, sem ADR)
-- [X] T045 [US7] Comparar `pnpm ls -r --depth 0` com a lista "Fora do escopo" da spec.md: banco, ORM, autenticação, pagamentos, filas e cache, estado global, Zod, frameworks e testes. Registrar o resultado em `specs/001-factory-foundation/validation.md` (SC-007)
+- [x] T044 [US7] Adicionar ao `README.md` a seção "Arquitetura progressiva": resumo dos níveis A, B e C com link para a Constitution, deixando explícito que nenhum produto é obrigado a ter banco, autenticação ou estado global (decisão D2, sem ADR)
+- [x] T045 [US7] Comparar `pnpm ls -r --depth 0` com a lista "Fora do escopo" da spec.md: banco, ORM, autenticação, pagamentos, filas e cache, estado global, Zod, frameworks e testes. Registrar o resultado em `specs/001-factory-foundation/validation.md` (SC-007)
 
 ---
 
@@ -304,21 +309,21 @@ do escopo está instalada.
 
 **Purpose**: evidência real de todos os critérios, mais pendências explícitas.
 
-- [ ] T046 Rodar `pnpm format:check` e corrigir a formatação dos arquivos alterados (`pnpm format`) até passar
-- [ ] T047 Executar `specs/001-factory-foundation/quickstart.md` §1–§8 por completo e registrar a saída real de cada passo em `specs/001-factory-foundation/validation.md`
-- [ ] T048 Reprodução em clone limpo, **depois de um commit autorizado pelo responsável**:
+- [x] T046 Rodar `pnpm format:check` e corrigir a formatação dos arquivos alterados (`pnpm format`) até passar
+- [x] T047 Executar `specs/001-factory-foundation/quickstart.md` §1–§8 por completo e registrar a saída real de cada passo em `specs/001-factory-foundation/validation.md`
+- [x] T048 Reprodução em clone limpo, **depois de um commit autorizado pelo responsável**:
   - `git clone` local da branch num diretório temporário fora do repositório;
   - `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm test` e `pnpm build`;
   - medir o tempo (SC-001, SC-005), registrado como medição do agente, que já conhece o repositório; o SC-005 permanece **pendente** até uma pessoa sem conhecimento prévio repetir o processo usando só o README;
   - nunca usar operações destrutivas no repositório de trabalho;
   - registrar em `specs/001-factory-foundation/validation.md`.
-- [ ] T049 Fazer a verificação de governança e registrar em `specs/001-factory-foundation/validation.md`:
+- [x] T049 Fazer a verificação de governança e registrar em `specs/001-factory-foundation/validation.md`:
   - Constitution sem diff (SC-004) e Spec Kit sem diff (`.specify`, `.claude/skills`);
   - nenhum caminho absoluto, pelo `git grep` do quickstart §8 (NFR-017);
   - FR-023: nenhum serviço persistente, nenhuma configuração de remote cache (`turbo.json` sem `remoteCache`, nenhum `.turbo/config.json` com token) e nenhum token ou credencial versionado;
   - tabela FR/SC × evidência;
   - DoD da Constitution, com os itens N/A justificados: identidade, publicação, rollback, métricas e smoke test.
-- [ ] T050 Registrar em `specs/001-factory-foundation/validation.md` as pendências e limitações, cada uma com motivo, evidência disponível e condição para validação futura:
+- [x] T050 Registrar em `specs/001-factory-foundation/validation.md` as pendências e limitações, cada uma com motivo, evidência disponível e condição para validação futura:
   - NFR-016 em Linux e Windows;
   - exceção do ADR 0002 (fronteiras e produtos afetados no CI), com o prazo "antes do merge do primeiro produto";
   - SC-005 aguardando validação por pessoa sem conhecimento prévio;

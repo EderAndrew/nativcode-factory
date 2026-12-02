@@ -1100,3 +1100,201 @@ Resultado: **nenhuma ocorrência**, nem direta nem transitiva. FR-025 e SC-007 a
 
 O README descreve o destino de cada nível, e nenhuma dependência fora do escopo está
 instalada.
+
+## Fase H — Validação e encerramento (Final Phase)
+
+### T046 — Formatação
+
+`pnpm format:check` falhava em 5 arquivos já existentes: `plan.md`, `quickstart.md`,
+`research.md`, `spec.md` e `tasks.md` (todos em `specs/001-factory-foundation/`). Depois de
+`pnpm format`, a diff por palavra mostra só mudanças de formatação:
+
+- separadores de tabela alinhados (`|---|` → `| --- |`);
+- ênfase `*texto*` → `_texto_`;
+- marcadores de tarefa `[X]` → `[x]` em `tasks.md` (o Spec Kit aceita os dois).
+
+```text
+$ pnpm format:check
+Checking formatting...
+All matched files use Prettier code style!
+exit 0
+```
+
+### T047 — Quickstart §1–§8 (2026-12-02, Node 24.23.0, repositório de trabalho)
+
+| §   | Comando                                                                         | Resultado real                                                                      |
+| --- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| 1   | `node -v` · `pnpm -v` · `turbo --version` · `tsc -v` · `git --version`          | `v24.23.0` · `11.25.0` · `2.11.13` · `Version 7.0.2` · `2.54.0`                     |
+| 2   | `pnpm install --frozen-lockfile`                                                | exit 0, `Already up to date`; `pnpm-lock.yaml` inalterado                           |
+| 3   | `pnpm ls -r --depth -1`                                                         | raiz, `@nativcode/eslint-config`, `@nativcode/typescript-config`; nenhuma aplicação |
+| 4   | `pnpm lint`, `typecheck`, `test`, `build`, `clean`, `format:check`              | exit 0 em todos; `pnpm test`: `tests 12 · pass 12 · fail 0`                         |
+| 4   | `turbo run build lint typecheck test --dry=json`                                | exit 0                                                                              |
+| 4   | `turbo run lint --filter=@nativcode/eslint-config`                              | exit 0                                                                              |
+| 4   | `pnpm dev`                                                                      | exit 0, `0 successful, 0 total` (sem aplicações)                                    |
+| 4   | `git status` depois de `pnpm clean`                                             | nenhum arquivo versionado removido (só as alterações da T046 em `specs/`)           |
+| 5   | `node --test scripts/check-boundaries.test.mjs`                                 | 12 ✔ (10 rejeições, 2 aceitações)                                                   |
+| 6   | `pnpm audit --audit-level high`                                                 | `No known vulnerabilities found`, exit 0                                            |
+| 6   | `git ls-files` (arquivos sensíveis) · `git grep` (secrets)                      | nenhuma saída (exit 1)                                                              |
+| 6   | `git check-ignore` nos 6 exemplos · `.env.example`                              | 6 × `ignored`; `ok: .env.example versionável`                                       |
+| 7   | `git diff --exit-code a1ef592 -- .specify/memory/constitution.md`               | exit 0 (sem diff)                                                                   |
+| 7   | `git diff --exit-code --stat a1ef592 -- .specify .claude/skills`                | exit 0 (sem diff)                                                                   |
+| 7   | `ls docs/adr` · `test ! -e apps`                                                | `README.md` + `0001`–`0004` · `ok: sem aplicações` (nem `packages/products`)        |
+| 7   | `pnpm ls -r --depth 0`                                                          | as 10 dependências do ADR 0003 (ver T045)                                           |
+| 8   | `git grep -nE '/Users/\|/home/\|[A-Z]:\\\\' -- ':!specs/**' ':!pnpm-lock.yaml'` | nenhuma saída (exit 1)                                                              |
+
+Observações:
+
+- Os `git diff` e `git grep` foram repetidos com `rtk proxy` e `--exit-code`, porque o hook
+  RTK da sessão reescreve esses comandos e altera a saída.
+- `quickstart.md` corrigido: o cabeçalho dizia que nada tinha sido executado, e a lista de
+  casos do §5 não batia com os 12 testes reais (faltavam "aplicação → aplicação" e "nome
+  fora do escopo"; "repositório real" é verificado pelo script em `pnpm lint`, não por um
+  teste).
+
+### T048 — Clone limpo (commit `932c2bd`, autorizado e publicado)
+
+`git clone --branch 001-factory-foundation` do repositório local para um diretório
+temporário fora do repositório (scratchpad da sessão), com Node 24.23.0:
+
+| Passo                            | Exit | Tempo | Saída relevante                                             |
+| -------------------------------- | ---- | ----- | ----------------------------------------------------------- |
+| `pnpm install --frozen-lockfile` | 0    | 1 s   | `+ prettier 3.9.6`, `+ turbo 2.11.13`, `+ typescript 7.0.2` |
+| `pnpm lint`                      | 0    | 1 s   | fronteiras sem violação; `0 successful, 0 total`            |
+| `pnpm test`                      | 0    | 1 s   | `tests 12 · pass 12 · fail 0`                               |
+| `pnpm build`                     | 0    | 0 s   | `0 successful, 0 total`                                     |
+
+Total, do clone ao build: **3 s**. Depois de tudo, `git status --porcelain` vazio
+(lockfile inalterado).
+
+- **SC-001**: atendido nesta medição (instalação sem erros em clone limpo).
+- **Medição do agente**, que já conhece o repositório, com o store do pnpm já populado
+  (downloads excluídos, como pede o SC). Não substitui o SC-005.
+- **SC-005 permanece pendente** até uma pessoa sem conhecimento prévio repetir o processo
+  só com o README (ver T050).
+- O diretório temporário foi apagado depois; nenhuma operação destrutiva no repositório de
+  trabalho.
+
+#### SC-009 — produto mínimo descartável (pendente desde a T023)
+
+Em outro clone limpo e descartável, foi criado `apps/demo/web` (`@nativcode/demo-web`,
+3 arquivos, sem dependências, scripts `lint`, `typecheck`, `test` e `build` com `node`):
+
+```text
+$ git status --porcelain --untracked-files=all
+?? apps/demo/web/package.json
+?? apps/demo/web/src/index.js
+?? apps/demo/web/src/index.test.js
+
+$ node scripts/check-boundaries.mjs
+check-boundaries: 3 pacote(s) verificado(s), nenhuma violação.
+
+$ turbo run <lint|typecheck|test|build> --filter=@nativcode/demo-web
+4 × exit 0, Tasks: 1 successful, 1 total
+grafo de build (--dry=json): só @nativcode/demo-web
+
+$ pnpm install
+exit 0; git diff --stat: pnpm-lock.yaml | 2 ++
+```
+
+Resultado: criar o produto altera **0 arquivos** fora do diretório dele, e as tarefas rodam
+isoladas. O `pnpm install` seguinte acrescenta 2 linhas ao lockfile (a entrada do novo
+pacote em `importers`). Esse arquivo é gerado pelo pnpm, não editado à mão, e é
+versionado junto com o produto. SC-009 atendido, com essa ressalva registrada. O clone foi
+apagado.
+
+### T049 — Governança
+
+**Spec Kit e Constitution** (SC-004, FR-009): `git diff --exit-code a1ef592` sem diff em
+`.specify/memory/constitution.md`, `.specify` e `.claude/skills` (T047 §7).
+
+**Caminhos absolutos** (NFR-017): `git grep` do quickstart §8 sem resultados.
+
+**FR-023** (sem serviços, contas, tokens nem integrações):
+
+```text
+$ grep -n remoteCache turbo.json            → nenhuma ocorrência (exit 1)
+$ ls -a .turbo                              → só cache/ (local, ignorado pelo Git)
+$ git ls-files | grep -i '\.turbo/'         → nenhuma saída (nenhum .turbo/config.json versionado)
+$ ps aux | grep -iE 'turbo.*daemon'         → nenhum processo
+```
+
+Nenhum script abre porta ou inicia processo persistente (`dev` não tem tarefas). Tokens e
+credenciais: varredura da T031 e T047 §6 sem resultados.
+
+**FR × evidência**
+
+| Requisito | Evidência                                                                                          |
+| --------- | -------------------------------------------------------------------------------------------------- |
+| FR-001    | Histórico preservado: 15 commits desde `643e727` (create-turbo); nenhum rebase ou reescrita        |
+| FR-002    | Workspace único na raiz: `pnpm-workspace.yaml` (T011); `pnpm ls -r --depth -1` (T047 §3)           |
+| FR-003    | Globs `apps/*/*` e `packages/products/*/*` (T011); produto descartável reconhecido (T048, SC-009)  |
+| FR-004    | Localizações documentadas no README, "Estrutura do monorepo" (T024)                                |
+| FR-005    | Tarefas na raiz e com `--filter` (T018, T047 §4, T048 SC-009)                                      |
+| FR-006    | Seis tarefas no `turbo.json` + `format`/`format:check` (T016, T017)                                |
+| FR-007    | ADR 0003; configurações do pnpm conferidas (T034)                                                  |
+| FR-008    | README (T014, T024, T029, T042, T044)                                                              |
+| FR-009    | Constitution sem diff (T047 §7)                                                                    |
+| FR-010    | `docs/adr/README.md` e ADRs 0001–0004 aceitos (T037–T043)                                          |
+| FR-011    | `turbo.json` por pacote com `extends: ["//"]`, `.env` por aplicação (README, T024)                 |
+| FR-012    | Estrutura comporta `templates/` sem reorganização (README, "Documentação"); nenhum template criado |
+| FR-013    | `scripts/check-boundaries.mjs` em `pnpm lint`, 12 testes (T021–T023); ADR 0002                     |
+| FR-014    | Nenhuma tarefa de publicação comum no `turbo.json`; tarefas por pacote (T048, SC-009)              |
+| FR-015    | DevTrack não é dependência nem diretório; só citado no `SECURITY.md` como fora do repositório      |
+| FR-016    | Presets web/React removidos (T025, T026); 10 dependências justificadas no ADR 0003                 |
+| FR-017    | Só `docs/adr/` e `docs/security/` criados; demais locais como convenção no README (T042)           |
+| FR-018    | Todas as tarefas com exit 0 sem produtos (T018, T047 §4)                                           |
+| FR-019    | `pnpm clean` sem remover versionados (T018, T047 §4)                                               |
+| FR-020    | Lockfile versionado; `--frozen-lockfile` passa e falha quando diverge (T034, T048)                 |
+| FR-021    | `.gitignore` eficaz em qualquer nível; `.env.example` versionável (T030, T047 §6)                  |
+| FR-022    | `.env` por aplicação, nenhum na raiz (README "Configuração por produto"; ADR 0004)                 |
+| FR-023    | Verificações acima                                                                                 |
+| FR-024    | `docs/security/README.md`, referenciado pelo `SECURITY.md` (T035, T036)                            |
+| FR-025    | Nenhuma dependência fora do escopo, direta ou transitiva (T045)                                    |
+
+**SC × evidência**
+
+| Critério | Situação                                                                                    |
+| -------- | ------------------------------------------------------------------------------------------- |
+| SC-001   | Atendido: clone limpo, instalação sem erros (T048)                                          |
+| SC-002   | Atendido: 3 projetos reconhecidos; pacote fora das localizações é rejeitado (T022, T047 §3) |
+| SC-003   | Atendido: todas as tarefas com exit 0, na raiz e filtradas (T018, T047 §4)                  |
+| SC-004   | Atendido: Constitution sem diff (T047 §7)                                                   |
+| SC-005   | **Pendente**: falta a reprodução por pessoa sem conhecimento prévio (T050)                  |
+| SC-006   | Atendido: sem `apps/`, sem exemplos (T015, T047 §7)                                         |
+| SC-007   | Atendido: 10 dependências justificadas, 0 fora do escopo (T045, ADR 0003)                   |
+| SC-008   | Atendido: 0 secrets no conteúdo e no histórico (T031, T047 §6)                              |
+| SC-009   | Atendido, com a ressalva do lockfile gerado (T048)                                          |
+| SC-010   | Atendido: ADRs 0001–0004 aceitos em 2026-12-02 (T043)                                       |
+
+**Definition of Done da Constitution**
+
+| Item                                                             | Situação                                                                                          |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Dor principal resolvida e critérios de aceitação atendidos       | Atendido, salvo SC-005 (pendente, T050)                                                           |
+| Escopo mínimo preservado e dependências justificadas             | Atendido (T045, ADR 0003)                                                                         |
+| Identidade própria e fluxo principal responsivo e acessível      | **N/A**: a fundação não tem produto nem interface                                                 |
+| Regras críticas e casos limite testados                          | Atendido: 12 testes do script de fronteiras; caso negativo do lockfile (T034) e do Node 22 (T015) |
+| Lint, typecheck, testes e build aprovados                        | Atendido (T047 §4, T048)                                                                          |
+| Controles de segurança verificados; riscos bloqueadores tratados | Atendido: audit sem ocorrências, sem secrets (T030–T034)                                          |
+| Dados, credenciais e dependências isolados                       | Atendido: sem dados nem credenciais; `.env` por aplicação; isolamento de `node_modules` do pnpm   |
+| ADRs e instruções de execução atualizados                        | Atendido: ADRs 0001–0004, README, CLAUDE.md, quickstart                                           |
+| Publicação e rollback independentes verificados                  | **N/A**: não há produto publicável; a fundação não é publicada nem implantada                     |
+| Métricas mínimas e hipótese comercial                            | **N/A**: a fundação não é produto comercial; cada produto as define na própria spec               |
+| Smoke test em produção                                           | **N/A**: não há publicação nem ambiente de produção                                               |
+
+### T050 — Pendências e limitações
+
+| Pendência                                                  | Motivo                                                | Evidência disponível                                                                  | Condição para validar                                                                   |
+| ---------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| NFR-016 em Linux e Windows                                 | Só há macOS disponível; não existe CI                 | `.gitattributes` com `eol=lf` (T007); scripts só com Node, sem shell; §8 sem caminhos | Rodar quickstart §1–§4 em Linux e Windows, no CI da spec de CI                          |
+| Exceção do ADR 0002 (fronteiras e produtos afetados no CI) | Não há CI nesta fase                                  | `pnpm lint` local inclui a verificação (controle compensatório)                       | **Antes do merge do primeiro produto**: CI com `pnpm lint` e `turbo run --affected`     |
+| SC-005                                                     | Exige pessoa sem conhecimento prévio do repositório   | Medição do agente: 3 s do clone ao build (T048)                                       | Uma pessoa nova segue só o README, de um clone limpo, em até 15 min (sem downloads)     |
+| `pnpm dev` sem aplicações                                  | Não existe aplicação; `dev` termina com 0 tarefas     | exit 0 (T018, T047 §4)                                                                | Primeiro produto com servidor de desenvolvimento declarado                              |
+| Risco residual de auditoria                                | `pnpm audit` reflete o banco de advisories do momento | 0 ocorrências em 2026-12-02 (T033, T047 §6)                                           | Repetir antes de cada publicação e em cada mudança de dependência; no CI quando existir |
+| Status de aceitação dos ADRs                               | —                                                     | 0001–0004 **aceitos** em 2026-12-02 pelo responsável (T043)                           | Nenhuma; mudanças futuras exigem novo ADR que os substitua                              |
+
+### Checkpoint H
+
+Fundação validada: quickstart §1–§8 e clone limpo com exit 0, governança conferida, e
+cada FR e SC com evidência. Pendências documentadas na T050: SC-005 (pessoa nova), NFR-016
+fora do macOS e CI antes do primeiro produto.

@@ -38,7 +38,7 @@ Esta spec está subordinada à Constitution v1.0.0 (`.specify/memory/constitutio
 humana). **Ator secundário**: responsável pela fábrica/arquitetura (aprova ADRs, escopo e
 exceções).
 
-## User Scenarios & Testing *(mandatory)*
+## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - Inicializar a fábrica (Priority: P1)
 
@@ -229,7 +229,7 @@ instalada.
 - Lockfile divergente das dependências declaradas em ambiente de verificação: deve falhar.
 - Dois pacotes com o mesmo nome: deve ser detectado e impedido.
 
-## Requirements *(mandatory)*
+## Requirements _(mandatory)_
 
 ### Functional Requirements
 
@@ -361,7 +361,7 @@ instalada.
 - **ADR**: registro numerado de decisão com estado (proposto, aceito, substituído,
   rejeitado).
 
-## Success Criteria *(mandatory)*
+## Success Criteria _(mandatory)_
 
 ### Measurable Outcomes
 
