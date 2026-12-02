@@ -60,6 +60,14 @@ Subir de nível não é obrigatório; comece pelo menor nível que resolve a dor
 - Não enviar dados pessoais ou código confidencial a serviços externos sem permissão.
 - Decisões que exigem ADR (arquitetura, autenticação, persistência, pagamentos, deploy,
   exceções etc.) devem ser propostas como ADR, não aplicadas silenciosamente.
+- **Interface web**: sempre que for criar ou alterar uma tela (página, rota, modal,
+  formulário, componente visível), inclusive dentro de uma feature nova, de uma correção
+  ou de um ajuste de layout, consulte antes a skill `modern-web-guidance` e aplique as
+  recomendações que se encaixam no caso. Vale para qualquer produto e em qualquer etapa do
+  Spec Kit em que a interface for desenhada ou implementada (`/speckit-plan`,
+  `/speckit-implement`). Se a skill não estiver disponível, avise antes de continuar.
+  Instalação (global, sem telemetria), fora do repositório:
+  `DISABLE_TELEMETRY=1 npx modern-web-guidance@latest install -g -a claude-code -y`.
 
 ## Estrutura
 
