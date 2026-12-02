@@ -221,33 +221,33 @@ clarificação Q2).
 **Independent Test**: arquivos sensíveis de exemplo aparecem como ignorados; não há secrets
 versionados; o audit está sem crítica/alta ou com cada ocorrência documentada.
 
-- [ ] T030 [US5] Verificar a eficácia do `.gitignore` com o bloco `git check-ignore` de `specs/001-factory-foundation/quickstart.md` §6:
+- [X] T030 [US5] Verificar a eficácia do `.gitignore` com o bloco `git check-ignore` de `specs/001-factory-foundation/quickstart.md` §6:
   - `.env`, `.env.production`, `apps/x/web/.env.staging`, `id.key`, `cert.p12` e `.claude/settings.local.json` devem estar ignorados;
   - `.env.example` deve ser versionável;
   - `git ls-files` não deve conter arquivos sensíveis.
 
   Registrar em `specs/001-factory-foundation/validation.md`.
-- [ ] T031 [US5] Varrer secrets no conteúdo atual (`git grep` com os padrões do quickstart §6) e no histórico (`git log -p --all` com os mesmos padrões). Registrar em `specs/001-factory-foundation/validation.md` só a contagem e os arquivos, **nunca os valores** (SC-008)
-- [ ] T032 [US5] Rodar `pnpm audit --json` depois de T027 e registrar cada ocorrência (GHSA, severidade, caminho) em `specs/001-factory-foundation/validation.md`
-- [ ] T033 [US5] Tratar as ocorrências restantes conforme research.md §7, sem correção automática que quebre compatibilidade:
+- [X] T031 [US5] Varrer secrets no conteúdo atual (`git grep` com os padrões do quickstart §6) e no histórico (`git log -p --all` com os mesmos padrões). Registrar em `specs/001-factory-foundation/validation.md` só a contagem e os arquivos, **nunca os valores** (SC-008)
+- [X] T032 [US5] Rodar `pnpm audit --json` depois de T027 e registrar cada ocorrência (GHSA, severidade, caminho) em `specs/001-factory-foundation/validation.md`
+- [X] T033 [US5] Tratar as ocorrências restantes conforme research.md §7, sem correção automática que quebre compatibilidade:
   1. atualizar `eslint` e, se necessário, `@eslint/js` para a última 10.x estável em `packages/shared/eslint-config/package.json`;
   2. reauditar;
   3. se ainda houver, adicionar `overrides` só para os transitivos corrigidos em `pnpm-workspace.yaml`;
   4. reauditar.
 
   Registrar o resultado final, e o risco residual se houver, em `specs/001-factory-foundation/validation.md`.
-- [ ] T034 [US5] Verificar os controles de supply chain e registrar em `specs/001-factory-foundation/validation.md`:
+- [X] T034 [US5] Verificar os controles de supply chain e registrar em `specs/001-factory-foundation/validation.md`:
   - `pnpm config get` para cada chave de T011;
   - `pnpm install --frozen-lockfile` sem mudança no lockfile (`git diff --exit-code pnpm-lock.yaml`);
   - nenhum build script de dependência executado nem pendente de liberação;
   - caso negativo (spec US5, cenário 4): numa cópia temporária **fora do repositório**, alterar uma versão no `package.json` da cópia e confirmar que `pnpm install --frozen-lockfile` falha.
-- [ ] T035 [P] [US5] Criar `docs/security/README.md` (FR-024):
+- [X] T035 [P] [US5] Criar `docs/security/README.md` (FR-024):
   - índice que aponta `SECURITY.md` como a política;
   - controles do baseline e suas limitações: sem varredura automatizada e sem CI;
   - estratégia de secrets por produto (`.env` por aplicação, credenciais exclusivas) e menor privilégio;
   - recomendação de ativar secret scanning e push protection no GitHub;
   - referências OWASP Top 10 (versão confirmada em owasp.org), API Security Top 10, ASVS, MASVS e LGPD, **sem declarar conformidade**.
-- [ ] T036 [US5] Revisar `SECURITY.md` e corrigir apenas o que ficou inexato após esta feature: a menção a `.env*` no `.gitignore` e o link para `docs/security/README.md`. Não ampliar a política
+- [X] T036 [US5] Revisar `SECURITY.md` e corrigir apenas o que ficou inexato após esta feature: a menção a `.env*` no `.gitignore` e o link para `docs/security/README.md`. Não ampliar a política
 
 **Checkpoint F**: controles aplicados, verificações executadas, limitações documentadas.
 

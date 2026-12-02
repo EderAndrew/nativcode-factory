@@ -12,7 +12,7 @@ uma dor principal.
   Constitution e aponte o conflito.
 - **Especificações**: `specs/<feature>/` (`spec.md`, `plan.md`, `tasks.md`), geradas pelo
   Spec Kit.
-- **Segurança**: [`SECURITY.md`](SECURITY.md) e `docs/security/` (ainda não criado).
+- **Segurança**: [`SECURITY.md`](SECURITY.md) e [`docs/security/`](docs/security/README.md).
 - **Decisões**: ADRs em `docs/adr/` (ainda não criado; o primeiro ADR cria o diretório).
 - **Stack**: catálogo na seção "Stack tecnológica e arquitetura progressiva" da
   Constitution (Next.js + shadcn/ui + Tailwind, Zod, TanStack Query, Drizzle + PostgreSQL,

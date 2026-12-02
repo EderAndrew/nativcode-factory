@@ -46,13 +46,13 @@ $ nvm alias default
 default -> 22.23.2 (-> v22.23.2)
 ```
 
-| Ferramenta | Esperado (research.md §2–§5) | Encontrado | Status |
-|---|---|---|---|
-| Node | 24.x | `v24.23.0` (após `nvm use 24`) | OK |
-| pnpm | 11.25.0 | `11.25.0` | OK |
-| Turborepo | 2.11.13 | `2.11.13` | OK |
-| TypeScript | 7.0.2 | `7.0.2` | OK |
-| Git | — | `2.54.0` | OK |
+| Ferramenta | Esperado (research.md §2–§5) | Encontrado                     | Status |
+| ---------- | ---------------------------- | ------------------------------ | ------ |
+| Node       | 24.x                         | `v24.23.0` (após `nvm use 24`) | OK     |
+| pnpm       | 11.25.0                      | `11.25.0`                      | OK     |
+| Turborepo  | 2.11.13                      | `2.11.13`                      | OK     |
+| TypeScript | 7.0.2                        | `7.0.2`                        | OK     |
+| Git        | —                            | `2.54.0`                       | OK     |
 
 Nada foi instalado ou reinstalado.
 
@@ -71,17 +71,17 @@ alteração em `.specify` nem em `.claude/skills` desde `a1ef592`.
 
 ### T004 — Inventário dos arquivos
 
-| Arquivo | Estado encontrado | Ação prevista (tarefa) |
-|---|---|---|
-| `package.json` | `turbo: ^2.11.13` (intervalo); `typescript 7.0.2` e `prettier 3.9.6` exatos; `engines.node: ">=24"`; scripts `build`, `dev`, `lint`, `format`, `check-types` | Alterar (T009, T017, T023) |
-| `pnpm-workspace.yaml` | só os globs `apps/*/*`, `packages/shared/*`, `packages/products/*/*`; nenhuma configuração | Alterar (T011) |
-| `turbo.json` | `ui: tui`; `build` com `inputs .env*` e `outputs .next/**`; `lint` com `^lint`; `check-types` com `^check-types`; `dev` | Reescrever (T016) |
-| `.gitignore` | `.env`, `.env.local`, `.env.development.local`, `.env.test.local`, `.env.production.local`, `*.pem`, `.claude/settings.local.json`, `.turbo`, `node_modules`, saídas de build, logs | Ampliar (T006) |
-| `.npmrc` | vazio (0 bytes) | Remover (T012) |
-| `packages/shared/eslint-config/` | `base.js` (com `onlyWarn`), `next.js`, `react-internal.js`, `README.md`, `package.json` com exports `./base`, `./next-js`, `./react-internal` e 11 devDependencies (inclui `@next/eslint-plugin-next`, `eslint-plugin-react-hooks`, `globals`, `eslint-plugin-only-warn`) | Limpar (T025) |
-| `packages/shared/typescript-config/` | `base.json` (`lib` com `DOM`/`DOM.Iterable`, `declaration`, `declarationMap`), `nextjs.json`, `react-library.json`, `package.json` | Limpar (T026) |
-| `.nvmrc`, `.gitattributes` | ausentes | Criar (T007, T008) |
-| `apps/`, `packages/products/`, `docs/` | ausentes | `apps/` e `packages/products/` não são criados; `docs/` em T035/T037 |
+| Arquivo                                | Estado encontrado                                                                                                                                                                                                                                                         | Ação prevista (tarefa)                                               |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `package.json`                         | `turbo: ^2.11.13` (intervalo); `typescript 7.0.2` e `prettier 3.9.6` exatos; `engines.node: ">=24"`; scripts `build`, `dev`, `lint`, `format`, `check-types`                                                                                                              | Alterar (T009, T017, T023)                                           |
+| `pnpm-workspace.yaml`                  | só os globs `apps/*/*`, `packages/shared/*`, `packages/products/*/*`; nenhuma configuração                                                                                                                                                                                | Alterar (T011)                                                       |
+| `turbo.json`                           | `ui: tui`; `build` com `inputs .env*` e `outputs .next/**`; `lint` com `^lint`; `check-types` com `^check-types`; `dev`                                                                                                                                                   | Reescrever (T016)                                                    |
+| `.gitignore`                           | `.env`, `.env.local`, `.env.development.local`, `.env.test.local`, `.env.production.local`, `*.pem`, `.claude/settings.local.json`, `.turbo`, `node_modules`, saídas de build, logs                                                                                       | Ampliar (T006)                                                       |
+| `.npmrc`                               | vazio (0 bytes)                                                                                                                                                                                                                                                           | Remover (T012)                                                       |
+| `packages/shared/eslint-config/`       | `base.js` (com `onlyWarn`), `next.js`, `react-internal.js`, `README.md`, `package.json` com exports `./base`, `./next-js`, `./react-internal` e 11 devDependencies (inclui `@next/eslint-plugin-next`, `eslint-plugin-react-hooks`, `globals`, `eslint-plugin-only-warn`) | Limpar (T025)                                                        |
+| `packages/shared/typescript-config/`   | `base.json` (`lib` com `DOM`/`DOM.Iterable`, `declaration`, `declarationMap`), `nextjs.json`, `react-library.json`, `package.json`                                                                                                                                        | Limpar (T026)                                                        |
+| `.nvmrc`, `.gitattributes`             | ausentes                                                                                                                                                                                                                                                                  | Criar (T007, T008)                                                   |
+| `apps/`, `packages/products/`, `docs/` | ausentes                                                                                                                                                                                                                                                                  | `apps/` e `packages/products/` não são criados; `docs/` em T035/T037 |
 
 ```text
 $ pnpm ls -r --depth -1
@@ -164,15 +164,15 @@ Páginas consultadas em 2026-12-02 (todas HTTP 200). Nenhuma informa a versão d
 e o índice menciona recursos "Since v12.x". Por isso cada chave também foi confirmada com
 o pnpm 11.25.0 instalado (`pnpm config get`, abaixo).
 
-| Necessidade | Chave | Fonte | Default documentado |
-|---|---|---|---|
-| Engines estrito | `engineStrict` | <https://pnpm.io/11.x/settings/cli#enginestrict> | `false` |
-| Versão exata | `saveExact` | <https://pnpm.io/11.x/settings/other#saveprefix> | `false` |
-| Idade mínima | `minimumReleaseAge` (minutos) | <https://pnpm.io/11.x/settings/dependency-resolution#minimumreleaseage> | `1440` |
-| Política de confiança | `trustPolicy` (`no-downgrade` \| `off`) | <https://pnpm.io/11.x/settings/dependency-resolution#trustpolicy> | `off` |
-| Build scripts | `strictDepBuilds` | <https://pnpm.io/11.x/settings/build#strictdepbuilds> | `true` |
-| Fontes exóticas | `blockExoticSubdeps` | <https://pnpm.io/11.x/settings/dependency-resolution#blockexoticsubdeps> | `true` |
-| Escopo do `.npmrc` | — | <https://pnpm.io/11.x/settings> ("Only auth, registry, TLS, proxy, and `local-address` settings are read from `.npmrc` files.") | — |
+| Necessidade           | Chave                                   | Fonte                                                                                                                           | Default documentado |
+| --------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| Engines estrito       | `engineStrict`                          | <https://pnpm.io/11.x/settings/cli#enginestrict>                                                                                | `false`             |
+| Versão exata          | `saveExact`                             | <https://pnpm.io/11.x/settings/other#saveprefix>                                                                                | `false`             |
+| Idade mínima          | `minimumReleaseAge` (minutos)           | <https://pnpm.io/11.x/settings/dependency-resolution#minimumreleaseage>                                                         | `1440`              |
+| Política de confiança | `trustPolicy` (`no-downgrade` \| `off`) | <https://pnpm.io/11.x/settings/dependency-resolution#trustpolicy>                                                               | `off`               |
+| Build scripts         | `strictDepBuilds`                       | <https://pnpm.io/11.x/settings/build#strictdepbuilds>                                                                           | `true`              |
+| Fontes exóticas       | `blockExoticSubdeps`                    | <https://pnpm.io/11.x/settings/dependency-resolution#blockexoticsubdeps>                                                        | `true`              |
+| Escopo do `.npmrc`    | —                                       | <https://pnpm.io/11.x/settings> ("Only auth, registry, TLS, proxy, and `local-address` settings are read from `.npmrc` files.") | —                   |
 
 Escolha do prefixo: a documentação descreve `savePrefix: '='` como fixação exata, mas ele
 grava `=1.2.3`. O valor `''` é aceito, porém sem significado documentado. `saveExact: true`
@@ -349,14 +349,14 @@ provisórios até T023); `clean` → `turbo run clean && node -e "require('node:
 
 Os seis scripts de tarefa, com Node 24.23.0:
 
-| Script           | Saída relevante                                          | Exit |
-| ---------------- | -------------------------------------------------------- | ---- |
-| `pnpm dev`       | `Running dev in 2 packages` · `0 successful, 0 total`    | 0    |
-| `pnpm build`     | `Running build in 2 packages` · `0 successful, 0 total`  | 0    |
-| `pnpm lint`      | `Running lint in 2 packages` · `0 successful, 0 total`   | 0    |
-| `pnpm typecheck` | `Running typecheck in 2 packages` · `0 successful, 0 total` | 0 |
-| `pnpm test`      | `Running test in 2 packages` · `0 successful, 0 total`   | 0    |
-| `pnpm clean`     | `0 successful, 0 total`; `.turbo/` removido              | 0    |
+| Script           | Saída relevante                                             | Exit |
+| ---------------- | ----------------------------------------------------------- | ---- |
+| `pnpm dev`       | `Running dev in 2 packages` · `0 successful, 0 total`       | 0    |
+| `pnpm build`     | `Running build in 2 packages` · `0 successful, 0 total`     | 0    |
+| `pnpm lint`      | `Running lint in 2 packages` · `0 successful, 0 total`      | 0    |
+| `pnpm typecheck` | `Running typecheck in 2 packages` · `0 successful, 0 total` | 0    |
+| `pnpm test`      | `Running test in 2 packages` · `0 successful, 0 total`      | 0    |
+| `pnpm clean`     | `0 successful, 0 total`; `.turbo/` removido                 | 0    |
 
 Todas as execuções mostram `Remote caching disabled` e
 `WARNING  No tasks were executed as part of this run.`: nenhum pacote declara scripts para
@@ -474,12 +474,12 @@ Comparação das entradas `packages:` do lockfile, antes e depois:
   outros.
 - **Transitivos novos** (4 nomes):
 
-  | Pacote | Trazido por |
-  |---|---|
-  | `@humanfs/types@0.15.0` | `@humanfs/core@0.19.2` ← `eslint@10.9.1` |
-  | `@isaacs/nonrecursive-glob-match@1.1.0` | `minimatch@11.0.10` ← `@eslint/config-array` ← `eslint` |
-  | `verkit@0.5.0` | `@babel/helper-compilation-targets@8.0.7` ← `@babel/core@8.0.1` |
-  | `flru@1.0.2` | `@babel/helper-compilation-targets@8.0.7` ← `@babel/core@8.0.1` |
+  | Pacote                                  | Trazido por                                                     |
+  | --------------------------------------- | --------------------------------------------------------------- |
+  | `@humanfs/types@0.15.0`                 | `@humanfs/core@0.19.2` ← `eslint@10.9.1`                        |
+  | `@isaacs/nonrecursive-glob-match@1.1.0` | `minimatch@11.0.10` ← `@eslint/config-array` ← `eslint`         |
+  | `verkit@0.5.0`                          | `@babel/helper-compilation-targets@8.0.7` ← `@babel/core@8.0.1` |
+  | `flru@1.0.2`                            | `@babel/helper-compilation-targets@8.0.7` ← `@babel/core@8.0.1` |
 
 - **Transitivos atualizados** dentro dos intervalos declarados (45 entradas): a linha
   `@babel/*` 7.x desapareceu (só restava pelo `eslint-plugin-react-hooks`) e a 8.x subiu
@@ -763,3 +763,210 @@ All matched files use Prettier code style!
 A configuração TypeScript base é válida no `tsc` 7.0.2, aplica as verificações estritas e
 está pronta para extensão. Os pacotes shared não dependem de produtos (`pnpm lint`) e não
 há dependências de Next.js/React.
+
+## US5 — Proteger o ambiente (Phase 7; Fase F do plano)
+
+Comandos rodados com Node 24 (`nvm use`, v24.23.0). Na sessão do agente, `pnpm lint` e
+`pnpm ls` passam por um hook (RTK) que reescreve o comando; as verificações abaixo usam
+`rtk proxy <comando>` para executar o script real do repositório.
+
+### T030 — Eficácia do `.gitignore` (FR-021)
+
+```text
+$ for f in .env .env.production apps/x/web/.env.staging id.key cert.p12 .claude/settings.local.json; do git check-ignore -q "$f" && echo "ignored: $f" || echo "NOT IGNORED: $f"; done
+ignored: .env
+ignored: .env.production
+ignored: apps/x/web/.env.staging
+ignored: id.key
+ignored: cert.p12
+ignored: .claude/settings.local.json
+
+$ git check-ignore -q .env.example && echo "PROBLEMA: .env.example ignorado" || echo "ok: .env.example versionável"
+ok: .env.example versionável
+
+$ git ls-files | grep -Ei '(^|/)\.env($|\.)|\.pem$|\.key$|\.p12$|\.pfx$|settings\.local\.json$' | grep -v '\.env\.example$'
+(nenhuma linha; exit 1)
+```
+
+### T031 — Varredura de secrets (SC-008)
+
+Padrão do quickstart §6: `(api[_-]?key|secret|password|token)\s*[:=]\s*["'][^"' ]{8,}`.
+Só contagens e arquivos são registrados, nunca valores.
+
+```text
+# conteúdo atual
+$ git grep -cIE '<padrão>' -- ':!pnpm-lock.yaml'
+(nenhum arquivo; exit 1)
+
+# histórico: linhas adicionadas em qualquer commit de qualquer ref (12 commits)
+$ git log -p --all -- . ':!pnpm-lock.yaml' | grep -cE '^\+.*<padrão>'
+0
+
+# nomes de arquivos sensíveis em qualquer commit
+$ git log --all --name-only --format= | sort -u | grep -Ei '<padrão de nomes do quickstart §6>' | grep -v '\.env\.example$'
+(nenhuma linha; exit 1)
+```
+
+Resultado: 0 ocorrências no conteúdo e no histórico. Limitação: a busca só encontra o
+formato `chave = "valor"`; não há varredura automatizada (ver `docs/security/README.md`).
+
+### T032 — `pnpm audit --json` (após T027)
+
+```text
+$ pnpm audit --json   (exit 1)
+metadata.vulnerabilities: {"info":0,"low":0,"moderate":2,"high":0,"critical":0}
+
+GHSA-g3hv-75wg-m249  moderada  minimatch 10.2.6  (vulnerável >=7.0.0 <11.0.1; corrigido >=11.0.1)
+GHSA-c859-jr93-m5j4  moderada  minimatch 10.2.6  (vulnerável >=7.4.0 <=11.0.7; corrigido >=11.0.8)
+  caminhos (os dois advisories):
+    packages__shared__eslint-config>eslint>minimatch
+    packages__shared__eslint-config>@babel/eslint-parser>eslint>minimatch
+    packages__shared__eslint-config>@eslint/js>eslint>minimatch
+    packages__shared__eslint-config>eslint-config-prettier>eslint>minimatch
+    packages__shared__eslint-config>eslint-plugin-turbo>eslint>minimatch
+```
+
+Divergência em relação a research.md §7: as ocorrências `zod` e `picomatch` sumiram com a
+remoção dos presets (T025), como previsto. `cross-spawn` (crítica), `flatted` (altas) e
+`@humanfs/node` também não aparecem: o lockfile recriado em T013 já resolveu
+`cross-spawn@7.1.2`, `flatted@3.5.1` e `@humanfs/node@0.16.8`, fora das faixas vulneráveis.
+Restavam só as duas moderadas de `minimatch`, vindas do `eslint` 10.9.1.
+
+### T033 — Tratamento das ocorrências (research.md §7)
+
+1. **Atualizar `eslint`.** Última 10.x estável no registro: `10.16.0` (dist-tag `latest`,
+   publicada em 2026-11-27, ou seja, mais de 24 h antes e dentro de `minimumReleaseAge`).
+   Ela depende de `minimatch ^11.0.5`. `@eslint/js` já está na última versão (`10.0.1`) e não
+   mudou. Em `packages/shared/eslint-config/package.json`: `eslint` `10.9.1` → `10.16.0`
+   (versão exata). Justificativa: segurança (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4).
+
+   ```text
+   $ pnpm install
+   install-exit:0
+   ```
+
+   Mudanças no `pnpm-lock.yaml`: `eslint` 10.9.1 → 10.16.0; `minimatch` 10.2.6 → 11.0.10;
+   `file-entry-cache` 8.0.0 → 11.1.5; `flat-cache` 4.0.1 → 6.1.23; `keyv` 4.5.4 → 5.6.0;
+   entram `cacheable`, `@cacheable/memory`, `@cacheable/utils`, `@keyv/bigmap`,
+   `@keyv/serialize`, `hashery`, `hookified` e `qified`; sai `json-buffer`. São
+   transitivas do próprio `eslint` 10.16.0, sem dependência direta nova.
+
+2. **Reauditar.**
+
+   ```text
+   $ pnpm audit --json   (exit 0)
+   metadata.vulnerabilities: {"info":0,"low":0,"moderate":0,"high":0,"critical":0}
+   ```
+
+3. e 4. **`overrides` não são necessários**: não restou nenhuma ocorrência.
+
+Regressão:
+
+```text
+$ ./node_modules/.bin/eslint --version        (em packages/shared/eslint-config)
+v10.16.0
+$ node --input-type=module -e 'await import("./base.js")'   → export `config` com 4 entradas
+$ node scripts/check-boundaries.mjs
+check-boundaries: 2 pacote(s) verificado(s), nenhuma violação.
+$ rtk proxy pnpm lint      → lint-exit:0 (turbo: nenhuma tarefa, como antes)
+$ node --test scripts/check-boundaries.test.mjs   → tests 12, pass 12, fail 0
+$ pnpm test                → test-exit:0
+```
+
+**Resultado final**: 0 ocorrências de qualquer severidade em 2026-12-02. Risco residual:
+nenhum conhecido. A auditoria é manual e pontual (sem CI), então advisories novos só
+aparecem na próxima execução.
+
+### T034 — Controles de supply chain
+
+```text
+$ for k in engineStrict saveExact minimumReleaseAge trustPolicy strictDepBuilds blockExoticSubdeps; do echo "$k=$(pnpm config get $k)"; done
+engineStrict=true
+saveExact=true
+minimumReleaseAge=1440
+trustPolicy=no-downgrade
+strictDepBuilds=true
+blockExoticSubdeps=true
+
+$ pnpm install --frozen-lockfile
+✓ Lockfile passes supply-chain policies
+frozen-exit:0
+```
+
+O lockfile foi atualizado em T033 e por isso difere da HEAD (diferença esperada, ainda não
+commitada). Depois da atualização, `pnpm install --frozen-lockfile` não altera mais nada:
+o arquivo ficou idêntico à cópia salva logo após T033.
+
+Build scripts de dependências:
+
+```text
+$ grep -n build node_modules/.modules.yaml
+421:  "pendingBuilds": [],
+$ rtk proxy pnpm ignored-builds
+Automatically ignored builds during installation:
+  Cannot identify as no node_modules found
+```
+
+Nenhum build pendente (`pendingBuilds: []`), nenhuma chave `ignoredBuilds` em
+`.modules.yaml`, e a instalação passa com `strictDepBuilds: true`, que falharia se alguma
+dependência tivesse build script sem liberação. A mensagem de `pnpm ignored-builds` no
+pnpm 11.25.0 não indica pendência; ela foi registrada como saída real.
+
+Caso negativo (spec US5, cenário 4), numa cópia temporária fora do repositório (diretório
+temporário da sessão: `git archive` de `package.json`, `pnpm-workspace.yaml`, `.nvmrc` e
+`packages/`, mais o `pnpm-lock.yaml` e o `package.json` do eslint-config atuais), com
+`prettier` 3.9.6 → 3.9.5 no `package.json` da cópia:
+
+```text
+$ pnpm install --frozen-lockfile --offline
+[ERR_PNPM_OUTDATED_LOCKFILE] Cannot install with "frozen-lockfile" because pnpm-lock.yaml is not up to date with <ROOT>/package.json
+  Failure reason:
+  specifiers in the lockfile don't match specifiers in package.json:
+frozen-exit:1
+```
+
+A cópia foi apagada em seguida (`ls` confirmou a remoção).
+
+### T035 — `docs/security/README.md` (FR-024)
+
+Criado com:
+
+- índice que aponta `SECURITY.md` como a política;
+- tabela de controles do baseline (onde ficam e como verificar);
+- limitações: sem varredura automatizada de secrets, sem CI, auditoria pontual, e
+  `.gitignore` que não protege o que já foi versionado;
+- estratégia de secrets por produto (`.env` por aplicação, `.env.example`, credenciais
+  exclusivas por produto e ambiente) e menor privilégio;
+- recomendação de ativar secret scanning, push protection e Dependabot alerts no GitHub;
+- referências sem declaração de conformidade, com as versões confirmadas nos sites da OWASP
+  em 2026-12-02: OWASP Top 10 **2025** (top10.owasp.org/2025, versão vigente), API Security
+  Top 10 **2023**, ASVS **5.0.0** (estável, 30/05/2025). A versão do MASVS não pôde ser
+  confirmada na leitura de mas.owasp.org, então fica para o plano do primeiro produto
+  mobile. LGPD.
+
+### T036 — Revisão do `SECURITY.md`
+
+Correções (sem ampliar a política):
+
+- "`.env*` está no `.gitignore`" → "`.env` e `.env.*` estão no `.gitignore`; só o
+  `.env.example`, sem valores reais, é versionado". A frase anterior ficou inexata com a
+  exceção `!.env.example` de T006;
+- link para `docs/security/README.md` no parágrafo de abertura.
+
+O arquivo já não passava no Prettier na HEAD. Com `prettier --write`, mudou só a formatação:
+ênfase `*x*` → `_x_`, separador da tabela e linhas em branco antes das listas.
+
+Ajuste relacionado: no `CLAUDE.md`, "`docs/security/` (ainda não criado)" agora é um link
+para `docs/security/README.md`.
+
+```text
+$ pnpm exec prettier --check SECURITY.md CLAUDE.md docs/security/README.md
+All matched files use Prettier code style!
+```
+
+### Checkpoint F
+
+Controles aplicados e verificados: arquivos sensíveis ignorados, nenhum secret no
+conteúdo nem no histórico, auditoria zerada após a atualização do `eslint`, configurações de
+supply chain ativas, e lockfile congelado comprovado pelo caso negativo. As limitações
+estão documentadas em `docs/security/README.md`.
