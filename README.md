@@ -73,3 +73,37 @@ pnpm exec turbo telemetry status   # confirma o estado
 
 Também é possível desativar por variável de ambiente: `TURBO_TELEMETRY_DISABLED=1` ou
 `DO_NOT_TRACK=1`.
+
+## Comandos
+
+Execute na raiz do repositório:
+
+| Comando          | O que faz                                                         |
+| ---------------- | ----------------------------------------------------------------- |
+| `pnpm dev`       | Inicia os servidores de desenvolvimento (sem cache, persistente). |
+| `pnpm build`     | Compila os pacotes, depois de compilar as dependências internas.  |
+| `pnpm lint`      | Executa o lint de cada pacote.                                    |
+| `pnpm typecheck` | Verifica os tipos de cada pacote.                                 |
+| `pnpm test`      | Executa os testes de cada pacote.                                 |
+| `pnpm clean`     | Remove os artefatos gerados pelos pacotes e o cache `.turbo/`.    |
+
+As seis tarefas são orquestradas pelo Turborepo (`turbo.json`). Para executar uma tarefa
+só em um pacote, use `--filter`; com `...` no fim, o filtro inclui as dependências do
+pacote:
+
+```sh
+pnpm exec turbo run lint --filter=@nativcode/eslint-config   # só esse pacote
+pnpm exec turbo run build --filter=<pacote>...                # o pacote e suas dependências
+```
+
+Formatação (Prettier, arquivos `.ts`, `.tsx` e `.md`; `.specify/` e `.claude/` ficam de
+fora, ver `.prettierignore`):
+
+```sh
+pnpm format         # corrige
+pnpm format:check   # só verifica
+```
+
+Hoje nenhum pacote declara essas tarefas, então todas terminam com sucesso sem executar
+nada ("No tasks were executed"). `dev`, `build` e `test` só terão o que executar quando
+existir o primeiro produto.

@@ -91,19 +91,22 @@ Configs compartilhadas (adicione como dependência `workspace:*`):
 
 ## Comandos
 
-Gerenciador: pnpm. Node >= 24.
+Gerenciador: pnpm 11.25.0 (`packageManager`). Node 24 (`.nvmrc`; rode `nvm use`).
 
 ```sh
-pnpm install
-pnpm turbo run lint check-types build          # verificação completa
-pnpm turbo run build --filter=<pacote>...      # um produto e suas dependências
-pnpm format                                     # prettier em **/*.{ts,tsx,md}
+pnpm install --frozen-lockfile
+pnpm lint && pnpm typecheck && pnpm test && pnpm build   # verificação completa
+pnpm exec turbo run build --filter=<pacote>...           # um pacote e suas dependências
+pnpm format:check                                        # Prettier em **/*.{ts,tsx,md}
+pnpm format                                              # corrige a formatação
+pnpm clean                                               # artefatos e .turbo/
 ```
 
-Tasks do Turborepo (`turbo.json`): `build`, `lint`, `check-types` (dependem das mesmas tasks
-nas dependências) e `dev` (sem cache, persistente). Ainda não há task `test` nem test
-runner. Quando o primeiro produto adotar Vitest, adicione a task `test` ao `turbo.json`
-(siga `AGENTS.md`) e documente aqui como rodar um único teste.
+Tasks do Turborepo (`turbo.json`): `build` (depende de `^build`, outputs `dist/**`),
+`lint`, `typecheck` e `test` (sem dependências entre pacotes), `dev` (sem cache,
+persistente) e `clean` (sem cache). Hoje nenhum pacote declara essas tarefas, então elas
+terminam sem executar nada. Ainda não há test runner: quando o primeiro produto adotar
+Vitest, declare o script `test` no pacote e documente aqui como rodar um único teste.
 
 Antes de declarar uma tarefa concluída: lint, typecheck, testes e build do produto afetado,
 com a saída real verificada.

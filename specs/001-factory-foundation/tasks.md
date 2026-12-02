@@ -113,28 +113,28 @@ concluir sem erro. Não há aplicações no repositório.
 **Independent Test**: `pnpm dev|build|lint|typecheck|test|clean` terminam com código 0, e
 `--filter=@nativcode/eslint-config` processa só esse pacote.
 
-- [ ] T016 [US4] Reescrever `turbo.json` conforme a tabela "Orquestração" do plan.md:
+- [X] T016 [US4] Reescrever `turbo.json` conforme a tabela "Orquestração" do plan.md:
   - `build`: `dependsOn ^build`, `outputs ["dist/**"]`;
   - `lint`, `typecheck` e `test`: sem `dependsOn`;
   - `dev`: `cache: false`, `persistent: true`;
   - `clean`: `cache: false`;
   - remover `.next/**`, `inputs .env*`, `^lint` e `check-types`;
   - sem remote cache, sem `globalEnv`.
-- [ ] T017 [US4] Definir os scripts do `package.json` da raiz:
+- [X] T017 [US4] Definir os scripts do `package.json` da raiz:
   - `dev`, `build` e `typecheck` → `turbo run <task>`;
   - `lint` → `turbo run lint`, provisório até T023;
   - `test` → `turbo run test`, provisório até T023;
   - `clean` → `turbo run clean && node -e "require('node:fs').rmSync('.turbo',{recursive:true,force:true})"`;
   - `format` → `prettier --write "**/*.{ts,tsx,md}"`;
   - `format:check` → `prettier --check "**/*.{ts,tsx,md}"`.
-- [ ] T018 [US4] Executar e registrar em `specs/001-factory-foundation/validation.md` (SC-003, FR-018, FR-019):
+- [X] T018 [US4] Executar e registrar em `specs/001-factory-foundation/validation.md` (SC-003, FR-018, FR-019):
   - cada script de T017 deve sair com 0;
   - `pnpm exec turbo run build lint typecheck test --dry=json`;
   - `pnpm exec turbo run lint --filter=@nativcode/eslint-config`;
   - `git status` depois de `pnpm clean`, sem nenhum arquivo versionado removido;
   - registrar que `pnpm dev` não tem tarefas, pois não há aplicações.
-- [ ] T019 [US4] Adicionar ao `README.md` a seção "Comandos": as seis tarefas, `format`/`format:check` e o uso de `--filter`. Deixar explícito que dev, build e test não têm o que executar até existir o primeiro produto
-- [ ] T020 [P] [US4] Atualizar `CLAUDE.md`: trocar `check-types` por `typecheck` e os comandos de verificação pelos scripts de T017
+- [X] T019 [US4] Adicionar ao `README.md` a seção "Comandos": as seis tarefas, `format`/`format:check` e o uso de `--filter`. Deixar explícito que dev, build e test não têm o que executar até existir o primeiro produto
+- [X] T020 [P] [US4] Atualizar `CLAUDE.md`: trocar `check-types` por `typecheck` e os comandos de verificação pelos scripts de T017
 
 **Checkpoint C**: Turborepo interpretado corretamente, sem aplicações.
 

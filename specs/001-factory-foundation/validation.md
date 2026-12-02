@@ -320,6 +320,101 @@ A instalação falha e informa a versão exigida (`>=24 <25`). Depois, `nvm use 
 O README leva da clonagem até `pnpm install --frozen-lockfile`, e o repositório não contém
 aplicações. A reprodução em clone limpo por outra pessoa fica para a T048.
 
+## US4 — Padronizar tarefas (Phase 4; Fase C do plano)
+
+### T016 — `turbo.json`
+
+Antes de alterar, li a documentação que vem com o turbo 2.11.13 (`node_modules/turbo/docs`:
+`README.md`, `reference/configuration.mdx`, `core-concepts/remote-caching.mdx`), conforme
+AGENTS.md. O cache remoto só é usado depois de `turbo link` / token, então "sem remote
+cache" significa não configurá-lo.
+
+Resultado:
+
+- `build`: `dependsOn ["^build"]`, `outputs ["dist/**"]`;
+- `lint`, `typecheck`, `test`: `{}` (sem `dependsOn`);
+- `dev`: `cache: false`, `persistent: true`;
+- `clean`: `cache: false`;
+- removidos: `inputs ["$TURBO_DEFAULT$", ".env*"]`, outputs `.next/**`, `^lint`,
+  `check-types`;
+- sem `remoteCache`, sem `globalEnv`; `ui: "tui"` mantido.
+
+### T017 — Scripts do `package.json` da raiz
+
+`dev`, `build`, `lint`, `typecheck`, `test` → `turbo run <task>` (`lint` e `test`
+provisórios até T023); `clean` → `turbo run clean && node -e "require('node:fs').rmSync('.turbo',{recursive:true,force:true})"`;
+`format` / `format:check` → Prettier em `**/*.{ts,tsx,md}`. `check-types` removido.
+
+### T018 — Execução (SC-003, FR-018, FR-019)
+
+Os seis scripts de tarefa, com Node 24.23.0:
+
+| Script           | Saída relevante                                          | Exit |
+| ---------------- | -------------------------------------------------------- | ---- |
+| `pnpm dev`       | `Running dev in 2 packages` · `0 successful, 0 total`    | 0    |
+| `pnpm build`     | `Running build in 2 packages` · `0 successful, 0 total`  | 0    |
+| `pnpm lint`      | `Running lint in 2 packages` · `0 successful, 0 total`   | 0    |
+| `pnpm typecheck` | `Running typecheck in 2 packages` · `0 successful, 0 total` | 0 |
+| `pnpm test`      | `Running test in 2 packages` · `0 successful, 0 total`   | 0    |
+| `pnpm clean`     | `0 successful, 0 total`; `.turbo/` removido              | 0    |
+
+Todas as execuções mostram `Remote caching disabled` e
+`WARNING  No tasks were executed as part of this run.`: nenhum pacote declara scripts para
+essas tarefas. Em particular, **`pnpm dev` não tem tarefas, porque não há aplicações**.
+
+`pnpm format:check`: **exit 1 (pendente da T046)**.
+
+- Na primeira execução, 21 arquivos `.md` já existentes falharam: 9 `SKILL.md` em
+  `.claude/skills/`, 5 em `.specify/` (incluindo a Constitution), `SECURITY.md` e 6 em
+  `specs/001-factory-foundation/`.
+- Decisão do responsável (2026-12-02): criar `.prettierignore` com `.specify/` e
+  `.claude/` (arquivos governados ou gerados pelo Spec Kit; a Constitution não pode mudar,
+  FR-009) e deixar a formatação dos demais para a T046.
+- Depois do `.prettierignore`, restam 7: `SECURITY.md`, `plan.md`, `quickstart.md`,
+  `research.md`, `spec.md`, `tasks.md` e `validation.md`. `README.md` e `CLAUDE.md`
+  passam.
+
+`pnpm exec turbo run build lint typecheck test --dry=json` (exit 0), resumo do JSON:
+
+```text
+turboVersion: 2.11.13   envMode: strict   packages: @nativcode/eslint-config, @nativcode/typescript-config
+tasks: 8 (4 tarefas × 2 pacotes), todas com command <NONEXISTENT>
+build  → outputs ["dist/**"], dependencies []
+lint / typecheck / test → outputs None, dependencies []
+globalCacheInputs.files: .gitattributes (nenhum .env*)
+```
+
+`pnpm exec turbo run lint --filter=@nativcode/eslint-config` (exit 0):
+`Running lint in 1 package` · `0 successful, 0 total`. O filtro restringe a execução a um
+único pacote.
+
+`git status --porcelain` depois de `pnpm clean`: só `M package.json` e `M turbo.json` (as
+alterações desta fase). Nenhum arquivo versionado foi removido.
+
+### T019 — README, seção "Comandos"
+
+Tabela com as seis tarefas, uso de `--filter` (só o pacote / com `...` inclui
+dependências), `format` / `format:check` com menção ao `.prettierignore`, e o aviso de que
+hoje nenhuma tarefa tem o que executar, e de que `dev`, `build` e `test` só terão conteúdo
+com o primeiro produto.
+
+### T020 — `CLAUDE.md`
+
+A seção "Comandos" agora usa os scripts da T017 (`pnpm lint && pnpm typecheck && pnpm test
+&& pnpm build`, `format:check`, `clean`, `--frozen-lockfile`) e descreve as seis tasks do
+`turbo.json`. `grep check-types` em `CLAUDE.md`, `README.md`, `package.json` e `turbo.json`:
+nenhuma ocorrência.
+
+Fora do escopo da T020 e ainda desatualizado no `CLAUDE.md`: a seção "Configs
+compartilhadas" cita os presets `/next-js` e `/react-internal` e o `only-warn`, removidos na
+T025, e os presets TypeScript `nextjs.json` / `react-library.json` (T026). A seção
+"Estrutura" também será revista nas fases seguintes.
+
+### Checkpoint C
+
+O Turborepo interpreta as seis tarefas sem aplicações (`--dry=json`, filtros e execuções com
+exit 0). Pendência: `pnpm format:check` só passa depois da T046.
+
 ## Fase D — Recursos compartilhados (T025 antecipada)
 
 ### T025 — Limpeza de `packages/shared/eslint-config`
