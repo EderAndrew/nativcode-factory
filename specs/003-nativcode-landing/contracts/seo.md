@@ -8,20 +8,20 @@ A `description` e o `og:image:alt` são **propostas** e entram na revisão de co
 
 ## `<head>` de `/`
 
-| Item                        | Valor                                                                                                                                  |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `<html lang>`               | `pt-BR`                                                                                                                                |
-| `<title>`                   | `NativCode — Problemas reais. Soluções simples.`                                                                                       |
-| `description`               | `A NativCode cria produtos digitais simples que resolvem problemas reais do dia a dia de pessoas e pequenos negócios.`                 |
-| `canonical`                 | `https://nativcode.com.br/`                                                                                                            |
-| `og:type`                   | `website`                                                                                                                              |
-| `og:locale`                 | `pt_BR`                                                                                                                                |
-| `og:site_name`              | `NativCode`                                                                                                                            |
-| `og:title`/`og:description` | Iguais a `<title>` e `description`                                                                                                     |
-| `og:image`                  | `https://nativcode.com.br/opengraph-image.png` (1200 × 630) com `og:image:alt` "nativcode factory. Problemas reais. Soluções simples." |
-| `twitter:card`              | `summary_large_image`                                                                                                                  |
-| `color-scheme`              | `<meta name="color-scheme" content="light dark">`, seguido do script de tema (único script inline executável)                          |
-| Ícones                      | `icon.svg` e `apple-icon.png`                                                                                                          |
+| Item                        | Valor                                                                                                                                    |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `<html lang>`               | `pt-BR`                                                                                                                                  |
+| `<title>`                   | `NativCode — Problemas reais. Soluções simples.`                                                                                         |
+| `description`               | `A NativCode cria produtos digitais simples que resolvem problemas reais do dia a dia de pessoas e pequenos negócios.`                   |
+| `canonical`                 | `https://nativcode.com.br/`                                                                                                              |
+| `og:type`                   | `website`                                                                                                                                |
+| `og:locale`                 | `pt_BR`                                                                                                                                  |
+| `og:site_name`              | `NativCode`                                                                                                                              |
+| `og:title`/`og:description` | Iguais a `<title>` e `description`                                                                                                       |
+| `og:image`                  | `https://nativcode.com.br/opengraph-image.png` (1200 × 630) com `og:image:alt` "nativcode factory. Problemas reais. Soluções simples."   |
+| `twitter:card`              | `summary_large_image`                                                                                                                    |
+| `color-scheme`              | `<meta name="color-scheme" content="light dark">`, seguido do script de tema (os demais scripts inline são do Next; validation.md, T043) |
+| Ícones                      | `icon.svg` e `apple-icon.png`                                                                                                            |
 
 `/privacidade/`: título `Política de privacidade — NativCode`, descrição própria, canônica
 `https://nativcode.com.br/privacidade/`, mesmos OG de site.

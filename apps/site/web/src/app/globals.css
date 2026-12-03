@@ -5,7 +5,7 @@
    1. Valores brutos de cada tema (`--*-light`, `--*-dark`).
    2. Tokens (`--bg`, `--ink`…) com `light-dark()`, que segue o `color-scheme` da raiz.
    3. Sem `light-dark()` (Baseline 2024, "newly available"): fallback pela mídia
-      `prefers-color-scheme` e pelo `content` do `<meta name="color-scheme">`. */
+      `prefers-color-scheme` e pelo atributo `data-color-scheme` do `<html>`. */
 :root {
   --bg-light: #fafafa;
   --bg-dark: #09090b;
@@ -36,14 +36,16 @@
   --ok-bg-light: #f0fdf4;
   --ok-bg-dark: #052e16;
 
-  /* A base é sempre `light dark` (segue o sistema); o meta só a fixa quando há escolha
-     salva. Sem JavaScript o meta fica `light dark` e nada quebra. */
+  /* A base é sempre `light dark` (segue o sistema); o atributo `data-color-scheme` do
+     `<html>`, posto pelo script de tema, só a fixa quando há escolha salva. Sem
+     JavaScript não há atributo e nada quebra. (O guia usa o `content` do meta; aqui o
+     React 19 duplica o meta na hidratação quando o `content` muda: validation.md, T042.) */
   color-scheme: light dark;
 
-  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+  &[data-color-scheme="dark"] {
     color-scheme: dark;
   }
-  &:has(> head > meta[name="color-scheme"][content="light"]) {
+  &[data-color-scheme="light"] {
     color-scheme: light;
   }
 }
@@ -71,10 +73,10 @@
 }
 
 /* Fallback sem `light-dark()`: claro por padrão, escuro pela mídia e, por cima, a escolha
-   salva no meta (mesma especificidade da regra de mídia, declarada depois). */
+   salva no `<html>` (mesma especificidade da regra de mídia, declarada depois). */
 @supports not (color: light-dark(white, black)) {
   :root,
-  :root:has(> head > meta[name="color-scheme"][content="light"]) {
+  :root[data-color-scheme="light"] {
     --bg: var(--bg-light);
     --surface: var(--surface-light);
     --subtle: var(--subtle-light);
@@ -92,7 +94,7 @@
   }
 
   @media (prefers-color-scheme: dark) {
-    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) {
+    :root:not([data-color-scheme="light"]) {
       --bg: var(--bg-dark);
       --surface: var(--surface-dark);
       --subtle: var(--subtle-dark);
@@ -110,7 +112,7 @@
     }
   }
 
-  :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  :root[data-color-scheme="dark"] {
     --bg: var(--bg-dark);
     --surface: var(--surface-dark);
     --subtle: var(--subtle-dark);
@@ -296,4 +298,42 @@
   [popover]:not(.\:popover-open) {
     display: none;
   }
+}
+
+/* Botão de tema: os dois estados ficam no HTML e o CSS mostra o do tema exibido, também
+   sem JavaScript (guia `dark-mode-toggle`). `display: none` tira o outro nome da árvore
+   de acessibilidade. */
+.theme-toggle .tema-claro,
+.theme-toggle .tema-escuro {
+  display: inline-flex;
+}
+
+.theme-toggle .tema-escuro {
+  display: none;
+}
+
+:root[data-color-scheme="dark"] .theme-toggle {
+  .tema-claro {
+    display: none;
+  }
+
+  .tema-escuro {
+    display: inline-flex;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-color-scheme]) .theme-toggle {
+    .tema-claro {
+      display: none;
+    }
+
+    .tema-escuro {
+      display: inline-flex;
+    }
+  }
+}
+
+.site-header.is-wide .tema-item {
+  margin-inline-start: 0.5rem;
 }

@@ -68,16 +68,22 @@ Next.js lida no pacote instalado (16.4.6, `next/dist/docs`): `static-exports`,
 - **Decisão**: seguir os guias `dark-mode` e `dark-mode-toggle`.
   - `<meta name="color-scheme" content="light dark">` no `<head>` e, logo depois, um
     script inline mínimo (não módulo, não `defer`) que aplica a escolha salva em
-    `localStorage` (`color-scheme` = `light` | `dark`) ao `content` do meta, dentro de
-    `try…catch` (armazenamento bloqueado → segue o sistema, sem erro).
-  - CSS: `:root { color-scheme: light dark }` e `:root:has(> head > meta[name="color-scheme"][content="dark"])` /
-    `[content="light"]` fixam o esquema; cores com `light-dark()` sobre tokens brutos, com
+    `localStorage` (`color-scheme` = `light` | `dark`) ao atributo `data-color-scheme`
+    do `<html>`, dentro de `try…catch` (armazenamento bloqueado → segue o sistema, sem
+    erro). O meta fica sempre `light dark`.
+  - CSS: `:root { color-scheme: light dark }` e `:root[data-color-scheme="dark"]` /
+    `[data-color-scheme="light"]` fixam o esquema; cores com `light-dark()` sobre tokens brutos, com
     fallback por `prefers-color-scheme` para navegadores sem `light-dark()` (Baseline
     2024-05, "newly available": o fallback é obrigatório pelo guia).
   - Controle de **dois estados**: alterna para o oposto do tema exibido; se o alvo
     coincide com o sistema, remove o valor salvo (volta a seguir o sistema); caso
     contrário, salva o valor literal. Sincroniza entre abas pelo evento `storage`.
   - Sem JavaScript, a página segue o sistema e nada quebra.
+  - **Ajuste na implementação (T042)**: o guia muda o `content` do próprio meta, mas o
+    React 19 identifica o `<meta>` pelo `content` na hidratação; com o `content` já
+    trocado pelo script, ele insere um segundo meta `light dark` e os seletores passam a
+    valer para os dois temas. A escolha foi para um atributo do `<html>`, que a
+    hidratação não altera (evidência em validation.md, Phase 7).
 - **Motivo**: cumpre FR-013 a FR-015 sem piscar o tema oposto, com a menor quantidade de
   JS no caminho crítico.
 - **Registro de divergência**: o guia recomenda **não** ter um botão de tema permanente
@@ -86,7 +92,10 @@ Next.js lida no pacote instalado (16.4.6, `next/dist/docs`): `static-exports`,
   recomenda justamente para controles no cabeçalho.
 - **Consequência de segurança**: o script inline exige o hash SHA-256 dele na CSP de
   produção (`script-src 'sha256-…'`). O hash é calculado no build e informado à spec de
-  publicação (NFR-017); nenhum outro script inline.
+  publicação (NFR-017). **Correção (T043)**: o build do Next também gera scripts inline
+  próprios (bootstrap do Turbopack e o payload RSC em `self.__next_f`), com conteúdo que
+  muda a cada build; a CSP da spec de publicação precisa tratar deles (validation.md,
+  Phase 7).
 - **Alternativas**: classe `.dark` aplicada por JS (o guia desaconselha: falha sem JS);
   cookie (desnecessário e contrário a NFR-019); três estados no cabeçalho (o guia
   reserva para telas de configuração).

@@ -5,6 +5,7 @@ import { useEffect, useRef, type MouseEvent } from "react";
 
 import { MenuIcon } from "./icons";
 import { SECOES } from "./secoes";
+import { ThemeToggle } from "./theme-toggle";
 import { Wordmark } from "./wordmark";
 
 const ID_MENU = "menu-principal";
@@ -14,7 +15,8 @@ const ID_MENU = "menu-principal";
  * `navbar`). Um único `<nav>`: a lista é um popover aberto pelo botão "Menu" e vira
  * navegação em linha quando a linha inteira cabe, medida no próprio cabeçalho, sem
  * breakpoint fixo. Sem script o cabeçalho fica recolhido e o popover nativo funciona.
- * O botão de tema entra em US5 (T042). Links são `<a>` comuns, sem `next/link`: nada é
+ * O botão de tema é o último item da lista: em linha no cabeçalho e dentro do menu
+ * recolhido (US4, cenário 2; ordem de foco do contrato). Links são `<a>` comuns, sem `next/link`: nada é
  * pré-carregado depois do carregamento (SC-013).
  */
 export function SiteHeader() {
@@ -142,6 +144,9 @@ export function SiteHeader() {
                 </a>
               </li>
             ))}
+            <li className="tema-item">
+              <ThemeToggle />
+            </li>
           </ul>
         </nav>
       </div>

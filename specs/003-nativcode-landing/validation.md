@@ -802,6 +802,151 @@ check-boundaries: 4 pacote(s) verificado(s), nenhuma violação.
 
 ## Phase 7 — US5 Tema claro ou escuro
 
+Antes da UI: guias `dark-mode-toggle` e `dark-mode` do Modern Web Guidance (dois estados
+no cabeçalho, escolha só quando difere do sistema, script inline mínimo antes da primeira
+pintura, os dois nomes no HTML com o certo exibido por CSS, sincronização pelo evento
+`storage`). Referência 02: botão de ícone com borda à direita dos links; no celular
+(referência 03) só o botão Menu fica na linha, então o botão de tema é o último item da
+lista: em linha no computador e dentro do menu recolhido (US4, cenário 2; ordem de foco
+do contrato: Contato → tema).
+
+### T040 — E2E de US5 (falha esperada)
+
+`apps/site/web/e2e/us5-tema.spec.ts`, no build sem botão nem script de tema:
+
+```text
+$ rtk proxy pnpm exec playwright test e2e/us5-tema.spec.ts --reporter=list --timeout=10000
+  ✘ [computador] sistema escuro › abre escuro antes de qualquer interação (cenário 1)
+  ✘ [celular]    sistema escuro › abre escuro antes de qualquer interação (cenário 1)
+  ✘ [computador] sistema escuro › troca para claro, grava a escolha e mantém ao recarregar (cenários 2 e 3)
+  ✘ [celular]    sistema escuro › troca para claro, grava a escolha e mantém ao recarregar (cenários 2 e 3)
+  ✘ [computador] sistema escuro › armazenamento bloqueado: a troca vale na visita, sem erro (cenário 4)
+  ✘ [celular]    sistema escuro › armazenamento bloqueado: a troca vale na visita, sem erro (cenário 4)
+  ✘ [computador] sistema escuro › a escolha feita em outra aba é aplicada (evento storage)
+  ✘ [celular]    sistema escuro › a escolha feita em outra aba é aplicada (evento storage)
+  ✘ [computador] sistema claro › abre claro e a escolha do escuro é gravada
+  ✘ [celular]    sistema claro › abre claro e a escolha do escuro é gravada
+  ✘ [computador] sistema claro › escolha salva é aplicada antes da primeira pintura
+  ✘ [celular]    sistema claro › escolha salva é aplicada antes da primeira pintura
+  ✓ [computador] acessibilidade (cenário 5) › axe no tema light
+  ✓ [celular]    acessibilidade (cenário 5) › axe no tema light
+  ✓ [computador] acessibilidade (cenário 5) › axe no tema dark
+  ✓ [celular]    acessibilidade (cenário 5) › axe no tema dark
+  12 failed
+  4 passed
+EXIT=1
+```
+
+O axe já passava: os dois temas existem desde a Phase 2 e seguem o sistema. "Abre escuro"
+falha no nome do botão, que ainda não existia.
+
+### T041–T042 — Script de tema e botão
+
+- `src/lib/tema.ts`: chave `color-scheme`, `ehTema` e `proximaEscolha(escolhaAtual,
+sistema)`, que devolve o tema a gravar ou `null` (remover a chave e seguir o sistema).
+  Testes em `src/lib/tema.test.ts` (6), entre eles o caso em que o sistema passou a
+  igualar a escolha gravada: a troca vai para o oposto do exibido.
+- `src/components/theme-script.ts`: `SCRIPT_TEMA` (lê a chave em `try…catch` e aplica
+  `light`/`dark` ao `<html>`) e `hashScriptTema()`. O layout o insere logo depois do meta.
+- `src/components/theme-toggle.tsx`: botão com sol e lua `aria-hidden` e os dois nomes do
+  contrato em texto oculto; o CSS mostra só o do tema exibido, também sem JavaScript.
+  Clique: aplica `proximaEscolha`, grava ou remove a chave (erro de armazenamento
+  ignorado: a troca vale na visita). Evento `storage` aplica a escolha de outra aba.
+
+**Desvio do guia (registrado em research.md §5)**: a primeira versão mudava o `content`
+do `<meta name="color-scheme">`, como o guia. No E2E, depois de recarregar com a escolha
+"claro" e o sistema escuro, o botão mostrava o nome do tema escuro. Diagnóstico no
+Chromium (script temporário):
+
+```text
+0 {
+  meta: [
+    '<meta name="color-scheme" content="light">',
+    '<meta name="color-scheme" content="light dark">'
+  ],
+  bg: 'rgb(250, 250, 250)',
+  claro: 'none',
+  escuro: 'flex'
+}
+```
+
+O React 19 trata o `<meta>` como elemento elevável ao `<head>` e o reencontra na
+hidratação pelo `content`; como o script já o tinha trocado, o React inseriu outro meta
+`light dark`, e o seletor do "segue o sistema escuro" passou a valer junto com o da
+escolha. A escolha foi para o atributo `data-color-scheme` do `<html>` (o React não mexe
+em atributos na hidratação; `suppressHydrationWarning` no `<html>`). O meta fica fixo em
+`light dark`, como base para antes do CSS. O E2E passou a ler o atributo, verifica que há
+um só meta depois de recarregar, e o teste de "primeira pintura" (o observador de pintura
+não registrava no projeto `celular`) foi trocado por um mais direto: com os bundles JS
+bloqueados, só o script inline roda e a página abre no tema salvo.
+
+```text
+$ rtk proxy pnpm test
+      Tests  26 passed (26)
+
+$ rtk proxy pnpm exec playwright test e2e/us5-tema.spec.ts --reporter=list --timeout=15000
+  16 passed (3.3s)
+EXIT=0
+```
+
+### T043 — Hash do script e capturas
+
+O texto de `SCRIPT_TEMA` aparece igual no `out/index.html` gerado, e o hash bate
+(teste temporário do Vitest lendo o build, apagado depois):
+
+```text
+"noHtml": true,
+"hash": "sha256-Qwcfkb1i+N4seE6fYjqTBbZDzSJgD0MCUN1Z1F25Zuk=",
+"inline": [
+  "try{var t=localStorage.getItem(\"color-scheme\");if( | sha256-Qwcfkb1i+N4seE6fYjqTBbZDzSJgD0MCUN1Z1F25Zuk=",
+  "(globalThis[\"TURBOPACK\"] || (globalThis[\"TURBOPACK | sha256-aY0VoD7zHiOZW/DuH1DlroPsQDJfRRBh1P6zIzT5IaM=",
+  "(self.__next_f=self.__next_f||[]).push([0]) | sha256-OBTN3RiyCV4Bq7dFqZ5a2pAXjnCcCYeTJMO2I/LYKeo=",
+  "self.__next_f.push([1,\"1:\\\"$Sreact.fragment\\\"\\n2:\\ | sha256-V9kF4YFpeq6hLY9JBunjA0BWT2wENwxiwBzHOhdy+G8="
+]
+```
+
+**Hash para a CSP (`script-src`)**: `'sha256-Qwcfkb1i+N4seE6fYjqTBbZDzSJgD0MCUN1Z1F25Zuk='`.
+
+**Achado para a spec de publicação (NFR-017)**: research.md §5 previa o script de tema
+como único inline. O build tem mais três, gerados pelo Next (bootstrap do Turbopack e o
+payload RSC em `self.__next_f`), o mesmo em `out/404.html`. O conteúdo deles depende das
+páginas e do build, então uma CSP só com o hash do script de tema bloquearia a
+hidratação. research.md §5 e contracts/seo.md foram corrigidos; a forma de tratar isso
+(hashes gerados no build, ou outra) fica para a spec de publicação.
+
+Capturas e axe no Chromium (build final, script temporário; menu aberto no celular):
+
+```text
+1280 sistema dark  escolha null  botao: Usar tema claro (tema atual: escuro) axe [] erros []
+1280 sistema light escolha dark  botao: Usar tema claro (tema atual: escuro) axe [] erros []
+1280 sistema dark  escolha light botao: Usar tema escuro (tema atual: claro) axe [] erros []
+320  sistema dark  escolha null  botao: Usar tema claro (tema atual: escuro) axe [] erros []
+320  sistema light escolha dark  botao: Usar tema claro (tema atual: escuro) axe [] erros []
+320  sistema dark  escolha light botao: Usar tema escuro (tema atual: claro) axe [] erros []
+```
+
+Comparação com a referência `02` (tema escuro, 1280 px): fundo quase preto, superfícies e
+bordas discretas, chamada principal no acento índigo, vitrine em moldura índigo escura e
+o botão de tema com borda à direita dos links, como na referência. Diferenças são as já
+decididas na spec (textos, produto Precifica, sem a seção "em desenvolvimento"). O ícone
+mostra o tema exibido (lua no escuro), como o guia recomenda para o controle de dois
+estados.
+
+Verificação final:
+
+```text
+$ pnpm lint        → lint=0
+$ pnpm typecheck   → tc=0
+$ pnpm test        → Tests  26 passed (26)
+$ rtk proxy pnpm exec playwright test --reporter=list
+  4 skipped
+  66 passed (6.4s)
+$ node scripts/check-boundaries.mjs
+check-boundaries: 4 pacote(s) verificado(s), nenhuma violação.
+```
+
+**Checkpoint da Phase 7**: tema completo nos dois tamanhos.
+
 ## Phase 8 — US6 Entrar em contato
 
 ## Phase 9 — US7 Incluir novos produtos

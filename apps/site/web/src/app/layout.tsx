@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { SiteFooter } from "../components/site-footer";
 import { SiteHeader } from "../components/site-header";
+import { SCRIPT_TEMA } from "../components/theme-script";
 import "./globals.css";
 
 // Inter Variable auto-hospedada (research.md §8; origem e SHA-256 em validation.md, T017).
@@ -27,11 +28,13 @@ export const viewport: Viewport = {
 /** Documento de todas as rotas (contracts/ui.md, "Documento"). */
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR" className={inter.variable}>
+    // O script de tema põe `data-color-scheme` no `<html>` antes da hidratação.
+    <html lang="pt-BR" className={inter.variable} suppressHydrationWarning>
       <head>
         {/* Esquemas suportados antes da primeira pintura (guia `dark-mode`). O script
-            de tema, logo depois deste meta, entra em US5 (T041). */}
+            logo depois aplica a escolha salva no `<html>` (research.md §5). */}
         <meta name="color-scheme" content="light dark" />
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
       </head>
       <body>
         <a
