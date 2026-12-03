@@ -3,9 +3,12 @@
 Monorepo da fábrica de produtos NativCode: produtos pequenos e independentes, cada um
 resolvendo uma dor principal.
 
-Este repositório contém apenas a fundação da fábrica (workspace, configurações
-compartilhadas e documentação). **Ainda não existe nenhuma aplicação**: nenhum produto,
-nenhum exemplo e nenhuma demonstração.
+Este repositório contém a fundação da fábrica (workspace, configurações compartilhadas e
+documentação) e os produtos:
+
+| Produto                                         | O que resolve                                                             | Estado                   |
+| ----------------------------------------------- | ------------------------------------------------------------------------- | ------------------------ |
+| [Precifica](apps/precifica/web/README.md) (web) | Preço de venda a partir de custos, margem e taxas, calculado no navegador | MVP, ainda não publicado |
 
 - Como trabalhar (pessoas e agentes): [CLAUDE.md](CLAUDE.md)
 - Segurança: [SECURITY.md](SECURITY.md)
@@ -104,14 +107,22 @@ pnpm format         # corrige
 pnpm format:check   # só verifica
 ```
 
-Hoje nenhum pacote declara essas tarefas, então o Turborepo termina com sucesso sem
-executar nada ("No tasks were executed"). Só rodam a verificação de fronteiras (em
-`pnpm lint`) e os testes dela (em `pnpm test`), descritos em "Fronteiras entre produtos".
-`dev` e `build` só terão o que executar quando existir o primeiro produto.
+Hoje só o Precifica (`@nativcode/precifica-web`) declara essas tarefas. Além delas,
+`pnpm lint` roda a verificação de fronteiras e `pnpm test` roda os testes dela, descritos
+em "Fronteiras entre produtos".
+
+Os testes E2E (Playwright) ficam na tarefa `test:e2e`, que **não** faz parte do
+`pnpm test`: ela exige o build e um navegador. Para rodar um único teste do Vitest ou do
+Playwright, veja o [README do Precifica](apps/precifica/web/README.md#um-único-teste).
+
+```sh
+pnpm exec turbo run test:e2e --filter=@nativcode/precifica-web   # build + E2E
+```
 
 ## Estrutura do monorepo
 
-Os diretórios são criados conforme a necessidade. Hoje só existe `packages/shared/`.
+Os diretórios são criados conforme a necessidade. Hoje existem `packages/shared/` e
+`apps/precifica/web`.
 
 | Destino                                | O que guarda                                                            |
 | -------------------------------------- | ----------------------------------------------------------------------- |

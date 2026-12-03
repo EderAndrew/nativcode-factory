@@ -209,15 +209,15 @@ negada, aparece o texto para cópia manual com foco.
 **Purpose**: critérios transversais (SC-006, SC-008–SC-011, SC-013–SC-016), ADRs, documentação
 e evidências
 
-- [ ] T058 [P] Escrever `apps/precifica/web/e2e/privacidade.spec.ts`: depois de carregar, digitar Cenário 2, copiar e limpar, 0 requisições de rede (`page.on('request')`); URL sem valores; `localStorage`, `sessionStorage`, cookies e IndexedDB vazios; recarregar volta ao estado inicial; limpar mostra a orientação do Cenário 7 com foco no primeiro campo (SC-006, SC-008, SC-009)
-- [ ] T059 Escrever `docs/adr/0005-precifica-architecture.md` (Proposto) com as decisões de plan.md "ADRs planejados" item 1 e o resultado real do checker por CLI do Next.js; atualizar `docs/adr/README.md`
-- [ ] T060 [P] Escrever `apps/precifica/web/README.md`: o que é, como rodar (`dev`, `build`, `test`, `test:e2e`, instalar Chromium), como rodar um único teste do Vitest, opt-out da telemetria do Next.js, onde fica o build (`out/`), limitações e pendências (métricas, CSP, SC-015)
-- [ ] T061 [P] Atualizar `README.md` da raiz (produto existente) e `CLAUDE.md` ("Estrutura" com `apps/precifica/web`; como rodar um teste do Vitest; nota de que `test:e2e` não roda no `pnpm test`)
-- [ ] T062 Rodar quickstart.md §1–§3 e §5 completos e registrar cada saída em `validation.md`; conferir JavaScript da página ≤ 150 KB gzip a partir de `out/` e medir LCP e CLS com Lighthouse em modo celular (plan.md "Performance Goals")
+- [x] T058 [P] Escrever `apps/precifica/web/e2e/privacidade.spec.ts`: depois de carregar, digitar Cenário 2, copiar e limpar, 0 requisições de rede (`page.on('request')`); URL sem valores; `localStorage`, `sessionStorage`, cookies e IndexedDB vazios; recarregar volta ao estado inicial; limpar mostra a orientação do Cenário 7 com foco no primeiro campo (SC-006, SC-008, SC-009)
+- [x] T059 Escrever `docs/adr/0005-precifica-architecture.md` (Proposto) com as decisões de plan.md "ADRs planejados" item 1 e o resultado real do checker por CLI do Next.js; atualizar `docs/adr/README.md`
+- [x] T060 [P] Escrever `apps/precifica/web/README.md`: o que é, como rodar (`dev`, `build`, `test`, `test:e2e`, instalar Chromium), como rodar um único teste do Vitest, opt-out da telemetria do Next.js, onde fica o build (`out/`), limitações e pendências (métricas, CSP, SC-015)
+- [x] T061 [P] Atualizar `README.md` da raiz (produto existente) e `CLAUDE.md` ("Estrutura" com `apps/precifica/web`; como rodar um teste do Vitest; nota de que `test:e2e` não roda no `pnpm test`)
+- [x] T062 Rodar quickstart.md §1–§3 e §5 completos e registrar cada saída em `validation.md`; conferir JavaScript da página ≤ 150 KB gzip a partir de `out/` e medir LCP e CLS com Lighthouse em modo celular (plan.md "Performance Goals")
 - [ ] T063 Fazer as verificações manuais de quickstart.md §4 (VoiceOver, Safari/WebKit, zoom 200%, contraste da paleta final, identidade) e registrar data, dispositivo e resultado; o que não puder ser feito fica como pendência com motivo
-- [ ] T064 Rodar `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test` e `pnpm build` na raiz; `pnpm audit --audit-level high`; registrar as saídas
-- [ ] T065 Fechar `validation.md`: tabela FR × evidência e SC × evidência (SC-015 pendente até teste com usuários), DoD da Constitution com itens N/A justificados (publicação, rollback, métricas, smoke test em produção), riscos e pendências (spec 003 de CI antes do merge, spec de métricas antes da publicação, cabeçalhos de segurança na spec de publicação)
-- [ ] T066 Pedir ao responsável o aceite do ADR 0005; registrar a decisão e atualizar o status dele e o índice
+- [x] T064 Rodar `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test` e `pnpm build` na raiz; `pnpm audit --audit-level high`; registrar as saídas
+- [x] T065 Fechar `validation.md`: tabela FR × evidência e SC × evidência (SC-015 pendente até teste com usuários), DoD da Constitution com itens N/A justificados (publicação, rollback, métricas, smoke test em produção), riscos e pendências (spec 003 de CI antes do merge, spec de métricas antes da publicação, cabeçalhos de segurança na spec de publicação)
+- [x] T066 Pedir ao responsável o aceite do ADR 0005; registrar a decisão e atualizar o status dele e o índice
 
 ---
 

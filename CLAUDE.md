@@ -71,9 +71,10 @@ Subir de nível não é obrigatório; comece pelo menor nível que resolve a dor
 
 ## Estrutura
 
-Criada incrementalmente, conforme os produtos avançam. Hoje existe apenas:
+Criada incrementalmente, conforme os produtos avançam. Hoje existe:
 
 ```text
+apps/precifica/web                 # @nativcode/precifica-web (Next.js, exportação estática; ADR 0005)
 packages/shared/eslint-config      # @nativcode/eslint-config
 packages/shared/typescript-config  # @nativcode/typescript-config
 ```
@@ -112,14 +113,24 @@ pnpm clean                                               # artefatos e .turbo/
 
 Tasks do Turborepo (`turbo.json`): `build` (depende de `^build`, outputs `dist/**`),
 `lint`, `typecheck` e `test` (sem dependências entre pacotes), `dev` (sem cache,
-persistente) e `clean` (sem cache). Hoje nenhum pacote declara essas tarefas, então elas
-terminam sem executar nada.
+persistente) e `clean` (sem cache). Hoje só `@nativcode/precifica-web` declara essas
+tarefas; o `turbo.json` dele acrescenta os outputs `.next/**` e `out/**` e a tarefa
+`test:e2e` (depende de `build`, sem cache).
 
 `pnpm lint` roda antes `scripts/check-boundaries.mjs` (fronteiras entre produtos; regras
 no README, seção "Fronteiras entre produtos"). `pnpm test` roda antes os testes dele com
-`node:test`; para rodar só eles: `node --test scripts/check-boundaries.test.mjs`. Os
-produtos ainda não têm test runner: quando o primeiro adotar Vitest, declare o script
-`test` no pacote e documente aqui como rodar um único teste.
+`node:test`; para rodar só eles: `node --test scripts/check-boundaries.test.mjs`.
+
+Precifica (Vitest no domínio, Playwright + axe nos E2E):
+
+```sh
+pnpm --filter @nativcode/precifica-web exec vitest run src/domain/copy-text.test.ts -t "Cenário 2"
+pnpm exec turbo run test:e2e --filter=@nativcode/precifica-web   # build + E2E (Chromium)
+pnpm --filter @nativcode/precifica-web exec playwright test e2e/us5-copiar.spec.ts --project=celular
+```
+
+`test:e2e` **não** roda no `pnpm test` da raiz (exige build e navegador). Antes do primeiro
+E2E: `pnpm --filter @nativcode/precifica-web exec playwright install chromium`.
 
 Antes de declarar uma tarefa concluída: lint, typecheck, testes e build do produto afetado,
 com a saída real verificada.

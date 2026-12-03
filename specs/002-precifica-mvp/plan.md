@@ -58,9 +58,16 @@ celular e computador; arquivos estáticos servidos por HTTPS.
 **Project Type**: aplicação web de página única, nível A (Micro App).
 
 **Performance Goals**: resultado atualizado em ≤ 100 ms após cada alteração (NFR-009);
-JavaScript da página ≤ 150 KB comprimido (gzip) no build de produção; LCP ≤ 2,5 s e
-CLS ≤ 0,1 em celular intermediário com rede 4G (NFR-011, medidos no Lighthouse do
-Chrome em modo celular).
+JavaScript da página ≤ **210 KB** comprimido (gzip -9, soma dos scripts referenciados por
+`out/index.html`) no build de produção; LCP ≤ 2,5 s e CLS ≤ 0,1 em celular intermediário
+com rede 4G (NFR-011, medidos no Lighthouse do Chrome em modo celular, com os arquivos
+servidos comprimidos, como numa hospedagem real).
+
+> **Revisão da meta de JS (2026-12-03, decisão do responsável, T062)**: a meta original
+> era 150 KB. A linha de base do Next.js 16 + React 19 com Turbopack já soma ~174 KB
+> gzip sem nenhum código do produto; o build mede 204.146 bytes (~199 KB), e o Zod, exigido
+> pela spec, responde por ~29 KB. A meta passou a 210 KB, com o LCP como critério de
+> experiência: medido em 2,0–2,1 s (meta ≤ 2,5 s). Evidências em `validation.md`, T062.
 
 **Constraints**: 0 requisições de rede após o carregamento; 0 recursos de terceiros;
 nada armazenado; sem rolagem horizontal a partir de 320 px; WCAG 2.2 AA.

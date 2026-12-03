@@ -58,6 +58,7 @@ mudam a decisão e podem ser feitas diretamente.
 | [0002](0002-product-independence-and-boundaries.md) | Independência de produtos e fronteiras | Aceito | 2026-12-02 |
 | [0003](0003-dependency-and-runtime-management.md)   | Gestão de dependências e runtime       | Aceito | 2026-12-02 |
 | [0004](0004-initial-security-baseline.md)           | Baseline de segurança inicial          | Aceito | 2026-12-02 |
+| [0005](0005-precifica-architecture.md)              | Arquitetura do Precifica               | Aceito | 2026-12-03 |
 
 A arquitetura progressiva (níveis A, B e C) não tem ADR próprio: a decisão já está na
 Constitution, e o README resume e aponta para ela (decisão D2 da spec 001).

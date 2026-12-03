@@ -893,3 +893,255 @@ VoiceOver.
 Copiar e limpar funcionando, com alternativa quando a cópia falha. **Atingido.**
 
 ## Final Phase — Encerramento
+
+### T058 — `e2e/privacidade.spec.ts`
+
+3 testes × 2 projetos:
+
+- depois de `goto` com `networkidle`, digitar o Cenário 2, copiar, abrir "Como calculamos" e
+  limpar, mais 1,5 s de espera: lista de requisições vazia (SC-008);
+- URL igual à inicial, sem `search` nem `hash`; `localStorage`, `sessionStorage`, bancos
+  IndexedDB e cookies vazios; depois de recarregar, campos vazios, orientação do Cenário 7 e
+  armazenamento vazio (SC-009);
+- limpar: orientação do Cenário 7, nenhum `R$` no resultado, foco no primeiro campo (SC-006).
+
+Resultado: `6 passed (3.7s)`. O comportamento já existia, por isso o teste passou na
+primeira execução. Para provar que ele detecta uma falha, uma sonda descartável (arquivo
+removido em seguida) fez `fetch("/sonda")` e `localStorage.setItem` depois do carregamento:
+o listener capturou `["http://127.0.0.1:4173/sonda"]` e `localStorage.length` foi 1.
+
+### T059 — ADR 0005
+
+`docs/adr/0005-precifica-architecture.md`, com as decisões de plan.md "ADRs planejados",
+item 1. Inclui a validação só no dispositivo como exceção à Constitution V (escopo, controle
+compensatório, prazo) e o resultado real do checker por CLI do Next.js (`next build` com
+TypeScript 7.0.2: `Running TypeScript ...`, `Finished TypeScript in 1416ms ...`, código 0).
+Índice em `docs/adr/README.md` atualizado. Aceite no T066.
+
+### T060 e T061 — Documentação
+
+- `apps/precifica/web/README.md`: o que é, comandos (`dev`, `build`, `test`, `test:e2e`),
+  instalação do Chromium, um único teste do Vitest e do Playwright, opt-out da telemetria
+  do Next.js, `out/`, estrutura, limitações e pendências.
+- `README.md` da raiz: tabela de produtos (Precifica), estado das tarefas do Turborepo,
+  `test:e2e` fora do `pnpm test`, estrutura com `apps/precifica/web`.
+- `CLAUDE.md`: "Estrutura" com `apps/precifica/web`; tarefas do pacote (`test:e2e`,
+  outputs); como rodar um teste do Vitest e do Playwright; nota de que `test:e2e` não roda
+  no `pnpm test`.
+
+Os comandos documentados foram executados antes de entrar no texto:
+
+```text
+$ pnpm --filter @nativcode/precifica-web exec vitest run src/domain/copy-text.test.ts -t "Cenário 2"
+      Tests  1 passed | 7 skipped (8)
+$ pnpm --filter @nativcode/precifica-web exec playwright test e2e/us5-copiar.spec.ts -g "botão só no estado ok" --project=celular
+  1 passed (1.0s)
+```
+
+### T062 — Quickstart §1–§3 e §5, JavaScript, LCP e CLS
+
+Node 24.23.0, 2026-12-03.
+
+**§1 — Pacote** (SC-011): `pnpm lint` código 0 (`check-boundaries: 3 pacote(s)
+verificado(s), nenhuma violação.`);
+`pnpm exec turbo run lint typecheck test build --filter=@nativcode/precifica-web --force`
+código 0 (`Packages in scope: @nativcode/precifica-web`, `Tasks: 4 successful, 4 total`);
+`apps/precifica/web/out/index.html` existe.
+
+**§2 — Regras** (SC-003, SC-004, SC-012): `pnpm --filter @nativcode/precifica-web test`
+código 0, `Test Files 4 passed (4)`, `Tests 177 passed (177)`.
+
+**§3 — Navegador** (SC-002, SC-005–SC-009, SC-016 automatizado):
+`pnpm exec turbo run test:e2e --filter=@nativcode/precifica-web --force` código 0,
+`118 passed (10.3s)`: 4 de fumaça, 8 da US1, 10 da US2, 8 da US3, 12 da US4, 12 da US6, 16
+da US5 e 6 de privacidade, que somam 76 testes nos projetos `celular` e `computador`.
+
+**§5 — Segurança e escopo** (SC-013, SC-014):
+
+- `pnpm audit --audit-level high`: `No known vulnerabilities found` (código 0).
+- `pnpm --filter @nativcode/precifica-web ls --depth 0`: 7 dependências de produção
+  (`class-variance-authority` 0.7.1, `clsx` 2.1.1, `next` 16.4.6, `react` 19.3.1,
+  `react-dom` 19.3.1, `tailwind-merge` 3.7.3, `zod` 4.6.7) e 13 de desenvolvimento, as
+  mesmas de T006. As diferenças de versão contra plan.md (`tailwind-merge` 3.7.3 e `vite`
+  8.4.1) já estão justificadas em T006; `typescript` 7.0.2 fica na raiz (ADR 0003).
+- `git grep -nE 'dangerouslySetInnerHTML|localStorage|sessionStorage|indexedDB|document\.cookie|fetch\(' -- apps/precifica`:
+  nenhum resultado (código 1).
+- `git grep -nE 'https?://' -- apps/precifica/web/src`: só
+  `src/app/icon.svg:1: <svg xmlns="http://www.w3.org/2000/svg" ...>`, que é o namespace XML
+  do SVG e não uma requisição.
+
+**JavaScript** (soma dos 7 scripts referenciados por `out/index.html`, `gzip -9`):
+
+```text
+  229284    71589 /_next/static/chunks/15z9l3jqith92.js
+  187236    49739 /_next/static/chunks/3-wa8ptw3nqwh.js
+  112594    39390 /_next/static/chunks/0cz1d0mv5g_q7.js
+   95322    29940 /_next/static/chunks/2ioiwxy1n5v-v.js
+   17163     6019 /_next/static/chunks/3_vdy2pfkdpvq.js
+   13990     3533 /_next/static/chunks/382d2w1pt28ni.js
+    9974     3936 /_next/static/chunks/turbopack-2u1d16houkiyo.js
+TOTAL raw=665563 gzip=204146
+```
+
+204.146 bytes (~199 KB): **acima** da meta original de 150 KB. Decisão do responsável
+(2026-12-03): **revisar a meta** para 210 KB, com o LCP como critério de experiência.
+plan.md, "Performance Goals", foi atualizado com a justificativa. Com a meta revisada:
+**atingida** (204.146 ≤ 215.040 bytes, ~3% de folga).
+
+**LCP e CLS** (Lighthouse 12.8.2, `--form-factor=mobile`, só performance, Chromium do
+Playwright em modo headless, throttling simulado: RTT 150 ms, 1,6 Mbps, CPU 4×, tela
+412×823). O `npx lighthouse@12` foi autorizado pelo responsável.
+
+1. Com `e2e/serve-static.mjs`, que **não comprime**: LCP 4,0 s, CLS 0, nota 88. Os scripts
+   trafegaram 554.163 bytes, porque o servidor de teste não usa gzip. Uma hospedagem real
+   comprime, então esta medição não representa a publicação.
+2. Com um servidor descartável com gzip (fora do repositório, no scratchpad da sessão), 3
+   execuções:
+
+```text
+run1 score=99 FCP=0.8 s LCP=2.1 s (2051) CLS=0 TBT=30 ms scriptTransfer=166166
+run2 score=99 FCP=0.8 s LCP=2.0 s (2025) CLS=0 TBT=20 ms scriptTransfer=166166
+run3 score=99 FCP=0.8 s LCP=2.0 s (2026) CLS=0 TBT=20 ms scriptTransfer=166166
+```
+
+**LCP 2,0–2,1 s (meta ≤ 2,5 s) e CLS 0 (meta ≤ 0,1): atingidos.** O elemento de LCP é um
+parágrafo de dica (texto), não imagem. O Lighthouse registrou 166.166 bytes de scripts
+transferidos, menos que os 204.146 somados acima: nem todos os chunks referenciados são
+baixados no carregamento inicial. A meta continua medida pela soma, que é o critério mais
+conservador.
+
+### T063 — Verificações manuais (quickstart §4)
+
+Feitas nesta sessão (2026-12-03):
+
+- **Contraste da paleta final** (`globals.css`), calculado pela fórmula WCAG:
+
+  | Par                                            | Razão         | Mínimo | Resultado |
+  | ---------------------------------------------- | ------------- | ------ | --------- |
+  | ink `#111827` / branco e surface               | 17,74 / 16,84 | 4,5    | OK        |
+  | brand-900 `#064e3b` / branco e surface         | 9,72 / 9,23   | 4,5    | OK        |
+  | branco / brand-900 (botão) e brand-700 (hover) | 9,72 / 5,48   | 4,5    | OK        |
+  | muted `#4b5563` / branco e surface             | 7,56 / 7,17   | 4,5    | OK        |
+  | danger `#b91c1c` / branco                      | 6,47          | 4,5    | OK        |
+  | border `#6b7280` / branco (não textual)        | 4,83          | 3      | OK        |
+  | brand-500 `#059669` (foco) / branco e surface  | 3,77 / 3,58   | 3      | OK        |
+
+  O texto secundário (`muted`) ficou em `#4b5563` (7,56:1), mais escuro que o `#6B7280` da
+  research §9 (4,83:1). `#6b7280` é usado só em bordas.
+
+- **Zoom de texto 200%**: coberto pelo E2E da US6 (`font-size` da raiz dobrado) e
+  conferido por captura de tela em 320 px. O zoom real do navegador e a escala de texto do
+  sistema ficam com o teste manual abaixo.
+- **Identidade** (SC-010): nome "Precifica" e slogan próprios, paleta verde própria,
+  fonte do sistema e favicon próprio (`src/app/icon.svg`).
+
+**Pendentes**, com o responsável testando em dispositivo real (a tarefa continua aberta
+até o registro de data, dispositivo e resultado):
+
+- VoiceOver (macOS ou iOS): erros anunciados uma vez ao sair do campo; resultado anunciado
+  depois da pausa; "Resultado copiado." anunciado.
+- Safari/WebKit (iOS ou macOS): fluxo principal, teclado decimal com vírgula, cópia.
+- Zoom real do navegador e escala de texto do sistema.
+
+### T064 — Verificação na raiz
+
+Node 24.23.0, todos com código 0:
+
+```text
+pnpm format:check  → All matched files use Prettier code style!
+pnpm lint          → check-boundaries: 3 pacote(s) verificado(s), nenhuma violação.
+                     Tasks: 1 successful, 1 total
+pnpm typecheck     → Tasks: 1 successful, 1 total
+pnpm test          → node:test: tests 12, pass 12, fail 0
+                     @nativcode/precifica-web:test: Tests 177 passed (177)
+pnpm build         → ○ (Static) prerendered as static content; Tasks: 1 successful
+pnpm audit --audit-level high → No known vulnerabilities found
+```
+
+### T066 — Aceite do ADR 0005
+
+O responsável aceitou o ADR 0005 em 2026-12-03. Status alterado para "Aceito (2026-12-03,
+aprovado pelo responsável pela NativCode)", com a aprovação da exceção à Constitution V
+registrada no próprio ADR. Índice atualizado. Antes do aceite, a seção "Consequências" foi
+atualizada com a revisão da meta de JS e o LCP medido (T062).
+
+### T065 — Fechamento
+
+#### Requisitos funcionais × evidência
+
+| FR                                            | Evidência                                                                    |
+| --------------------------------------------- | ---------------------------------------------------------------------------- |
+| FR-001 sem cadastro                           | página única, sem rotas de conta; `smoke.spec.ts`; SC-001                    |
+| FR-002 quatro custos                          | `us1-custos.spec.ts`; `costs-fieldset.tsx`                                   |
+| FR-003 custo total                            | `pricing.test.ts` (`sumCosts`); `us1-custos.spec.ts`                         |
+| FR-004 margem                                 | `us2-margem.spec.ts`; `parse.test.ts`                                        |
+| FR-005 taxas                                  | `us3-taxas.spec.ts`; `parse.test.ts`                                         |
+| FR-006 validação                              | `parse.test.ts` (E1–E10, limites); E2E da US1–US3                            |
+| FR-007 preço com teto ao centavo              | `pricing.test.ts` (Cenários 1–12, invariantes)                               |
+| FR-008 composição                             | `us4-resultado.spec.ts`                                                      |
+| FR-009 lucro = P − C − Taxas                  | `pricing.test.ts`; `us4-resultado.spec.ts` (soma = preço)                    |
+| FR-010 margem efetiva                         | `pricing.test.ts` (Cenário 8: 30,02%); `us4-resultado.spec.ts`               |
+| FR-011 atualização automática                 | `us4-resultado.spec.ts` (sem botão)                                          |
+| FR-012 copiar                                 | `copy-text.test.ts`; `us5-copiar.spec.ts` (área de transferência)            |
+| FR-013 limpar                                 | `us5-copiar.spec.ts`; `privacidade.spec.ts`                                  |
+| FR-014 mensagens de erro                      | `us1-custos.spec.ts`, `us2-margem.spec.ts` (blur, pausa, `aria-describedby`) |
+| FR-015 formato BRL                            | `format.test.ts`                                                             |
+| FR-016 responsivo, 320 px                     | `us6-dispositivos.spec.ts`                                                   |
+| FR-017 identidade                             | T063 (identidade); `globals.css`; `icon.svg`                                 |
+| FR-018 cálculo local                          | ADR 0005; `privacidade.spec.ts` (0 requisições)                              |
+| FR-019 metodologia                            | `us4-resultado.spec.ts` ("Como calculamos", rodapé)                          |
+| FR-020 sem preço fora do `ok`                 | `us4-resultado.spec.ts` (cenário 5); `us5-copiar.spec.ts` (botão)            |
+| FR-021 sem arredondamento intermediário       | `pricing.test.ts` (aritmética `bigint`, invariantes)                         |
+| FR-022 limites                                | `parse.test.ts`; `us4-resultado.spec.ts` (acima do limite)                   |
+| FR-023 confirmação da cópia                   | `us5-copiar.spec.ts` (`role="status"`, 4 s, repetição)                       |
+| FR-024 interpretação dos números              | `parse.test.ts`                                                              |
+| FR-025 margem explícita, 0% informada         | `pricing.test.ts` (Cenário 3 × 10); `us2-margem.spec.ts`                     |
+| FR-026 campos inválidos bloqueiam o resultado | `pricing.test.ts`; `us4-resultado.spec.ts`                                   |
+
+#### Critérios de sucesso × evidência
+
+| SC     | Situação             | Evidência                                                                                              |
+| ------ | -------------------- | ------------------------------------------------------------------------------------------------------ |
+| SC-001 | Atingido             | sem conta; E2E abrem `/` e calculam direto                                                             |
+| SC-002 | Atingido             | uma página, uma rota; quickstart §3                                                                    |
+| SC-003 | Atingido             | `pricing.test.ts`, `parse.test.ts` (177 testes)                                                        |
+| SC-004 | Atingido             | `parse.test.ts`; E2E de erro de campo                                                                  |
+| SC-005 | Atingido             | `us5-copiar.spec.ts` (texto colado = Cenário 2; cópia negada)                                          |
+| SC-006 | Atingido             | `us5-copiar.spec.ts`, `privacidade.spec.ts`                                                            |
+| SC-007 | Atingido no Chromium | `us6-dispositivos.spec.ts`; Safari pendente (T063)                                                     |
+| SC-008 | Atingido             | `privacidade.spec.ts` (0 requisições, com sonda negativa)                                              |
+| SC-009 | Atingido             | `privacidade.spec.ts` (URL e armazenamento)                                                            |
+| SC-010 | Atingido             | T063 (identidade)                                                                                      |
+| SC-011 | Atingido             | quickstart §1 (`Packages in scope: @nativcode/precifica-web`)                                          |
+| SC-012 | Atingido             | 177 de 177                                                                                             |
+| SC-013 | Atingido             | `ls --depth 0` e buscas do §5: nenhum item de "Fora do escopo"                                         |
+| SC-014 | Atingido             | Constitution Check do plano; exceção V aprovada no ADR 0005                                            |
+| SC-015 | **Pendente**         | exige teste com usuários representativos                                                               |
+| SC-016 | **Parcial**          | axe sem violações (início, erro, `ok`, cópia negada) e teclado nos E2E; leitor de tela pendente (T063) |
+
+#### Definition of Done (Constitution)
+
+| Item                                          | Situação                                                                         |
+| --------------------------------------------- | -------------------------------------------------------------------------------- |
+| Dor principal resolvida e critérios atendidos | Sim, exceto SC-015 (usuários) e a parte manual de SC-016                         |
+| Escopo mínimo e dependências justificadas     | Sim (§5; plan.md; T006)                                                          |
+| Identidade própria, responsivo e acessível    | Sim no Chromium; VoiceOver e Safari pendentes (T063)                             |
+| Regras críticas e casos limite testados       | Sim (177 unitários, 118 E2E)                                                     |
+| Lint, typecheck, testes e build               | Sim (T064)                                                                       |
+| Controles de segurança aplicáveis             | Sim (audit, buscas, privacidade); CSP/HSTS na spec de publicação                 |
+| Dados, credenciais e dependências isolados    | Sim: sem dados e sem credenciais; pacote isolado (`check-boundaries`)            |
+| ADRs e instruções de execução                 | Sim (ADR 0005 aceito; READMEs; CLAUDE.md)                                        |
+| Publicação e rollback independentes           | **N/A nesta spec**: publicar está fora do escopo; fica para a spec de publicação |
+| Métricas mínimas e hipótese comercial         | Hipótese em plan.md; **métricas N/A** aqui; spec de métricas antes da publicação |
+| Smoke test em produção                        | **N/A**: não há publicação nesta spec                                            |
+
+#### Riscos e pendências
+
+1. **Merge na `main` bloqueado** até a spec 003 (CI) estar integrada (ADR 0002).
+2. **Publicação bloqueada** até existir a spec de métricas que respeite a privacidade
+   (Constitution, DoD) e a spec de publicação, com cabeçalhos de segurança (CSP, HSTS),
+   domínio e rollback.
+3. **T063**: VoiceOver, Safari/WebKit e zoom real do navegador, com o responsável.
+4. **SC-015**: teste com usuários representativos.
+5. **JavaScript**: 204.146 bytes contra a meta revisada de 210 KB (folga de ~3%). Qualquer
+   dependência nova deve ser medida antes de entrar.
