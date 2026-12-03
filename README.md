@@ -4,11 +4,15 @@ Monorepo da fábrica de produtos NativCode: produtos pequenos e independentes, c
 resolvendo uma dor principal.
 
 Este repositório contém a fundação da fábrica (workspace, configurações compartilhadas e
-documentação) e os produtos:
+documentação), os produtos e o site institucional:
 
-| Produto                                         | O que resolve                                                             | Estado                   |
-| ----------------------------------------------- | ------------------------------------------------------------------------- | ------------------------ |
-| [Precifica](apps/precifica/web/README.md) (web) | Preço de venda a partir de custos, margem e taxas, calculado no navegador | MVP, ainda não publicado |
+| Aplicação                                           | O que resolve                                                             | Estado                                    |
+| --------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------- |
+| [Precifica](apps/precifica/web/README.md) (web)     | Preço de venda a partir de custos, margem e taxas, calculado no navegador | MVP, ainda não publicado                  |
+| [Site institucional](apps/site/web/README.md) (web) | Apresenta a NativCode, os produtos disponíveis e o contato                | Pronto; publicação bloqueada sem o e-mail |
+
+O site institucional não é um produto: fica em `apps/site/web` por exceção de nomenclatura
+([ADR 0006](docs/adr/0006-institutional-site.md)).
 
 - Como trabalhar (pessoas e agentes): [CLAUDE.md](CLAUDE.md)
 - Segurança: [SECURITY.md](SECURITY.md)
@@ -107,7 +111,8 @@ pnpm format         # corrige
 pnpm format:check   # só verifica
 ```
 
-Hoje só o Precifica (`@nativcode/precifica-web`) declara essas tarefas. Além delas,
+Hoje o Precifica (`@nativcode/precifica-web`) e o site institucional
+(`@nativcode/site-web`) declaram essas tarefas. Além delas,
 `pnpm lint` roda a verificação de fronteiras e `pnpm test` roda os testes dela, descritos
 em "Fronteiras entre produtos".
 
@@ -117,12 +122,13 @@ Playwright, veja o [README do Precifica](apps/precifica/web/README.md#um-único-
 
 ```sh
 pnpm exec turbo run test:e2e --filter=@nativcode/precifica-web   # build + E2E
+pnpm exec turbo run test:e2e --filter=@nativcode/site-web        # build + E2E do site
 ```
 
 ## Estrutura do monorepo
 
-Os diretórios são criados conforme a necessidade. Hoje existem `packages/shared/` e
-`apps/precifica/web`.
+Os diretórios são criados conforme a necessidade. Hoje existem `packages/shared/`,
+`apps/precifica/web` e `apps/site/web` (site institucional, ADR 0006).
 
 | Destino                                | O que guarda                                                            |
 | -------------------------------------- | ----------------------------------------------------------------------- |

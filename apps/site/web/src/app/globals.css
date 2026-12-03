@@ -1,0 +1,372 @@
+@import "tailwindcss";
+
+/* Paleta e contrastes: research.md §9. Tema: guias modern-web-guidance `dark-mode` e
+   `dark-mode-toggle` (research.md §5).
+   1. Valores brutos de cada tema (`--*-light`, `--*-dark`).
+   2. Tokens (`--bg`, `--ink`…) com `light-dark()`, que segue o `color-scheme` da raiz.
+   3. Sem `light-dark()` (Baseline 2024, "newly available"): fallback pela mídia
+      `prefers-color-scheme` e pelo atributo `data-color-scheme` do `<html>`. */
+:root {
+  --bg-light: #fafafa;
+  --bg-dark: #09090b;
+  --surface-light: #ffffff;
+  --surface-dark: #141416;
+  --subtle-light: #f4f4f5;
+  --subtle-dark: #18181b;
+  --ink-light: #0a0a0a;
+  --ink-dark: #fafafa;
+  --muted-light: #52525b;
+  --muted-dark: #a1a1aa;
+  --line-light: #e4e4e7;
+  --line-dark: #27272a;
+  --control-light: #71717a;
+  --control-dark: #71717a;
+  --accent-light: #4f46e5;
+  --accent-dark: #818cf8;
+  --accent-ink-light: #4338ca;
+  --accent-ink-dark: #a5b4fc;
+  --accent-soft-light: #eef2ff;
+  --accent-soft-dark: #1e1b4b;
+  --btn-light: #0a0a0a;
+  --btn-dark: #4f46e5;
+  --btn-ink-light: #ffffff;
+  --btn-ink-dark: #ffffff;
+  --ok-ink-light: #15803d;
+  --ok-ink-dark: #4ade80;
+  --ok-bg-light: #f0fdf4;
+  --ok-bg-dark: #052e16;
+  /* Fundo da faixa de contato conforme o tema da página (referências 01 e 02): quase
+     preto no claro, um pouco mais claro que o fundo no escuro. Texto em `ink-dark`:
+     18,97 e 16,12; `muted-dark`: 7,72 e 6,63. */
+  --faixa-light: #0a0a0a;
+  --faixa-dark: #18181b;
+
+  /* A base é sempre `light dark` (segue o sistema); o atributo `data-color-scheme` do
+     `<html>`, posto pelo script de tema, só a fixa quando há escolha salva. Sem
+     JavaScript não há atributo e nada quebra. (O guia usa o `content` do meta; aqui o
+     React 19 duplica o meta na hidratação quando o `content` muda: validation.md, T042.) */
+  color-scheme: light dark;
+
+  &[data-color-scheme="dark"] {
+    color-scheme: dark;
+  }
+  &[data-color-scheme="light"] {
+    color-scheme: light;
+  }
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --bg: light-dark(var(--bg-light), var(--bg-dark));
+    --surface: light-dark(var(--surface-light), var(--surface-dark));
+    --subtle: light-dark(var(--subtle-light), var(--subtle-dark));
+    --ink: light-dark(var(--ink-light), var(--ink-dark));
+    --muted: light-dark(var(--muted-light), var(--muted-dark));
+    --line: light-dark(var(--line-light), var(--line-dark));
+    --control: light-dark(var(--control-light), var(--control-dark));
+    --accent: light-dark(var(--accent-light), var(--accent-dark));
+    --accent-ink: light-dark(var(--accent-ink-light), var(--accent-ink-dark));
+    --accent-soft: light-dark(
+      var(--accent-soft-light),
+      var(--accent-soft-dark)
+    );
+    --btn: light-dark(var(--btn-light), var(--btn-dark));
+    --btn-ink: light-dark(var(--btn-ink-light), var(--btn-ink-dark));
+    --ok-ink: light-dark(var(--ok-ink-light), var(--ok-ink-dark));
+    --ok-bg: light-dark(var(--ok-bg-light), var(--ok-bg-dark));
+    --faixa-fundo: light-dark(var(--faixa-light), var(--faixa-dark));
+  }
+}
+
+/* Fallback sem `light-dark()`: claro por padrão, escuro pela mídia e, por cima, a escolha
+   salva no `<html>` (mesma especificidade da regra de mídia, declarada depois). */
+@supports not (color: light-dark(white, black)) {
+  :root,
+  :root[data-color-scheme="light"] {
+    --bg: var(--bg-light);
+    --surface: var(--surface-light);
+    --subtle: var(--subtle-light);
+    --ink: var(--ink-light);
+    --muted: var(--muted-light);
+    --line: var(--line-light);
+    --control: var(--control-light);
+    --accent: var(--accent-light);
+    --accent-ink: var(--accent-ink-light);
+    --accent-soft: var(--accent-soft-light);
+    --btn: var(--btn-light);
+    --btn-ink: var(--btn-ink-light);
+    --ok-ink: var(--ok-ink-light);
+    --ok-bg: var(--ok-bg-light);
+    --faixa-fundo: var(--faixa-light);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-color-scheme="light"]) {
+      --bg: var(--bg-dark);
+      --surface: var(--surface-dark);
+      --subtle: var(--subtle-dark);
+      --ink: var(--ink-dark);
+      --muted: var(--muted-dark);
+      --line: var(--line-dark);
+      --control: var(--control-dark);
+      --accent: var(--accent-dark);
+      --accent-ink: var(--accent-ink-dark);
+      --accent-soft: var(--accent-soft-dark);
+      --btn: var(--btn-dark);
+      --btn-ink: var(--btn-ink-dark);
+      --ok-ink: var(--ok-ink-dark);
+      --ok-bg: var(--ok-bg-dark);
+      --faixa-fundo: var(--faixa-dark);
+    }
+  }
+
+  :root[data-color-scheme="dark"] {
+    --faixa-fundo: var(--faixa-dark);
+  }
+
+  /* Escolha salva escura e faixa de contato: tokens do tema escuro. Na faixa, o
+     `--faixa-fundo` herdado da raiz não é redefinido aqui. */
+  :root[data-color-scheme="dark"],
+  .faixa-escura {
+    --bg: var(--bg-dark);
+    --surface: var(--surface-dark);
+    --subtle: var(--subtle-dark);
+    --ink: var(--ink-dark);
+    --muted: var(--muted-dark);
+    --line: var(--line-dark);
+    --control: var(--control-dark);
+    --accent: var(--accent-dark);
+    --accent-ink: var(--accent-ink-dark);
+    --accent-soft: var(--accent-soft-dark);
+    --btn: var(--btn-dark);
+    --btn-ink: var(--btn-ink-dark);
+    --ok-ink: var(--ok-ink-dark);
+    --ok-bg: var(--ok-bg-dark);
+  }
+}
+
+/* Faixa de contato escura nos dois temas (contracts/ui.md, "Contato"; guia
+   `component-specific-light-dark-theme`). `--faixa-fundo` é registrado como `<color>`
+   para ser resolvido na raiz, com o tema da página, e não de novo dentro da faixa; sem
+   `@property`, a faixa usa o fundo do escuro nos dois temas, ainda escura. */
+@property --faixa-fundo {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0a0a0a;
+}
+
+.faixa-escura {
+  color-scheme: dark;
+  background-color: var(--faixa-fundo);
+  /* Cores herdadas com `light-dark()` são redefinidas para resolver no escuro. */
+  color: var(--ink);
+  accent-color: var(--accent);
+}
+
+/* Utilitários do Tailwind apontando para os tokens (`bg-surface`, `text-muted`…).
+   `inline`: as classes usam a variável, que muda com o tema. */
+@theme inline {
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-control: var(--control);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-btn: var(--btn);
+  --color-btn-ink: var(--btn-ink);
+  --color-ok-ink: var(--ok-ink);
+  --color-ok-bg: var(--ok-bg);
+}
+
+/* Sem font-size na raiz: vale o tamanho escolhido pela pessoa no navegador. */
+@layer base {
+  html {
+    accent-color: var(--accent);
+  }
+
+  /* Rolagem suave só para quem não pediu movimento reduzido (NFR-009; guia `motion`). */
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    text-align: start;
+    /* Fallback com a mesma altura-x da Inter enquanto ela carrega
+       (guia `visually-stable-font-fallbacks`). */
+    font-size-adjust: from-font;
+    /* Palavras longas quebram em vez de alargar a página (WCAG 1.4.10). */
+    overflow-wrap: break-word;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Foco visível: contorno de 2 px no acento, afastado 2 px (contracts/ui.md, "Visual";
+     `accent` sobre `bg`: 6,02 e 6,67 ≥ 3:1). */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Oculta visualmente e mantém na árvore de acessibilidade; volta a aparecer com foco
+   (guia `accessibility`, "Visually Hidden Utility"). */
+@utility visually-hidden {
+  &:where(:not(:focus-within, :active)) {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+  }
+}
+
+/* Cabeçalho: menu recolhido em popover e navegação em linha quando a linha cabe
+   (research.md §6; guia `navbar`). Fora de camada para vencer os utilitários do Tailwind
+   no botão e na linha. O script põe `is-wide` no cabeçalho; sem script ele fica recolhido. */
+.site-header {
+  /* Recolhido: a 200% a marca e o botão podem quebrar linha sem rolagem horizontal. */
+  .header-inner {
+    flex-wrap: wrap;
+  }
+
+  .menu-button {
+    anchor-name: --menu-button;
+  }
+
+  .site-menu {
+    position: fixed;
+    inset: auto;
+    inset-inline-end: 1rem;
+    /* Sem Anchor Positioning vale o deslocamento fixo, perto da altura do cabeçalho;
+       com ele, a lista fica logo abaixo do botão. */
+    inset-block-start: 4.5rem;
+    inset-block-start: anchor(--menu-button bottom);
+    inline-size: min(80dvw, 20rem);
+    max-inline-size: calc(100dvw - 2rem);
+    block-size: fit-content;
+    max-block-size: calc(100dvh - 6rem);
+    margin: 0.5rem 0 0;
+    padding: 0.5rem;
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+    background-color: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 0.15);
+  }
+
+  /* `:popover-open` junto da classe do polyfill: sem `:is()`, navegadores sem o
+     pseudo-seletor descartariam a regra inteira. */
+  .site-menu:is(:popover-open, .\:popover-open) {
+    display: grid;
+    gap: 0.25rem;
+  }
+}
+
+.site-header.is-wide {
+  .header-inner {
+    flex-wrap: nowrap;
+  }
+
+  /* Largura natural mensurável: nada encolhe nem quebra linha. */
+  .header-inner > * {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .menu-button {
+    display: none;
+  }
+
+  .site-menu {
+    position: static;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    inline-size: auto;
+    max-inline-size: none;
+    block-size: auto;
+    max-block-size: none;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background-color: transparent;
+    box-shadow: none;
+  }
+}
+
+/* Durante a medição nada anima (guia `navbar`). */
+.site-header.is-measuring * {
+  transition: none !important;
+}
+
+/* Antes de o polyfill carregar, o menu não aparece aberto. */
+@supports not selector(:popover-open) {
+  [popover]:not(.\:popover-open) {
+    display: none;
+  }
+}
+
+/* Botão de tema: os dois estados ficam no HTML e o CSS mostra o do tema exibido, também
+   sem JavaScript (guia `dark-mode-toggle`). `display: none` tira o outro nome da árvore
+   de acessibilidade. */
+.theme-toggle .tema-claro,
+.theme-toggle .tema-escuro {
+  display: inline-flex;
+}
+
+.theme-toggle .tema-escuro {
+  display: none;
+}
+
+:root[data-color-scheme="dark"] .theme-toggle {
+  .tema-claro {
+    display: none;
+  }
+
+  .tema-escuro {
+    display: inline-flex;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-color-scheme]) .theme-toggle {
+    .tema-claro {
+      display: none;
+    }
+
+    .tema-escuro {
+      display: inline-flex;
+    }
+  }
+}
+
+.site-header.is-wide .tema-item {
+  margin-inline-start: 0.5rem;
+}

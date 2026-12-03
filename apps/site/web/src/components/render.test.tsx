@@ -1,0 +1,187 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import { produtos, type Produto } from "../content/produtos";
+import { site } from "../content/site";
+import { Contact } from "./contact";
+import { Hero } from "./hero";
+import { Products } from "./products";
+import { SiteFooter } from "./site-footer";
+
+// Renderização no Node com registros de teste, sem segundo build (research.md §14).
+// Os registros existem só aqui; a página publicada usa o registro real.
+
+const precificaReal = produtos.find((p) => p.id === "precifica");
+if (!precificaReal) throw new Error("Precifica ausente do registro");
+const precifica: Produto = { ...precificaReal, situacao: "disponivel" };
+
+/** HTML → texto com espaços normalizados, para procurar os textos do contrato. */
+function texto(html: string): string {
+  return html
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+describe("Products com o Precifica disponível (US2)", () => {
+  const html = renderToStaticMarkup(<Products registro={[precifica]} />);
+
+  it("mostra o card completo (contracts/ui.md, Produtos)", () => {
+    expect(html).toContain('id="produtos"');
+    expect(html).toMatch(/<h3[^>]*>Precifica<\/h3>/);
+    const t = texto(html);
+    expect(t).toContain("Ferramenta de precificação");
+    expect(t).toContain("Gratuito");
+    expect(t).toContain(precifica.descricao);
+    expect(t).toContain(precifica.beneficio);
+    expect(t).toContain("Acessar Precifica");
+    expect(html).toContain('href="https://precifica.nativcode.com.br"');
+    // Ícone na cor do produto, decorativo.
+    expect(html).toContain("background-color:#1e3b30");
+  });
+
+  it("não mostra o estado vazio", () => {
+    expect(texto(html)).not.toContain(
+      "Nosso primeiro produto está quase pronto",
+    );
+    expect(html).not.toContain('href="#contato"');
+  });
+
+  it("sem o selo Gratuito quando o produto não é gratuito", () => {
+    const pago = renderToStaticMarkup(
+      <Products registro={[{ ...precifica, gratuito: false }]} />,
+    );
+    expect(texto(pago)).not.toContain("Gratuito");
+  });
+});
+
+describe("Products sem produto disponível (US2)", () => {
+  const html = renderToStaticMarkup(<Products registro={produtos} />);
+
+  it("mostra a mensagem de estado vazio com o convite ao contato", () => {
+    expect(texto(html)).toContain(
+      "Nosso primeiro produto está quase pronto. Enquanto isso, fale com a gente.",
+    );
+    expect(html).toMatch(/<a[^>]*href="#contato"[^>]*>Fale com a gente<\/a>/);
+  });
+
+  it("não tem card nem link de produto", () => {
+    expect(html).not.toContain("<h3");
+    expect(html).not.toContain("precifica.nativcode.com.br");
+  });
+});
+
+describe("SiteFooter (US2)", () => {
+  it("lista o Precifica disponível", () => {
+    const html = renderToStaticMarkup(<SiteFooter registro={[precifica]} />);
+    expect(html).toMatch(
+      /<a[^>]*href="https:\/\/precifica\.nativcode\.com\.br"[^>]*>Precifica<\/a>/,
+    );
+  });
+
+  it("sem disponíveis, não tem a lista de produtos", () => {
+    const html = renderToStaticMarkup(<SiteFooter registro={produtos} />);
+    expect(html).not.toContain("precifica.nativcode.com.br");
+    expect(html).not.toContain('id="rodape-produtos"');
+  });
+});
+
+describe("Acesso ao produto (US3)", () => {
+  const html = renderToStaticMarkup(<Products registro={[precifica]} />);
+  const link = html.match(
+    /<a[^>]*href="https:\/\/precifica\.nativcode\.com\.br"[^>]*>([\s\S]*?)<\/a>/,
+  );
+
+  it("o card tem o link com nome acessível 'Acessar Precifica, site externo'", () => {
+    expect(link).not.toBeNull();
+    const [abertura = "", conteudo = ""] = link ?? [];
+    expect(abertura).not.toContain("target=");
+    // Nome acessível começando pelo texto visível (WCAG 2.5.3).
+    expect(abertura).toContain('aria-label="Acessar Precifica, site externo"');
+    expect(texto(conteudo)).toBe("Acessar Precifica");
+  });
+
+  it("duas interações até o produto: a chamada do hero aponta para #produtos (SC-002)", () => {
+    const hero = renderToStaticMarkup(<Hero />);
+    expect(hero).toMatch(
+      /<a[^>]*href="#produtos"[^>]*>Conheça nossos produtos/,
+    );
+    expect(html).toContain('id="produtos"');
+  });
+});
+
+// US6 (T046): com um e-mail de teste (domínio reservado `.test`, nunca publicado) o canal
+// aparece como link `mailto:` com o endereço visível; sem e-mail, nada.
+describe("Contato (US6)", () => {
+  const comEmail = { ...site, contato: { email: "contato@exemplo.test" } };
+
+  it("com e-mail: link 'Enviar e-mail' e o endereço em texto", () => {
+    const html = renderToStaticMarkup(<Contact site={comEmail} />);
+    expect(html).toContain('id="contato"');
+    expect(html).toMatch(
+      /<a[^>]*href="mailto:contato@exemplo\.test"[^>]*>Enviar e-mail<\/a>/,
+    );
+    expect(texto(html)).toContain("contato@exemplo.test");
+    expect(html).not.toContain("<form");
+  });
+
+  it("sem e-mail: título e finalidades, sem link nem endereço", () => {
+    const html = renderToStaticMarkup(<Contact />);
+    expect(html).toMatch(/<h2[^>]*>Vamos conversar\?<\/h2>/);
+    expect(texto(html)).toContain("propostas de parceria ou oportunidades.");
+    expect(html).not.toContain("mailto:");
+    expect(html).not.toContain("@");
+  });
+
+  it("o rodapé mostra o e-mail só quando definido", () => {
+    expect(
+      renderToStaticMarkup(<SiteFooter registro={[]} site={comEmail} />),
+    ).toContain('href="mailto:contato@exemplo.test"');
+    expect(renderToStaticMarkup(<SiteFooter registro={[]} />)).not.toContain(
+      "mailto:",
+    );
+  });
+});
+
+// US7 (T048): produto fictício de teste (nunca publicado) ao lado do Precifica (SC-008).
+describe("Dois produtos (US7)", () => {
+  const ficticio: Produto = {
+    ...precifica,
+    id: "ficticio",
+    nome: "Fictício",
+    url: "https://ficticio.exemplo.test",
+    identidade: { cor: "#7c2d12", icone: "etiqueta-preco" },
+  };
+
+  it("o fictício aparece na seção e no rodapé, com a cor própria", () => {
+    const secao = renderToStaticMarkup(
+      <Products registro={[precifica, ficticio]} />,
+    );
+    expect(secao).toMatch(
+      /<h3[^>]*>Precifica<\/h3>[\s\S]*<h3[^>]*>Fictício<\/h3>/,
+    );
+    expect(secao).toContain("background-color:#7c2d12");
+    expect(secao).toContain('href="https://ficticio.exemplo.test"');
+    const rodape = renderToStaticMarkup(
+      <SiteFooter registro={[precifica, ficticio]} />,
+    );
+    expect(rodape).toMatch(
+      /href="https:\/\/ficticio\.exemplo\.test"[^>]*>Fictício<\/a>/,
+    );
+  });
+
+  it("marcado indisponivel, some da seção e do rodapé", () => {
+    const registro = [
+      precifica,
+      { ...ficticio, situacao: "indisponivel" as const },
+    ];
+    for (const html of [
+      renderToStaticMarkup(<Products registro={registro} />),
+      renderToStaticMarkup(<SiteFooter registro={registro} />),
+    ]) {
+      expect(html).not.toContain("Fictício");
+      expect(html).not.toContain("ficticio.exemplo.test");
+      expect(html).toContain("precifica.nativcode.com.br");
+    }
+  });
+});
