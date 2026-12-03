@@ -603,10 +603,33 @@ $ vitest -t secaoProdutos
 O Precifica não mudou desde a base da spec (`ec3e758`). Os 13 E2E ignorados do site são
 os `test.skip` por projeto da 003.
 
-### T048 — Requisito → evidência (rascunho até o T047)
+### T047 — Verificação manual com o responsável (2026-12-03)
 
-Linhas marcadas **pendente** dependem do T047 (verificação manual com o responsável) ou
-da spec de publicação. A tabela fecha quando o resultado do T047 for registrado.
+Máquina local, `apps/site/api/.env` criado pelo responsável (ignorado pelo git; valores
+não lidos nem registrados), serviço com SMTP real em `127.0.0.1:4310` e o site em
+`out/` servido por `e2e/serve-static.mjs` na porta 4174. Só os resultados:
+
+| Passo                                                          | Resultado                                                          |
+| -------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `verificar`                                                    | `ok` (configuração e autenticação SMTP)                            |
+| `enviar-teste`                                                 | `enviado`; mensagem na caixa de entrada em menos de 1 minuto       |
+| Envio pelo formulário                                          | Mensagem recebida (evento `enviado` no log do serviço)             |
+| Resposta ao e-mail recebido                                    | Foi para o e-mail digitado no formulário (Reply-To)                |
+| Teste de 2 minutos no celular e no computador (SC-002)         | Sem problemas, relatado pelo responsável                           |
+| Textos do formulário, páginas de resultado e Política (FR-018) | Aprovados pelo responsável; data da Política mantida em 2026-12-03 |
+
+Achado: os dois primeiros envios pelo formulário foram recusados (`origem-recusada` no log)
+porque a página foi aberta por `http://localhost:4174`, e não pela origem configurada
+(`http://127.0.0.1:4174`); o visitante vê a mensagem genérica de falha. Comportamento
+esperado (FR-012d); em produção, `ORIGEM_PERMITIDA` precisa ser igual ao endereço servido
+(ver pendências abaixo). Os envios recusados por origem não contam nos limites.
+
+O comando com `!` falhou na primeira tentativa porque o terminal estava no Node 22
+(`ERR_PNPM_UNSUPPORTED_ENGINE`); com `nvm use` (Node 24) funcionou.
+
+### T048 — Requisito → evidência
+
+Linhas marcadas **pendente** dependem da spec de publicação.
 
 | Requisito | Evidência                                                                                                                                      |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -627,7 +650,7 @@ da spec de publicação. A tabela fecha quando o resultado do T047 for registrad
 | FR-015    | `servidor.test.ts` (nenhum arquivo criado; SC-005); contagens só em memória (`limites.ts`)                                                     |
 | FR-016    | `servidor.test.ts` (logs só com eventos, sem IP, e-mail, título, mensagem ou destino)                                                          |
 | FR-017    | `us6-contato.spec.ts` (aviso e link da Política)                                                                                               |
-| FR-018    | `privacidade-e-rede.spec.ts` (seção "Formulário de contato"); **pendente**: aprovação do texto e da data (T047)                                |
+| FR-018    | `privacidade-e-rede.spec.ts` (seção "Formulário de contato"); texto e data aprovados (T047)                                                    |
 | FR-019    | ADR 0007, `apps/site/api` separado e só em `127.0.0.1`; **pendente**: instalação no servidor (spec de publicação)                              |
 | FR-020    | `verify-release.test.mjs` (T041)                                                                                                               |
 | FR-021    | Scripts `verificar` e `enviar-teste` (`scripts.test.ts`); `apps/site/api/README.md`                                                            |
@@ -638,8 +661,8 @@ da spec de publicação. A tabela fecha quando o resultado do T047 for registrad
 | NFR-005   | Tempo-limite SMTP de 8 s (`contato.test.ts`) e de 10 s no navegador (`us2-corrigir.spec.ts`)                                                   |
 | NFR-006   | research.md §15 (riscos OWASP e mitigação); `pnpm audit --prod` sem vulnerabilidades (T046)                                                    |
 | NFR-007   | `next build` com exportação estática (T046); só `/api/contato` vai ao serviço                                                                  |
-| SC-001    | **Pendente** (T047): envio real chega em até 1 minuto e a resposta vai ao visitante                                                            |
-| SC-002    | **Pendente** (T047): teste de 2 minutos no celular e no computador                                                                             |
+| SC-001    | T047: `enviar-teste` e envio pelo formulário chegaram (o teste em menos de 1 minuto); a resposta foi ao visitante                              |
+| SC-002    | T047: teste no celular e no computador sem problemas (relatado pelo responsável)                                                               |
 | SC-003    | T045                                                                                                                                           |
 | SC-004    | `contato.test.ts`, `us3-antispam.spec.ts`                                                                                                      |
 | SC-005    | `servidor.test.ts` (nenhum arquivo no diretório de trabalho nem no temporário vigiado)                                                         |
@@ -653,4 +676,6 @@ da spec de publicação. A tabela fecha quando o resultado do T047 for registrad
 repositório, segredos no servidor (`CONTATO_DESTINO`, senha de app), `NODE_ENV=production`,
 CSP com `form-action 'self'` e `connect-src 'self'` (além dos hashes da 003), HTTPS,
 `verificar` e `enviar-teste` no servidor antes de `verify:release -- --envio-confirmado`, e
-SC-007 (o sistema existente continua respondendo).
+SC-007 (o sistema existente continua respondendo). `ORIGEM_PERMITIDA` igual ao endereço
+servido (`https://nativcode.com.br`), com `www` e `http://` redirecionados para ele, senão
+o envio é recusado por origem (achado do T047).

@@ -1,7 +1,7 @@
 # Contrato de interface: formulário de contato
 
 Complementa `specs/003-nativcode-landing/contracts/ui.md` (seção "Contato"), que passa a
-apontar para este contrato. Textos são propostas até aprovação do responsável.
+apontar para este contrato. Textos aprovados pelo responsável em 2026-12-03 (T047).
 
 ## Seção "Vamos conversar?" (`#contato`)
 

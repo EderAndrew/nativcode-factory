@@ -31,8 +31,8 @@ const H2 = "mt-10 text-xl font-semibold tracking-tight";
 /**
  * Política de privacidade (FR-018 da 003; contracts/ui.md, "Política de privacidade").
  * Redação aprovada pelo responsável (2026-12-03, T059 da 003). A seção "Formulário de
- * contato" e a revisão de "O que o site não faz" (spec 004, US4, T039) são **proposta**
- * até a aprovação do responsável (T047 da 004). Ao mudar o texto, atualize
+ * contato" e a revisão de "O que o site não faz" (spec 004, US4, T039) foram aprovadas
+ * pelo responsável em 2026-12-03 (T047 da 004). Ao mudar o texto, atualize
  * `ATUALIZADA_EM`.
  */
 export default function Privacidade() {

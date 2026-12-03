@@ -133,8 +133,8 @@ testes, specs, commits ou `validation.md`. Testes usam só endereços `@exemplo.
 - [x] T044 [P] Registrar no ADR 0006 (seção de evidências) que a CSP de produção precisa de `form-action 'self'` e `connect-src 'self'` e que o JavaScript do site continua dentro do orçamento (medir `out/index.html` gzip)
 - [x] T045 Verificar o SC-003: `git grep` pelo destino de teste fora de testes e por `@gmail.com` em todo o repositório; busca pelo destino de teste em `out/`; registrar em `validation.md` (sem endereços reais)
 - [x] T046 Rodar a verificação completa da raiz (`pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm format:check`, `pnpm audit --prod`), os E2E do site e os do Precifica (inalterado) e registrar em `validation.md`
-- [ ] T047 Verificação manual com o responsável (quickstart §5): `verificar` e `enviar-teste` com o `.env` local, envio real pelo formulário, resposta indo ao visitante (SC-001), teste de 2 minutos no celular e no computador (SC-002), aprovação dos textos propostos e da Política; registrar só o resultado em `validation.md`
-- [ ] T048 Fechar `validation.md` com a tabela requisito → evidência (FR-001 a FR-021, NFR-001 a NFR-007, SC-001 a SC-009) e as pendências para a spec de publicação (Nginx, pm2, segredos no servidor, CSP, SC-007)
+- [x] T047 Verificação manual com o responsável (quickstart §5): `verificar` e `enviar-teste` com o `.env` local, envio real pelo formulário, resposta indo ao visitante (SC-001), teste de 2 minutos no celular e no computador (SC-002), aprovação dos textos propostos e da Política; registrar só o resultado em `validation.md`
+- [x] T048 Fechar `validation.md` com a tabela requisito → evidência (FR-001 a FR-021, NFR-001 a NFR-007, SC-001 a SC-009) e as pendências para a spec de publicação (Nginx, pm2, segredos no servidor, CSP, SC-007)
 
 ---
 

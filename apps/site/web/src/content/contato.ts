@@ -12,7 +12,7 @@ export const LIMITES_DO_CONTATO = {
 /** Endereço do envio (mesmo domínio do site; o Nginx encaminha ao serviço). */
 export const ACAO_DO_CONTATO = "/api/contato";
 
-/** Textos de contracts/ui.md (proposta até a aprovação do responsável, T047). */
+/** Textos de contracts/ui.md (aprovados pelo responsável em 2026-12-03, T047). */
 export const TEXTOS_DO_CONTATO = {
   rotulos: { email: "Seu e-mail", titulo: "Título", mensagem: "Mensagem" },
   ajuda: "Todos os campos são obrigatórios.",
