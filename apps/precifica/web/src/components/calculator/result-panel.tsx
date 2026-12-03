@@ -58,7 +58,7 @@ export function ResultPanel({ result }: { result: PricingResult }) {
     <div className="flex flex-col gap-4">
       <section
         aria-labelledby={TITULO_ID}
-        className="flex flex-col gap-3 rounded-xl bg-surface p-4"
+        className="@container flex flex-col gap-3 rounded-xl bg-surface p-4"
       >
         <h2 id={TITULO_ID} className="text-xl font-semibold text-brand-900">
           Resultado
@@ -68,9 +68,11 @@ export function ResultPanel({ result }: { result: PricingResult }) {
             <dl className="flex flex-col gap-2">
               <div className="flex flex-col gap-1">
                 <dt className="font-medium text-ink">Preço sugerido</dt>
+                {/* Escala com a largura da área (cqi), máx. 2× o mín. (WCAG 1.4.4); com
+                    texto a 200% em 320 px o valor quebra em vez de estourar (WCAG 1.4.10). */}
                 <dd
                   data-testid="preco"
-                  className="text-[clamp(2rem,1.5rem+2vw,3rem)] leading-tight font-bold text-brand-900 tabular-nums"
+                  className="text-[clamp(1.5rem,1rem+5cqi,3rem)] leading-tight font-bold wrap-anywhere text-brand-900 tabular-nums"
                 >
                   {formatMoney(result.preco)}
                 </dd>

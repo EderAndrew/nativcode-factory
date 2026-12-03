@@ -178,9 +178,9 @@ horizontal.
 **Independent Test**: fluxo completo em 320 px e em 1280 px; sem rolagem horizontal; só com
 teclado; zoom de texto de 200%.
 
-- [ ] T050 [P] [US6] Escrever `apps/precifica/web/e2e/us6-dispositivos.spec.ts`: nos dois projetos, `scrollWidth ≤ clientWidth`, fluxo completo só com `Tab` e digitação (ordem de contracts/ui.md "Teclado e foco"), foco visível, alvos ≥ 48 px de altura, texto a 200% (`font-size` do documento dobrado via CSS de teste) sem rolagem horizontal
-- [ ] T051 [US6] Ajustar o layout em `apps/precifica/web/src/components/calculator/calculator.tsx` e `apps/precifica/web/src/app/page.tsx`: coluna única no celular e duas colunas com `grid` e `minmax(min(100%, 20rem), 1fr)` em telas largas, sem breakpoints em px fixos (research.md §9); preço com `clamp()` sem estourar 320 px
-- [ ] T052 [US6] Rodar `us6-dispositivos.spec.ts` e registrar
+- [x] T050 [P] [US6] Escrever `apps/precifica/web/e2e/us6-dispositivos.spec.ts`: nos dois projetos, `scrollWidth ≤ clientWidth`, fluxo completo só com `Tab` e digitação (ordem de contracts/ui.md "Teclado e foco"), foco visível, alvos ≥ 48 px de altura, texto a 200% (`font-size` do documento dobrado via CSS de teste) sem rolagem horizontal
+- [x] T051 [US6] Ajustar o layout em `apps/precifica/web/src/components/calculator/calculator.tsx` e `apps/precifica/web/src/app/page.tsx`: coluna única no celular e duas colunas com `grid` e `minmax(min(100%, 20rem), 1fr)` em telas largas, sem breakpoints em px fixos (research.md §9); preço com `clamp()` sem estourar 320 px
+- [x] T052 [US6] Rodar `us6-dispositivos.spec.ts` e registrar
 
 **Checkpoint US6**: todas as histórias P1 completas.
 

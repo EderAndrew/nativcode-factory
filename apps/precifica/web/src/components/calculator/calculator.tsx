@@ -46,8 +46,10 @@ export function Calculator() {
     onPausa: (campo) => dispatch({ tipo: "pausa", campo }),
   };
 
+  // Coluna única no celular; dados | resultado quando cabem duas colunas de 20rem, sem
+  // breakpoints em px: com texto maior, volta a uma coluna (research.md §9).
   return (
-    <div className="flex flex-col gap-8">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] items-start gap-8">
       <form
         aria-labelledby={TITULO_ID}
         noValidate

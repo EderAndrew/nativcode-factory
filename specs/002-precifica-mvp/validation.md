@@ -726,6 +726,79 @@ Resultado completo, explicado e acessível. **Atingido.** MVP funcional (US1–U
 
 ## Phase 7 — US6
 
+Guias consultados (modern-web-guidance): `form-factor-adaptation` (sem rolagem horizontal
+de 320 px em diante, `overflow-wrap`, alvos) e `fluid-scaling` (`clamp()` com unidades de
+container, máximo ≤ 2,5× o mínimo).
+
+### T050 — `e2e/us6-dispositivos.spec.ts`
+
+6 testes, em `celular` (320 px) e `computador` (1280 px): sem rolagem horizontal
+(`scrollWidth ≤ clientWidth`) no início, com o Cenário 2 e com preço longo
+(R$ 40.000.000,00); o mesmo com texto a 200% (`html { font-size: 200% }` via
+`addStyleTag`), com erro de campo visível e com o preço inteiro dentro da área de resultado;
+fluxo completo só com `Tab` e digitação na ordem de contracts/ui.md (custos, margem, taxas,
+"Como calculamos"; copiar e limpar entram na US5) até o preço R$ 166,67; contorno de foco
+≥ 2 px em todos os controles; alvos ≥ 48 px de altura; coluna única no celular e duas
+colunas no computador.
+
+Antes do T051 (build atual, Node 24), **2 falhas esperadas, 10 passando**:
+
+```text
+✘ [celular] texto a 200% sem rolagem horizontal, com erro e com preço longo
+    Expected: <= 320   Received: 527     (depois do preço longo)
+✘ [computador] coluna única no celular e duas colunas no computador
+    Expected: >= 1136  Received: 144     (resultado abaixo do formulário)
+```
+
+O estouro de 527 px vinha só do preço longo: com texto a 200% e o tamanho mínimo de 2rem
+(64 px), "R$ 40.000.000,00" não cabia em 320 px. Sondagem com o erro de campo visível: 0
+elementos além da borda.
+
+Correção no próprio teste durante a escrita: a primeira versão preenchia o preço longo
+depois do Cenário 2 sem zerar as taxas (margem 90% + taxas 10% = 100%); o teste agora
+informa `taxas: "0"`.
+
+### T051 — Layout
+
+- `calculator.tsx`: `grid` com `grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))]`
+  e `items-start`, sem breakpoints em px. Em 1280 px ficam dados | resultado; com texto
+  maior, a largura de 20rem cresce e o layout volta a uma coluna.
+- `result-panel.tsx`: a área de resultado é um container (`@container`); o preço usa
+  `clamp(1.5rem, 1rem + 5cqi, 3rem)` (máximo 2× o mínimo, WCAG 1.4.4) e `wrap-anywhere`,
+  para quebrar em vez de estourar no pior caso (texto a 200% em 320 px).
+- `globals.css`: `overflow-wrap: break-word` no `body`.
+- `page.tsx`: sem mudança. O contêiner `max-w-5xl` com `px-4` já atende; a sondagem a 200%
+  não encontrou nada estourando fora do preço.
+
+Conferência visual por captura de tela: em 1280 px, duas colunas com o preço numa linha; em
+320 px com texto a 200%, o preço R$ 40.000.000,00 quebra em três linhas dentro da área, sem
+corte.
+
+### T052 — Execução
+
+`pnpm exec turbo run lint typecheck test build test:e2e --filter=@nativcode/precifica-web --force`
+(Node 24.23.0), código 0:
+
+```text
+@nativcode/precifica-web:test:       Tests  169 passed (169)
+@nativcode/precifica-web:test:e2e:   96 passed (8.7s)
+ Tasks:    5 successful, 5 total
+```
+
+Os 96 E2E são os 84 anteriores mais os 12 da US6 (6 testes × 2 projetos). Execução isolada
+da US6: `12 passed (1.9s)`.
+
+Na raiz: `pnpm lint` código 0 (`check-boundaries: 3 pacote(s) verificado(s), nenhuma
+violação.`); `pnpm format:check` código 0 (`All matched files use Prettier code style!`).
+
+Pendente para verificação manual (research.md §10): Safari/WebKit e zoom real do navegador.
+O teste simula o zoom de texto dobrando o `font-size` da raiz.
+
+### Checkpoint US6
+
+Fluxo no celular e no computador, só com teclado, sem rolagem horizontal, com texto a 200%.
+**Atingido.** Todas as histórias P1 completas.
+
 ## Phase 8 — US5
 
 ## Final Phase — Encerramento
