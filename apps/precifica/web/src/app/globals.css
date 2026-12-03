@@ -1,8 +1,54 @@
 @import "tailwindcss";
 
+/* Identidade do Precifica (plan.md, "Identidade visual"; contrastes em research.md §9).
+   brand-500 só em elementos não textuais (foco, bordas, barra): 3,77:1 sobre branco. */
+@theme {
+  --font-sans: system-ui, sans-serif;
+
+  --color-brand-900: #064e3b;
+  --color-brand-700: #047857;
+  --color-brand-500: #059669;
+  --color-surface: #ecfdf5;
+  --color-ink: #111827;
+  --color-muted: #4b5563;
+  --color-border: #6b7280;
+  --color-danger: #b91c1c;
+}
+
 /* Fonte do sistema: 0 downloads e 0 terceiros (research.md §9).
-   Sem font-size na raiz, para respeitar a escala de texto do sistema. */
-body {
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
+   Sem font-size na raiz, para respeitar a escala de texto do sistema
+   (<meta name="text-scale">; modern-web-guidance "respect-os-text-scale"). */
+@layer base {
+  body {
+    background-color: var(--color-white);
+    color: var(--color-ink);
+    line-height: 1.5;
+  }
+
+  /* Foco visível em todos os controles: contorno ≥ 2 px e ≥ 3:1 sobre o fundo. */
+  :focus-visible {
+    outline: 3px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+
+  input,
+  output {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Oculta visualmente e mantém na árvore de acessibilidade
+   (modern-web-guidance "accessible-error-announcement"). */
+@utility visually-hidden {
+  &:where(:not(:focus-within, :active)) {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+  }
 }

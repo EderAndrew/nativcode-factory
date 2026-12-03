@@ -239,6 +239,167 @@ com código 0. Não é um problema do repositório.
 
 ## Phase 2 — Foundational
 
+Data: 2026-12-03. Node v24.23.0, pnpm 11.25.0.
+
+### T015–T017 — Testes do domínio (escritos antes da implementação)
+
+| Arquivo                      | Testes | Cobre                                                                                                                                                                                                                                                             |
+| ---------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/domain/parse.test.ts`   | 111    | E1–E10; todas as situações de `FieldParse` nos dois tipos de campo; ordem de verificação (5 pares); `1,`, `,5`, `.`, `1.`, `.5`; espaços nas pontas; 20 × 21 caracteres; limites R$ 1.000.000,00 × 1.000.000,01 e 99,99% × 100%                                   |
+| `src/domain/pricing.test.ts` | 37     | Cenários 1–12 com valores exatos; prioridade dos 6 estados; limites (99,99%, M + T = 100,00%, preço de R$ 100.000.000,00 e um centavo acima); meio exato para cima nas taxas e na margem efetiva; preço sem teto indevido; invariantes em mais de 300 combinações |
+| `src/domain/format.test.ts`  | 18     | `formatMoney` (0, 1, 10, 100, 99.999, 100.000, 123.456, 100.000.000 e 10.000.000.000 centavos; espaço U+0020 depois de `R$`); `formatPercent` (0, 1, 499, 2000, 3002, 9999, 10000, 19998)                                                                         |
+
+Os casos de meio exato foram achados por busca exaustiva em entradas reais (script fora do
+repositório): taxas com C = R$ 0,01 e T = 25% (P = 0,02; taxas 0,005 → 0,01) e margem
+efetiva com C = R$ 0,22, M = 20% e T = 10% (7 × 10000 / 32 = 2187,5 → 21,88%).
+
+Limite de preço: pela interface, um preço de exatamente R$ 100.000.000,01 não é alcançável
+(com C ≤ R$ 4.000.000,00 o divisor fica ≤ 400 e o preço anda em saltos maiores que 1
+centavo). O teste do "um centavo acima" usa `calculatePrice` direto (C = 10.000.000.001
+centavos, M = T = 0) e, por `evaluate`, o menor caso real acima do limite (4 custos de
+R$ 1.000.000,00 com margem 96,01%); o caso exato de R$ 100.000.000,00 é testado pelos dois
+caminhos.
+
+### T018 — Testes falhando antes da implementação
+
+`pnpm --filter @nativcode/precifica-web test`, código 1:
+
+```text
+ FAIL  src/domain/pricing.test.ts [ src/domain/pricing.test.ts ]
+Error: Cannot find module './pricing' imported from …/src/domain/pricing.test.ts
+ Test Files  3 failed (3)
+      Tests  no tests
+[ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL] @nativcode/precifica-web@0.0.0 test: `vitest run`
+```
+
+Os três arquivos falham por falta dos módulos `parse`, `pricing` e `format`.
+
+### T019–T022 — Implementação do domínio
+
+- `types.ts`: `RawInputs`, `FieldParse` (`{ situacao, valor }` ou `{ situacao, mensagem }`),
+  `PricingInput` e `PricingResult` (união discriminada por `estado`; `percentuais-invalidos`
+  traz a `soma` para a mensagem da RN-004).
+- `format.ts`: sem `Intl` e sem ponto flutuante; milhares com `.` e 2 casas com `,`.
+- `parse.ts` + `messages.ts`: **`zod/mini` cobriu as mensagens**, sem precisar do `zod`
+  clássico. Cada verificação da RN-015 é um `z.refine` com `abort: true` (para na primeira
+  falha) e `params.situacao`; o texto válido passa por `z.transform` para centésimos
+  (`bigint`). Textos exatos de contracts/ui.md.
+- `pricing.ts`: fórmulas de research.md §5 com `bigint` (teto no preço, meio para cima nas
+  taxas e na margem efetiva); `evaluate` aplica a prioridade de estados de data-model.md.
+
+### T023 — Testes passando
+
+`pnpm --filter @nativcode/precifica-web test`, código 0, na primeira execução após a
+implementação:
+
+```text
+ Test Files  3 passed (3)
+      Tests  166 passed (166)
+```
+
+### T024–T031 — Base da página
+
+modern-web-guidance consultado antes da interface (skill `2026_11_26-0b45137d`): buscas
+"validate input after interaction", "accessible error announcement", "numeric text input
+mobile keyboard", "visible keyboard focus indicator", "respect os text scale"; guias lidos:
+`validate-input-after-interaction`, `accessible-error-announcement`,
+`respect-os-text-scale`, `forms`, `accessibility`. Aplicado:
+
+- `aria-invalid="false"` até o erro aparecer (não sem o atributo); a mensagem entra no
+  `aria-describedby` só enquanto visível, depois da dica; dica acima do campo;
+- um único `aria-live="polite"` para erros de campo, 500 ms depois do `blur`, uma vez por
+  erro, limpo quando o campo é corrigido;
+- erro com ícone de texto alternativo "Erro" (`role="img"`), borda de 2 px e texto;
+- `font-size: max(1rem, 1em)`, altura mínima de 48 px (`min-h-12`), foco com `outline` de
+  3 px e `outline-offset`, fonte do sistema, sem `font-size` na raiz;
+- `.visually-hidden` com a receita do guia (`clip-path: inset(50%)`), como `@utility`.
+
+Arquivos: `src/lib/utils.ts` (`cn`), `src/components/ui/{button,input,label}.tsx`,
+`src/app/globals.css` (`@theme` com os 8 tokens de plan.md), `src/app/icon.svg` (etiqueta de
+preço nas cores da marca), `src/app/layout.tsx`,
+`src/components/calculator/{use-calculator.ts,money-field.tsx,field-error-announcer.tsx,calculator.tsx}`
+e `src/app/page.tsx` (cabeçalho com nome e slogan, a calculadora e o rodapé).
+
+Decisões e observações:
+
+- **Imports relativos** em vez de criar o alias `@/` no `tsconfig.json` (não havia alias e
+  ele não é necessário).
+- **Unidade "R$" antes do campo e "%" depois**: contracts/ui.md fala em "sufixo visual";
+  "R$" depois do número não é a forma usada no Brasil. Continua só visual (`aria-hidden`),
+  fora do texto digitado.
+- **Viewport**: o Next.js 16.4.6 gera `width=device-width, initial-scale=1` mesmo
+  declarando só `width` (ele completa com o padrão). `initial-scale=1` não limita o zoom; o
+  teste de fumaça verifica que não há `maximum-scale` nem `user-scalable`.
+- O `<head>` gerado tem o título, a descrição, `<meta name="text-scale" content="scale">`
+  (via `metadata.other`) e o favicon SVG, sem recurso de outra origem.
+- `calculator.tsx` tem só o `<form>` com o título "Dados do produto" (`noValidate`,
+  `onSubmit` impedido); os grupos de campos, o resultado, as ações e a ligação do reducer e
+  do anunciador entram nas Fases 3 a 8 (T035, T036, T038–T040, T056–T057). O rodapé tem o
+  produto e "Uma ferramenta NativCode"; a metodologia e o aviso entram no T047.
+- `use-calculator.ts`: o resultado é derivado com `evaluate` a cada render; o reducer só
+  chama `evaluate` em `digitar` para esconder o texto de cópia manual quando o resultado
+  deixa de ser `ok` (data-model.md).
+
+### T032 — Playwright
+
+- `playwright.config.ts`: Chromium, projetos `celular` (320×640, toque) e `computador`
+  (1280×800); `webServer` com `e2e/serve-static.mjs`, servidor `node:http` local que serve
+  `out/` em `127.0.0.1`, só GET/HEAD, sem sair da pasta. Sem nova dependência: o Playwright
+  não expõe servidor estático público.
+- `e2e/helpers.ts`: `preencher`, `campo`, `resultado`/`lerResultado` e
+  `verificarAcessibilidade` (axe com `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`,
+  `wcag22aa`).
+- `pnpm exec playwright install chromium`: código 0; instalado em
+  `~/Library/Caches/ms-playwright/chromium-1255` e `chromium_headless_shell-1255`
+  (Playwright 1.65.2).
+- O primeiro lint do script `.mjs` falhou (`URL`, `process` e `console` sem declaração na
+  config base; `PORT` sem declaração no Turborepo; uma atribuição inútil). Corrigido no
+  script: `URL` e `process` importados de `node:url` e `node:process`, saída por
+  `process.stdout`, porta por argumento. Nenhuma config foi alterada.
+
+### T033 — E2E de fumaça
+
+`e2e/smoke.spec.ts`: idioma, título, descrição, `text-scale`, viewport sem bloqueio de zoom,
+favicon SVG; cabeçalho, `<h1>`, formulário nomeado e rodapé; nenhuma requisição de outra
+origem; axe sem violações no estado inicial.
+
+```text
+Running 8 tests using 2 workers
+  ✓  1 [celular] › e2e/smoke.spec.ts › documento: idioma, título, descrição e escala de texto
+  ✓  2 [computador] › e2e/smoke.spec.ts › documento: idioma, título, descrição e escala de texto
+  ✓  3 [celular] › e2e/smoke.spec.ts › estrutura: cabeçalho, formulário e rodapé
+  ✓  4 [computador] › e2e/smoke.spec.ts › estrutura: cabeçalho, formulário e rodapé
+  ✓  5 [computador] › e2e/smoke.spec.ts › nenhum recurso de outra origem
+  ✓  6 [celular] › e2e/smoke.spec.ts › nenhum recurso de outra origem
+  ✓  7 [celular] › e2e/smoke.spec.ts › axe sem violações no estado inicial
+  ✓  8 [computador] › e2e/smoke.spec.ts › axe sem violações no estado inicial
+  8 passed (2.2s)
+```
+
+### Verificação da fase
+
+`pnpm exec turbo run lint typecheck test build test:e2e --filter=@nativcode/precifica-web --force`,
+código 0:
+
+```text
+@nativcode/precifica-web:test:  Test Files  3 passed (3)
+@nativcode/precifica-web:test:       Tests  166 passed (166)
+@nativcode/precifica-web:build: ┌ ○ /
+@nativcode/precifica-web:build: ├ ○ /_not-found
+@nativcode/precifica-web:build: └ ○ /icon.svg
+@nativcode/precifica-web:test:e2e:   8 passed (2.0s)
+ Tasks:    5 successful, 5 total
+```
+
+Na raiz: `pnpm lint` código 0 (`check-boundaries: 3 pacote(s) verificado(s), nenhuma
+violação.`); `pnpm format:check` código 0 depois de `prettier --write` nos arquivos novos
+do app (10 arquivos tinham só diferenças de quebra de linha).
+
+### Checkpoint B
+
+100% dos testes do domínio passando (166); página com identidade, cabeçalho e rodapé; E2E de
+fumaça passando nos dois projetos. **Atingido.** Phase 2 completa.
+
 ## Phase 3 — US1
 
 ## Phase 4 — US2
