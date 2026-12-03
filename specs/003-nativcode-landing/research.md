@@ -183,8 +183,12 @@ Next.js lida no pacote instalado (16.4.6, `next/dist/docs`): `static-exports`,
   etiqueta em branco, 12,18:1); a cor do produto aparece só no ícone e na vitrine, nunca
   na identidade da página (FR-001, SC-011).
 - **Marca**: wordmark em texto "nativcode factory." ("nativcode" em peso 700, "factory."
-  em 400 com `muted`), sem ícone; o favicon é um "n." no acento. Substituível pelo
-  logotipo definitivo sem mudar o layout (Assumptions).
+  em 400 com `muted`). No cabeçalho (não no rodapé) vem precedido do símbolo "n." no
+  acento, o mesmo do favicon (decorativo, `aria-hidden`; 1,25em, acompanha o texto). O
+  símbolo entrou a pedido do responsável (2026-12-03), depois do encerramento; o espaço
+  mínimo entre a marca e o botão Menu passou de 24 para 12 px para os dois caberem numa
+  linha em 320 px. Substituível pelo logotipo definitivo sem mudar o layout
+  (Assumptions).
 - **Alternativas**: reaproveitar o verde do Precifica (viola FR-001); vários acentos
   (contraria "um único acento" das referências).
 

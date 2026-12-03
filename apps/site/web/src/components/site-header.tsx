@@ -104,7 +104,7 @@ export function SiteHeader() {
     <header ref={cabecalho} className="site-header border-b border-line">
       <div
         ref={linha}
-        className="header-inner mx-auto flex max-w-6xl items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-6"
+        className="header-inner mx-auto flex max-w-6xl items-center justify-between gap-x-3 gap-y-2 px-4 py-3 sm:px-6"
       >
         {/* O nome contém o texto visível "nativcode factory." (WCAG 2.5.3). */}
         <a
@@ -112,7 +112,7 @@ export function SiteHeader() {
           aria-label="NativCode factory, início"
           className="inline-flex min-h-11 items-center rounded-md"
         >
-          <Wordmark />
+          <Wordmark simbolo />
         </a>
         <nav aria-label="Principal" className="site-nav">
           <button
