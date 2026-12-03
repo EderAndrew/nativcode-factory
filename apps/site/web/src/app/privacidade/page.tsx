@@ -1,6 +1,5 @@
 import type { Metadata, ResolvingMetadata } from "next";
 
-import { linkDeContato } from "../../content/derive";
 import { site } from "../../content/site";
 import { metadadosDaRota } from "../metadados";
 
@@ -32,12 +31,9 @@ const H2 = "mt-10 text-xl font-semibold tracking-tight";
 /**
  * Política de privacidade (FR-018; contracts/ui.md, "Política de privacidade").
  * Redação aprovada pelo responsável (2026-12-03, T059). Ao mudar o texto, atualize
- * `ATUALIZADA_EM`. O e-mail para dúvidas só aparece quando `site.contato.email` existe; sem
- * ele, `verify:release` bloqueia a publicação.
+ * `ATUALIZADA_EM`.
  */
 export default function Privacidade() {
-  const contato = linkDeContato(site.contato);
-
   return (
     <article className="mx-auto max-w-[65ch] px-4 py-14 sm:px-6 sm:py-20">
       <h1 className="text-[clamp(2rem,1.6rem+2vw,3rem)] leading-tight font-bold tracking-tight">
@@ -85,19 +81,6 @@ export default function Privacidade() {
         Cada produto tem a própria página e as próprias regras de privacidade.
         Ao acessar um produto, vale a política publicada nele.
       </p>
-
-      {contato !== null && (
-        <>
-          <h2 className={H2}>Dúvidas</h2>
-          <p className="mt-3">
-            Escreva para{" "}
-            <a href={contato.href} className="underline underline-offset-4">
-              {contato.endereco}
-            </a>
-            .
-          </p>
-        </>
-      )}
     </article>
   );
 }

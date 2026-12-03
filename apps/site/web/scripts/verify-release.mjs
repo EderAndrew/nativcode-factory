@@ -1,29 +1,30 @@
 #!/usr/bin/env node
 /**
- * Verificação antes de publicar o site (research.md §11; quickstart.md §7). Não publica
- * nada nem acessa a rede: falha enquanto o e-mail de contato não for informado (US6,
- * cenário 3) e lista o que ainda precisa ser conferido à mão.
+ * Verificação antes de publicar o site (spec 003, research.md §11; alterada pela spec 004,
+ * FR-020). Não publica nada nem acessa a rede. Falha enquanto quem publica não confirmar,
+ * com `--envio-confirmado`, que o envio do formulário de contato está configurado e
+ * testado no servidor; lista o que ainda precisa ser conferido à mão. Nunca imprime
+ * endereços de e-mail.
  *
- * Uso: pnpm --filter @nativcode/site-web verify:release
+ * Uso: pnpm --filter @nativcode/site-web verify:release [-- --envio-confirmado]
  * Lê `src/content/` direto (Node 24 remove os tipos de arquivos `.ts`).
  */
 import console from "node:console";
 import process from "node:process";
 
 import { produtos } from "../src/content/produtos.ts";
-import { site } from "../src/content/site.ts";
 
 const erros = [];
-const email = site.contato.email?.trim() ?? "";
+const envioConfirmado = process.argv.includes("--envio-confirmado");
 
-if (email === "") {
+if (!envioConfirmado) {
   erros.push(
-    "contato.email não informado em src/content/site.ts. A publicação fica bloqueada " +
-      "até o responsável informar o e-mail institucional (FR-016; US6, cenário 3). " +
-      "Nenhum endereço deve ser inventado.",
+    "Envio do formulário de contato não confirmado. No servidor, rode " +
+      "`pnpm --filter @nativcode/site-api verificar` e " +
+      "`pnpm --filter @nativcode/site-api enviar-teste`, confira que a mensagem de " +
+      "teste chegou e rode esta verificação de novo com --envio-confirmado " +
+      "(spec 004, FR-020).",
   );
-} else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-  erros.push(`contato.email não parece um endereço de e-mail: "${email}".`);
 }
 
 const disponiveis = produtos.filter((p) => p.situacao === "disponivel");
@@ -40,11 +41,15 @@ for (const produto of disponiveis)
   console.log(`  - ${produto.nome}: ${produto.url}`);
 
 console.log(`
-Verificações manuais restantes (quickstart.md §6 e §7):
-  - E-mail de contato existe e é monitorado.
-  - Textos marcados como (proposta) e a Política de privacidade aprovados (SC-012, FR-018).
-  - Domínio, HTTPS, cabeçalhos (CSP com os hashes dos scripts inline) e smoke test:
-    spec de publicação.
+Formulário de contato (spec 004, quickstart.md §5 e §6), no servidor:
+  1. pnpm --filter @nativcode/site-api verificar      → ok
+  2. pnpm --filter @nativcode/site-api enviar-teste   → enviado
+  3. A mensagem "[Site NativCode] Mensagem de teste" chegou à caixa de entrada.
+
+Verificações manuais restantes:
+  - Textos do formulário e a Política de privacidade aprovados (spec 004, FR-018).
+  - Domínio, HTTPS, Nginx, pm2, cabeçalhos (CSP com os hashes dos scripts inline,
+    form-action 'self' e connect-src 'self') e smoke test: spec de publicação.
 `);
 
 if (erros.length > 0) {

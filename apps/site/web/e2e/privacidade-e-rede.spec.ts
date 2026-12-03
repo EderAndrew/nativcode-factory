@@ -3,7 +3,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { abrir, verificarAcessibilidade } from "./helpers";
 
 // Privacidade e rede (SC-003, SC-013; FR-015, FR-018, FR-020; NFR-015). O site não chama
-// outros domínios, não faz requisições depois de carregar e só guarda a escolha de tema.
+// outros domínios, não faz requisições depois de carregar (a única exceção, da spec 004,
+// é o envio do formulário de contato pelo próprio visitante, coberto em
+// `us6-contato.spec.ts`) e só guarda a escolha de tema.
 
 const ROTAS = ["/", "/privacidade/"] as const;
 

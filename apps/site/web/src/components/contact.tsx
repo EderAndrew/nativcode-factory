@@ -1,17 +1,12 @@
-import { linkDeContato } from "../content/derive";
-import { site as siteReal, type Site } from "../content/site";
-import { buttonVariants } from "./ui/button";
+import { ContactForm } from "./contact-form";
 
 /**
- * Seção "Vamos conversar?" (FR-016; contracts/ui.md, "Contato"; referência `01`, faixa
- * final). Faixa escura nos dois temas (`.faixa-escura` em `globals.css`). Sem formulário:
- * com e-mail, um link `mailto:` e o endereço em texto; sem e-mail, só o título e o texto
- * (publicação bloqueada por `verify:release`). O conteúdo entra por prop só para os
- * testes de renderização; a página usa o real.
+ * Seção "Vamos conversar?" (FR-016 da 003, alterado pela spec 004; contracts/ui.md das
+ * duas specs; referência `01`, faixa final). Faixa escura nos dois temas
+ * (`.faixa-escura` em `globals.css`) com o formulário de contato; o endereço de destino
+ * fica só no servidor.
  */
-export function Contact({ site = siteReal }: { site?: Site }) {
-  const contato = linkDeContato(site.contato);
-
+export function Contact() {
   return (
     <section
       id="contato"
@@ -29,17 +24,7 @@ export function Contact({ site = siteReal }: { site?: Site }) {
           Fale com a NativCode para enviar sugestões, feedback, dúvidas
           institucionais, propostas de parceria ou oportunidades.
         </p>
-        {contato !== null && (
-          <p className="mt-8 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-            <a
-              href={contato.href}
-              className={buttonVariants({ variant: "secondary" })}
-            >
-              {contato.texto}
-            </a>
-            <span className="text-muted">{contato.endereco}</span>
-          </p>
-        )}
+        <ContactForm />
       </div>
     </section>
   );

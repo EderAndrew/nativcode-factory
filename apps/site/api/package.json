@@ -1,0 +1,33 @@
+{
+  "name": "@nativcode/site-api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./servidor": "./src/servidor.ts"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/servidor.ts",
+    "verificar": "node --env-file-if-exists=.env scripts/verificar.ts",
+    "enviar-teste": "node --env-file-if-exists=.env scripts/enviar-teste.ts",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "clean": "node -e \"require('node:fs').rmSync('coverage',{recursive:true,force:true})\""
+  },
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "dependencies": {
+    "nodemailer": "10.6.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@nativcode/eslint-config": "workspace:*",
+    "@nativcode/typescript-config": "workspace:*",
+    "@types/node": "24.19.4",
+    "eslint": "10.16.0",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}

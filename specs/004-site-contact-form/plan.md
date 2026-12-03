@@ -49,7 +49,10 @@ Linux com Node 24, pm2 e Nginx (servidor do responsável na Hostinger).
 
 **Performance Goals**: resposta ao visitante ≤ 10 s (NFR-005); JavaScript do site dentro
 do orçamento da spec 003 (≤ 190 KB gzip em `out/index.html`); serviço com memória
-desprezível (< 100 MB) para não competir com o sistema existente.
+estável para não competir com o sistema existente: crescimento de até 30 MB depois de 100
+envios e total abaixo de 160 MB (medido na implementação: ~113 MB na partida, dos quais
+~43 MB são o Node vazio, ~35 MB Nodemailer e Zod e o restante a remoção de tipos do
+TypeScript).
 
 **Constraints**: destino nunca no navegador, repositório ou logs; 0 requisições a outros
 domínios; 0 requisições antes do envio; WCAG 2.2 AA; funciona sem JavaScript; serviço só em

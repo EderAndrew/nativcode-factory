@@ -2,7 +2,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { produtos, type Produto } from "../content/produtos";
-import { site } from "../content/site";
 import { Contact } from "./contact";
 import { Hero } from "./hero";
 import { Products } from "./products";
@@ -110,33 +109,29 @@ describe("Acesso ao produto (US3)", () => {
   });
 });
 
-// US6 (T046): com um e-mail de teste (domínio reservado `.test`, nunca publicado) o canal
-// aparece como link `mailto:` com o endereço visível; sem e-mail, nada.
-describe("Contato (US6)", () => {
-  const comEmail = { ...site, contato: { email: "contato@exemplo.test" } };
+// Spec 004 (US1): a seção de contato tem o formulário e nenhum endereço; o rodapé não
+// mostra e-mail.
+describe("Contato (spec 004)", () => {
+  const html = renderToStaticMarkup(<Contact />);
 
-  it("com e-mail: link 'Enviar e-mail' e o endereço em texto", () => {
-    const html = renderToStaticMarkup(<Contact site={comEmail} />);
+  it("formulário com os três campos e o envio para /api/contato", () => {
     expect(html).toContain('id="contato"');
-    expect(html).toMatch(
-      /<a[^>]*href="mailto:contato@exemplo\.test"[^>]*>Enviar e-mail<\/a>/,
-    );
-    expect(texto(html)).toContain("contato@exemplo.test");
-    expect(html).not.toContain("<form");
-  });
-
-  it("sem e-mail: título e finalidades, sem link nem endereço", () => {
-    const html = renderToStaticMarkup(<Contact />);
     expect(html).toMatch(/<h2[^>]*>Vamos conversar\?<\/h2>/);
     expect(texto(html)).toContain("propostas de parceria ou oportunidades.");
-    expect(html).not.toContain("mailto:");
-    expect(html).not.toContain("@");
+    const form = html.match(/<form[^>]*>/)?.[0] ?? "";
+    expect(form).toContain('method="post"');
+    expect(form).toContain('action="/api/contato"');
+    expect(html).toContain('name="email"');
+    expect(html).toContain('name="titulo"');
+    expect(html).toContain('name="mensagem"');
   });
 
-  it("o rodapé mostra o e-mail só quando definido", () => {
-    expect(
-      renderToStaticMarkup(<SiteFooter registro={[]} site={comEmail} />),
-    ).toContain('href="mailto:contato@exemplo.test"');
+  it("sem mailto nem endereço de e-mail", () => {
+    expect(html).not.toContain("mailto:");
+    expect(texto(html)).not.toMatch(/[^\s@]+@[^\s@]+\.[^\s@]+/);
+  });
+
+  it("o rodapé não mostra e-mail", () => {
     expect(renderToStaticMarkup(<SiteFooter registro={[]} />)).not.toContain(
       "mailto:",
     );

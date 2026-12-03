@@ -1,0 +1,235 @@
+# Validação — 004 Formulário de contato do site institucional
+
+Registro da saída real de cada verificação de `tasks.md`. Caminhos absolutos da máquina
+local foram substituídos por caminhos relativos à raiz do repositório. Nenhum secret,
+endereço real de destino ou dado pessoal é registrado: os testes usam só endereços
+`@exemplo.test`.
+
+- **Data de início**: 2026-12-03
+- **Branch**: `004-site-contact-form`
+- **Commit base**: `ec3e758` (main); `6ec0b4d` (spec, plano, tarefas e ADR 0007) é o HEAD
+  no início da implementação
+- **Executor**: agente (Claude Code)
+
+```text
+$ nvm use
+$ node -v
+v24.23.0
+
+$ pnpm -v
+11.25.0
+```
+
+## Phase 1 — Setup
+
+### T001 — ADR 0007 aceito
+
+O responsável aceitou o ADR 0007 em 2026-12-03 ("Aceito o ADR 0007, pode implementar").
+Status atualizado em `docs/adr/0007-site-contact-service.md` e no índice
+`docs/adr/README.md`.
+
+### T002 — Este arquivo
+
+Criado em 2026-12-03 com o cabeçalho acima.
+
+### T003 — Pacote `@nativcode/site-api` e dependências
+
+Regra das 24 h (ADR 0003, `minimumReleaseAge: 1440`): `nodemailer` 10.6.3 publicado em
+2026-12-02T13:13Z; instalação em 2026-12-03T21:09Z (mais de 24 h). `zod` 4.6.7 é a mesma
+versão do Precifica.
+
+```text
+$ pnpm --filter @nativcode/site-api add nodemailer@10.6.3 zod@4.6.7
+✓ Lockfile passes supply-chain policies (330 entries in 6.5s)
+Done in 7.7s using pnpm v11.25.0
+
+$ pnpm --filter @nativcode/site-api add -D @types/node@24.19.4 vitest@5.1.2 vite@8.4.1 eslint@10.16.0 @nativcode/eslint-config@workspace:* @nativcode/typescript-config@workspace:*
+Done in 1.5s using pnpm v11.25.0
+
+$ pnpm audit --prod
+No known vulnerabilities found
+```
+
+### T004 e T005 — Configurações e `.env.example`
+
+`tsconfig.json` (base da fundação + `types: ["node"]`, `noEmit`,
+`allowImportingTsExtensions`, `erasableSyntaxOnly`, `verbatimModuleSyntax`),
+`eslint.config.mjs`, `vitest.config.ts` e `.env.example` só com nomes e comentários. O
+`.gitignore` da raiz já ignora `.env` e `.env.*` e libera `.env.example` (linhas 8–11):
+nada a mudar.
+
+### T006 — Pacote vazio verificado
+
+```text
+$ pnpm exec turbo run lint typecheck test --filter=@nativcode/site-api
+@nativcode/site-api:test:  ✓ src/fumaca.test.ts (1 test) 1ms
+@nativcode/site-api:test:       Tests  1 passed (1)
+ Tasks:    3 successful, 3 total
+
+$ node scripts/check-boundaries.mjs
+check-boundaries: 5 pacote(s) verificado(s), nenhuma violação.
+```
+
+## Phase 2 — Serviço de envio
+
+### T007–T009 — Testes escritos antes, vistos falhando
+
+```text
+$ pnpm --filter @nativcode/site-api exec vitest run
+ FAIL  src/configuracao.test.ts [ src/configuracao.test.ts ]
+Error: Cannot find module './configuracao.ts' imported from apps/site/api/src/configuracao.test.ts
+ FAIL  src/email.test.ts [ src/email.test.ts ]
+Error: Cannot find module './email.ts' imported from apps/site/api/src/email.test.ts
+ FAIL  src/validacao.test.ts [ src/validacao.test.ts ]
+Error: Cannot find module './validacao.ts' imported from apps/site/api/src/validacao.test.ts
+ Test Files  3 failed | 1 passed (4)
+```
+
+### T010–T012 — Configuração, validação e e-mail
+
+```text
+ Test Files  3 passed (3)
+      Tests  39 passed (39)
+```
+
+Decisão de implementação: com `CONTATO_TRANSPORTE=arquivo:…` (só fora de produção), as
+variáveis `SMTP_*` não são exigidas e o remetente é `nao-responda@exemplo.test`; assim os
+E2E não precisam de credenciais falsas. A mensagem normaliza CRLF (como o navegador envia
+o `textarea`) para LF antes de contar os caracteres.
+
+### T013–T014 — Tratamento da requisição
+
+```text
+$ pnpm --filter @nativcode/site-api exec vitest run src/contato.test.ts
+ FAIL  src/contato.test.ts [ src/contato.test.ts ]
+Error: Cannot find module './contato.ts' imported from apps/site/api/src/contato.test.ts
+
+(depois da implementação)
+ Test Files  4 passed (4)
+      Tests  54 passed (54)
+```
+
+### T015–T016 — Servidor HTTP (integração em processo filho)
+
+Antes da implementação: `Error: o serviço não iniciou: node:internal/modules/cjs/loader…`
+(4 testes falhando).
+
+Memória: a meta inicial do plano (< 100 MB) estava errada. Medição com Node 24.23.0
+(macOS arm64): Node vazio 43 MB; Node + Nodemailer + Zod 78 MB; serviço na partida
+~112 MB (o restante é a remoção de tipos do TypeScript). Depois de 101 envios o
+crescimento é de ~4 MB. Meta do plan.md ajustada para "crescimento de até 30 MB depois de
+100 envios e total abaixo de 160 MB" (plan.md, tasks.md T015).
+
+### T017 — Scripts `verificar` e `enviar-teste`
+
+Testados contra o transporte em arquivo e contra uma porta SMTP fechada
+(`src/scripts.test.ts`, 4 testes): saída só `ok`, `enviado` ou `falha: …` com o nome da
+variável ou o código do erro.
+
+### T018 — Verificação do pacote
+
+```text
+$ pnpm exec turbo run lint typecheck test --filter=@nativcode/site-api --force
+@nativcode/site-api:test:  ✓ src/email.test.ts (2 tests) 2ms
+@nativcode/site-api:test:  ✓ src/validacao.test.ts (12 tests) 6ms
+@nativcode/site-api:test:  ✓ src/configuracao.test.ts (25 tests) 13ms
+@nativcode/site-api:test:  ✓ src/contato.test.ts (15 tests) 29ms
+@nativcode/site-api:test:  ✓ src/scripts.test.ts (4 tests) 421ms
+@nativcode/site-api:test: memória residente: 111.9 MB na partida, 116.3 MB após 101 envios
+@nativcode/site-api:test:  ✓ src/servidor.test.ts (4 tests) 598ms
+@nativcode/site-api:test:  Test Files  6 passed (6)
+@nativcode/site-api:test:       Tests  62 passed (62)
+ Tasks:    3 successful, 3 total
+
+$ pnpm format:check
+All matched files use Prettier code style!
+```
+
+## Phase 3 — US1: Enviar uma mensagem pelo site
+
+### T019 — Serviço nos E2E
+
+`e2e/serve-static.mjs` ganhou `--api <porta>`: encaminha `/api/contato` e
+`/api/contato/saude` ao serviço em 127.0.0.1 (como o Nginx), repassando `Content-Type`,
+`Origin`, `Referer`, `Accept` e `X-Real-IP`. `playwright.config.ts` sobe o serviço
+(`@nativcode/site-api`, declarado como `devDependency` `workspace:*` do site e resolvido
+com `import.meta.resolve("@nativcode/site-api/servidor")`) na porta 4311, com
+`CONTATO_TRANSPORTE=arquivo:<tmp>` e destino `destino@exemplo.test`. Cada teste envia
+com um título marcado e um `X-Real-IP` próprio (`e2e/contato-servico.ts`).
+
+### T020–T021 — Testes escritos antes, vistos falhando
+
+```text
+$ pnpm --filter @nativcode/site-web exec vitest run src/content/contato.test.ts
+ FAIL  src/content/contato.test.ts [ src/content/contato.test.ts ]
+Error: Cannot find module './contato' imported from apps/site/web/src/content/contato.test.ts
+
+$ pnpm exec playwright test e2e/us6-contato.spec.ts --project=computador   (build anterior)
+  ✓  1 "Contato" na navegação leva à seção (cenário 1)
+  ✘  2 a seção tem o formulário, o aviso e o link da Política (cenário 1)
+  ✘  3 envio válido: confirmação, campos limpos e mensagem repassada (cenários 2 e 3)
+  ✓  4 o destino não aparece na página nem no código entregue (cenário 4)
+  ✘  5 nenhuma requisição ao serviço antes do envio (NFR-002)
+  ✘  6 faixa escura nos dois temas › tema light
+  ✘  7 faixa escura nos dois temas › tema dark
+```
+
+### T022–T024 — Conteúdo, formulário e seção
+
+`src/content/contato.ts` (limites e textos), `src/components/contact-form.tsx`
+(componente cliente; sem JavaScript é um `<form method="post" action="/api/contato">`
+comum), `src/components/contact.tsx` (seção com o formulário), tokens `--erro` e a classe
+`.isca` em `globals.css`. Modern Web Guidance (`forms`): rótulos visíveis acima dos
+campos, `autocomplete="email"`, `inputmode="email"`, `autocapitalize="none"`,
+`spellcheck=false` no e-mail, `font-size: max(1rem, 1em)`, altura mínima de 44 px,
+`textarea` redimensionável só na vertical, região `role="status"` para o resultado.
+
+Contraste na faixa (WCAG 1.4.3 e 1.4.11), calculado com os tokens:
+
+| Par                                     | Contraste    |
+| --------------------------------------- | ------------ |
+| Borda do campo × faixa (tema claro)     | 4,10         |
+| Borda do campo × faixa (tema escuro)    | 3,67         |
+| Borda do campo × fundo do campo         | 3,81         |
+| Texto × fundo do campo                  | 17,63        |
+| Botão (branco × `#4f46e5`)              | 6,29         |
+| Aviso (`muted`) × faixa (tema escuro)   | 6,91         |
+| Erro (`#fca5a5`) × faixa (claro/escuro) | 10,43 / 9,33 |
+
+Capturas conferidas em 1280 px (tema claro) e 320 px (tema escuro): coluna única, sem
+rolagem horizontal, botão e aviso abaixo dos campos.
+
+### T025 — E-mail removido do conteúdo
+
+Removidos `Site.contato` (`src/content/site.ts`), `linkDeContato` e o `email` do JSON-LD
+(`src/content/derive.ts`, com os testes), o e-mail do rodapé e o bloco "Dúvidas" com
+`mailto:` da Política (que nunca aparecia; volta em US4 apontando para o formulário).
+`scripts/verify-release.mjs` dependia de `contato.email` e foi reescrito junto (T041).
+
+### T026 — "Nenhum outro formulário"
+
+`e2e/us3-acessar.spec.ts`: na página inicial, exatamente um formulário
+(`action="/api/contato"`) com os campos `email`, `titulo`, `mensagem` e `site_web`;
+na Política, nenhum. "seu e-mail" saiu da lista de pedidos proibidos (é o rótulo do
+formulário). `e2e/privacidade-e-rede.spec.ts` continua exigindo nenhuma requisição depois
+do carregamento ao usar a página; a exceção do envio fica em `us6-contato.spec.ts`.
+
+### T027 — Verificação
+
+```text
+$ pnpm --filter @nativcode/site-web test
+ Test Files  5 passed (5)
+      Tests  43 passed (43)
+$ pnpm --filter @nativcode/site-web typecheck
+$ tsc --noEmit
+$ pnpm --filter @nativcode/site-web lint
+$ eslint .
+$ pnpm exec turbo run build --filter=@nativcode/site-web
+ Tasks:    1 successful, 1 total
+$ pnpm exec playwright test e2e/us6-contato.spec.ts e2e/us3-acessar.spec.ts e2e/privacidade-e-rede.spec.ts e2e/seo.spec.ts
+  9 skipped
+  61 passed (8.8s)
+```
+
+Os 9 ignorados são o `test.skip` de `e2e/seo.spec.ts` (bloco que roda só no projeto
+`computador`, "igual nos dois projetos"), da spec 003.

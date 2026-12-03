@@ -44,24 +44,6 @@ export function linkDeAcesso(produto: Produto): LinkDeAcesso {
   };
 }
 
-export type LinkDeContato = {
-  href: `mailto:${string}`;
-  /** Texto visível do link (contracts/ui.md, "Contato"). */
-  texto: "Enviar e-mail";
-  /** O endereço em texto, para quem não tem programa de e-mail configurado (FR-016). */
-  endereco: string;
-};
-
-/**
- * Canal de contato (FR-016; research.md §11). Sem endereço informado (`null` ou vazio)
- * devolve `null`: nenhum link e nenhum endereço na página, e `verify:release` falha.
- */
-export function linkDeContato(contato: Site["contato"]): LinkDeContato | null {
-  const endereco = contato.email?.trim() ?? "";
-  if (endereco === "") return null;
-  return { href: `mailto:${endereco}`, texto: "Enviar e-mail", endereco };
-}
-
 export type OfertaJsonLd = {
   "@type": "Offer";
   price?: "0";
@@ -81,20 +63,19 @@ export type DadosEstruturados = {
   name: string;
   url: string;
   slogan: string;
-  email?: string;
   makesOffer?: OfertaJsonLd[];
 };
 
 /**
  * JSON-LD `Organization` da página inicial (contracts/seo.md, "JSON-LD"). Só produtos
- * `disponivel`, na ordem do registro (FR-006); `email` e `makesOffer` só quando existem;
+ * `disponivel`, na ordem do registro (FR-006); `makesOffer` só quando há produto; sem
+ * `email` (spec 004: o destino do contato fica só no servidor);
  * `price` só para produto gratuito.
  */
 export function dadosEstruturados(
   site: Site,
   registro: readonly Produto[],
 ): DadosEstruturados {
-  const contato = linkDeContato(site.contato);
   const ofertas = produtosDisponiveis(registro).map(
     (produto): OfertaJsonLd => ({
       "@type": "Offer",
@@ -117,7 +98,6 @@ export function dadosEstruturados(
     name: site.nome,
     url: `${site.url}/`,
     slogan: site.slogan,
-    ...(contato !== null ? { email: contato.endereco } : {}),
     ...(ofertas.length > 0 ? { makesOffer: ofertas } : {}),
   };
 }

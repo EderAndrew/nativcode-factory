@@ -13,11 +13,29 @@ for (const rota of ["/", "/privacidade/"]) {
       await abrir(page, rota);
     });
 
-    test("sem formulário, campo nem pedido de dado pessoal", async ({
+    test("nenhum formulário além do de contato, nem pedido de cadastro", async ({
       page,
     }) => {
-      await expect(page.locator("form")).toHaveCount(0);
-      await expect(page.locator("input, textarea, select")).toHaveCount(0);
+      // Spec 004: a página inicial tem só o formulário de contato (e-mail, título,
+      // mensagem e o campo isca); as demais rotas, nenhum.
+      if (rota === "/") {
+        await expect(page.locator("form")).toHaveCount(1);
+        await expect(page.locator("form")).toHaveAttribute(
+          "action",
+          "/api/contato",
+        );
+        const nomes = await page
+          .locator("input, textarea, select")
+          .evaluateAll((campos) =>
+            campos.map((c) => c.getAttribute("name") ?? ""),
+          );
+        expect(nomes.sort()).toEqual(
+          ["email", "mensagem", "site_web", "titulo"].sort(),
+        );
+      } else {
+        await expect(page.locator("form")).toHaveCount(0);
+        await expect(page.locator("input, textarea, select")).toHaveCount(0);
+      }
       // A Política de privacidade cita "cadastro" para dizer que não há (FR-018); lá
       // basta a ausência de formulário e campos.
       if (rota !== "/") return;
@@ -27,7 +45,6 @@ for (const rota of ["/", "/privacidade/"]) {
         "cadastro",
         "faça login",
         "entrar com",
-        "seu e-mail",
         "seu nome",
         "cpf",
         "telefone",

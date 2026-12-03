@@ -1,6 +1,7 @@
 # 0007 — Serviço de envio do formulário de contato do site
 
-- **Status**: Proposto (2026-12-03; aguarda aprovação do responsável pela NativCode)
+- **Status**: Aceito (2026-12-03, aprovado pelo responsável pela NativCode antes da
+  implementação da spec 004)
 - **Data**: 2026-12-03
 - **Spec**: [004-site-contact-form](../../specs/004-site-contact-form/spec.md);
   [plan.md](../../specs/004-site-contact-form/plan.md) "Complexity Tracking";

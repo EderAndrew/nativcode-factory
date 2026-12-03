@@ -1,4 +1,4 @@
-import { linkDeContato, produtosDisponiveis } from "../content/derive";
+import { produtosDisponiveis } from "../content/derive";
 import { produtos as registroReal, type Produto } from "../content/produtos";
 import { site as siteReal, type Site } from "../content/site";
 import { SECOES } from "./secoes";
@@ -19,7 +19,6 @@ export function SiteFooter({
   site?: Site;
 }) {
   const disponiveis = produtosDisponiveis(registro);
-  const contato = linkDeContato(site.contato);
   // Ano do build (research.md §13): a página é estática, publicada de novo a cada ano.
   const ano = new Date().getFullYear();
 
@@ -29,13 +28,6 @@ export function SiteFooter({
         <div className="space-y-2">
           <Wordmark />
           <p className="max-w-[40ch] text-muted">{site.descricao.rodape}</p>
-          {contato !== null && (
-            <p>
-              <a href={contato.href} className={LINK}>
-                {contato.endereco}
-              </a>
-            </p>
-          )}
         </div>
 
         <nav aria-label="Rodapé">
