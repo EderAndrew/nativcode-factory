@@ -402,6 +402,75 @@ fumaça passando nos dois projetos. **Atingido.** Phase 2 completa.
 
 ## Phase 3 — US1
 
+Data: 2026-12-03.
+
+### Acréscimo ao domínio: `sumCosts`
+
+O custo total aparece abaixo dos custos mesmo sem margem (US1), então não pode vir só do
+estado `ok`. `sumCosts(fields)` em `src/domain/pricing.ts` soma os 4 custos (vazio vale 0)
+ou devolve `null` se algum custo for inválido; `evaluate` passou a usá-la. 3 testes novos
+em `pricing.test.ts`, escritos antes e vistos falhando (`TypeError: sumCosts is not a
+function`); depois, `Tests 169 passed (169)`.
+
+### T034 — `e2e/us1-custos.spec.ts`
+
+8 testes: legenda, rótulos, atributos dos campos e dica de "Outros custos" (descrição
+acessível); custo total dos 4 campos (US1, cenário 1); vazios e zerados (cenário 2); E1,
+E2 e E3; E4 e E6 com as mensagens após o `blur` e o texto mantido; Cenário 6 (sem mensagem
+nem `aria-invalid` enquanto digita; no `blur`, mensagem com ícone "Erro",
+`aria-invalid="true"`, `aria-describedby` só com o erro, anúncio único
+"<rótulo>: <mensagem>" no `aria-live`, axe sem violações no estado de erro; ao corrigir,
+tudo volta e o anúncio é limpo); mensagem após 1 s sem digitação; ordem dica → erro no
+`aria-describedby`.
+
+Antes da implementação (build atual, projeto `computador`): `8 failed`.
+
+### T035 — `costs-fieldset.tsx`
+
+`<fieldset>` com a legenda "Custos de uma unidade", os 4 campos de contracts/ui.md (ids,
+rótulos, dica de "Outros custos") e "Custo total: R$ …" exibido só quando `sumCosts` não é
+`null`. Com todos os custos vazios aparece "Custo total: R$ 0,00": é o custo, não uma
+recomendação de preço.
+
+### T036 — Ligação e anúncio de erro
+
+`calculator.tsx` usa `useCalculator` e `useFieldErrorAnnouncer`: no `blur`, despacha
+`sair-do-campo` e, se o campo tem erro, anuncia "<rótulo>: <mensagem>" (uma vez por erro);
+ao digitar um valor válido ou vazio, esquece o anúncio daquele campo.
+
+`pnpm exec turbo run lint typecheck test build test:e2e --filter=@nativcode/precifica-web --force`,
+código 0:
+
+```text
+@nativcode/precifica-web:test:       Tests  169 passed (169)
+@nativcode/precifica-web:test:e2e:   24 passed (4.2s)
+ Tasks:    5 successful, 5 total
+```
+
+Os 24 E2E são os 8 de fumaça e os 8 da US1, cada um nos projetos `celular` e
+`computador`:
+
+```text
+[celular|computador] E1, E2 e E3: ponto ou vírgula decimal
+[celular|computador] E4 e E6: mensagens de formato após sair do campo
+[celular|computador] custo total com os 4 campos, sem botão (US1, cenário 1)
+[celular|computador] custos de uma unidade: legenda, rótulos e dica de outros custos
+[celular|computador] mensagem aparece após 1 s sem digitação, sem sair do campo
+[celular|computador] mensagem só depois do blur, ligada ao campo, e some ao corrigir (Cenário 6)
+[celular|computador] na dica de outros custos, o erro vem depois da dica
+[celular|computador] vazios e zerados valem zero (US1, cenário 2)
+```
+
+Na raiz: `pnpm lint` código 0 (`check-boundaries: 3 pacote(s) verificado(s), nenhuma
+violação.`); `pnpm format:check` código 0.
+
+Fora desta fase: "nenhum preço sugerido" do Cenário 6 depende da área de resultado (T039,
+US2); o botão "Limpar campos" (com o foco no primeiro campo) entra na US5 (Phase 8); nenhuma tarefa o cita por nome hoje, só o Checkpoint US5.
+
+### Checkpoint US1
+
+Custos e custo total funcionando e testados. **Atingido.**
+
 ## Phase 4 — US2
 
 ## Phase 5 — US3

@@ -31,10 +31,14 @@ async function arquivo(caminho) {
 
 /** URL → arquivo dentro de `out/`: "/" → index.html; "/x" → x ou x.html. */
 async function localizar(pathname) {
-  const relativo = normalize(decodeURIComponent(pathname)).replace(/^[/\\]+/, "");
+  const relativo = normalize(decodeURIComponent(pathname)).replace(
+    /^[/\\]+/,
+    "",
+  );
   const alvo = resolve(join(raiz, relativo));
   if (alvo !== raiz && !alvo.startsWith(raiz + sep)) return null;
-  if (alvo === raiz || pathname.endsWith("/")) return arquivo(join(alvo, "index.html"));
+  if (alvo === raiz || pathname.endsWith("/"))
+    return arquivo(join(alvo, "index.html"));
   return (await arquivo(alvo)) ?? (await arquivo(`${alvo}.html`));
 }
 
@@ -45,7 +49,9 @@ createServer(async (req, res) => {
   }
   let caminho;
   try {
-    caminho = await localizar(new URL(req.url ?? "/", "http://localhost").pathname);
+    caminho = await localizar(
+      new URL(req.url ?? "/", "http://localhost").pathname,
+    );
   } catch {
     caminho = null; // URL malformada
   }

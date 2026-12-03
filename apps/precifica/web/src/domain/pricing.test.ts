@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { calculatePrice, evaluate } from "./pricing";
+import { calculatePrice, evaluate, sumCosts } from "./pricing";
 import type { PricingInput, PricingResult, RawInputs } from "./types";
 
 const VAZIO: RawInputs = {
@@ -166,6 +166,39 @@ describe("evaluate: soma dos custos e campos", () => {
       ).toEqual({ estado: "corrigir-campos" });
     },
   );
+});
+
+describe("sumCosts (custo total exibido, FR-003)", () => {
+  it("soma os custos válidos, com vazios valendo zero", () => {
+    const { fields } = evaluate(
+      raw({
+        materiaPrima: "60",
+        embalagem: "5,00",
+        maoDeObra: "30.00",
+        outrosCustos: "5",
+      }),
+    );
+    expect(sumCosts(fields)).toBe(10000n);
+    expect(sumCosts(evaluate(raw({ materiaPrima: "12,50" })).fields)).toBe(
+      1250n,
+    );
+    expect(sumCosts(evaluate(VAZIO).fields)).toBe(0n);
+  });
+
+  it("não soma quando algum custo é inválido", () => {
+    expect(
+      sumCosts(evaluate(raw({ materiaPrima: "10", embalagem: "1," })).fields),
+    ).toBeNull();
+  });
+
+  it("ignora margem e taxas inválidas", () => {
+    expect(
+      sumCosts(
+        evaluate(raw({ materiaPrima: "10", margem: "abc", taxas: "-1" }))
+          .fields,
+      ),
+    ).toBe(1000n);
+  });
 });
 
 describe("prioridade de estados", () => {

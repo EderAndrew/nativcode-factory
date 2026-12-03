@@ -62,6 +62,20 @@ function valorOuZero(campo: FieldParse): bigint {
   return campo.situacao === "valido" ? campo.valor : 0n;
 }
 
+/**
+ * Custo total (C) exibido abaixo dos custos: soma dos 4 custos, com vazio valendo 0, ou
+ * `null` se algum custo for inválido (FR-003).
+ */
+export function sumCosts(fields: Record<FieldName, FieldParse>): bigint | null {
+  let total = 0n;
+  for (const campo of CUSTOS) {
+    const f = fields[campo];
+    if (f.situacao === "valido") total += f.valor;
+    else if (f.situacao !== "vazio") return null;
+  }
+  return total;
+}
+
 /** Os 6 textos → interpretação de cada campo e o estado do resultado. */
 export function evaluate(raw: RawInputs): {
   fields: Record<FieldName, FieldParse>;
@@ -87,7 +101,8 @@ export function evaluate(raw: RawInputs): {
     maoDeObra: valorOuZero(fields.maoDeObra),
     outrosCustos: valorOuZero(fields.outrosCustos),
   };
-  const custoTotal = CUSTOS.reduce((total, campo) => total + custos[campo], 0n);
+  // Todos os campos são válidos ou vazios aqui, então a soma existe.
+  const custoTotal = sumCosts(fields) ?? 0n;
   const taxas = valorOuZero(fields.taxas);
   const margem =
     fields.margem.situacao === "valido" ? fields.margem.valor : null;

@@ -111,9 +111,9 @@ rodapé; E2E de fumaça passando.
 **Independent Test**: preencher os quatro custos (inclusive com vírgula e ponto) e conferir o
 custo total; valor negativo ou inválido mostra a mensagem ao sair do campo.
 
-- [ ] T034 [P] [US1] Escrever `apps/precifica/web/e2e/us1-custos.spec.ts`: custo total com os 4 campos, vazios valendo zero, E1/E2/E4/E6 digitados, mensagem só após `blur`, mensagem some ao corrigir, `aria-invalid` e `aria-describedby` conforme contracts/ui.md
-- [ ] T035 [US1] Criar `apps/precifica/web/src/components/calculator/costs-fieldset.tsx` com os campos de data-model.md `RawInputs.materiaPrima`, `RawInputs.embalagem`, `RawInputs.maoDeObra` e `RawInputs.outrosCustos` (rótulos, ids e dica de contracts/ui.md), legenda "Custos de uma unidade" e "Custo total" de data-model.md `PricingInput.custoTotal` exibido só quando todos os custos são válidos
-- [ ] T036 [US1] Ligar `costs-fieldset.tsx` em `apps/precifica/web/src/components/calculator/calculator.tsx` e o anúncio de erro de T030; rodar `us1-custos.spec.ts` e registrar
+- [x] T034 [P] [US1] Escrever `apps/precifica/web/e2e/us1-custos.spec.ts`: custo total com os 4 campos, vazios valendo zero, E1/E2/E4/E6 digitados, mensagem só após `blur`, mensagem some ao corrigir, `aria-invalid` e `aria-describedby` conforme contracts/ui.md
+- [x] T035 [US1] Criar `apps/precifica/web/src/components/calculator/costs-fieldset.tsx` com os campos de data-model.md `RawInputs.materiaPrima`, `RawInputs.embalagem`, `RawInputs.maoDeObra` e `RawInputs.outrosCustos` (rótulos, ids e dica de contracts/ui.md), legenda "Custos de uma unidade" e "Custo total" de data-model.md `PricingInput.custoTotal` exibido só quando todos os custos são válidos
+- [x] T036 [US1] Ligar `costs-fieldset.tsx` em `apps/precifica/web/src/components/calculator/calculator.tsx` e o anúncio de erro de T030; rodar `us1-custos.spec.ts` e registrar
 
 **Checkpoint US1**: custos e custo total funcionando e testados.
 
