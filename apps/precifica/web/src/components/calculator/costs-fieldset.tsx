@@ -5,6 +5,7 @@ import type { Ref } from "react";
 import { formatMoney } from "../../domain/format";
 import type { CostField, FieldName, FieldParse } from "../../domain/types";
 import { MoneyField } from "./money-field";
+import { GRADE_CAMPOS, StepLegend } from "./step-legend";
 import type { CalculatorState } from "./use-calculator";
 
 /** Campos de custo (contracts/ui.md, "Campos"), na ordem da página. */
@@ -54,30 +55,35 @@ export function CostsFieldset({
   onPausa,
 }: CostsFieldsetProps) {
   return (
-    <fieldset className="flex flex-col gap-4">
-      <legend className="mb-2 text-lg font-semibold text-brand-900">
-        Custos de uma unidade
-      </legend>
-      {CUSTOS.map(({ campo, id, rotulo, dica }, indice) => (
-        <MoneyField
-          key={campo}
-          ref={indice === 0 ? primeiroCampoRef : undefined}
-          id={id}
-          rotulo={rotulo}
-          dica={dica}
-          unidade="R$"
-          texto={campos[campo].texto}
-          interpretacao={fields[campo]}
-          podeMostrarErro={campos[campo].podeMostrarErro}
-          enterKeyHint="next"
-          onDigitar={(texto) => onDigitar(campo, texto)}
-          onSair={() => onSair(campo, rotulo)}
-          onPausa={() => onPausa(campo)}
-        />
-      ))}
+    <fieldset className="min-w-0">
+      <StepLegend numero="01">Custos de uma unidade</StepLegend>
+      <div className={GRADE_CAMPOS}>
+        {CUSTOS.map(({ campo, id, rotulo, dica }, indice) => (
+          <MoneyField
+            key={campo}
+            ref={indice === 0 ? primeiroCampoRef : undefined}
+            id={id}
+            rotulo={rotulo}
+            dica={dica}
+            unidade="R$"
+            placeholder="0,00"
+            texto={campos[campo].texto}
+            interpretacao={fields[campo]}
+            podeMostrarErro={campos[campo].podeMostrarErro}
+            enterKeyHint="next"
+            onDigitar={(texto) => onDigitar(campo, texto)}
+            onSair={() => onSair(campo, rotulo)}
+            onPausa={() => onPausa(campo)}
+          />
+        ))}
+      </div>
       {custoTotal === null ? null : (
-        <p className="font-semibold text-ink tabular-nums">
-          Custo total: {formatMoney(custoTotal)}
+        // O texto "Custo total:" fica direto no <p>, com o valor alinhado à direita.
+        <p className="mt-5 flex flex-wrap items-baseline justify-between gap-x-4 rounded-lg bg-surface px-4 py-3 font-medium text-brand-900 tabular-nums">
+          Custo total:{" "}
+          <strong className="text-lg font-bold wrap-anywhere">
+            {formatMoney(custoTotal)}
+          </strong>
         </p>
       )}
     </fieldset>

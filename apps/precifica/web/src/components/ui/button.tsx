@@ -10,7 +10,7 @@ const buttonVariants = cva(
       variant: {
         primary: "bg-brand-900 text-white hover:bg-brand-700",
         secondary:
-          "border border-border bg-white text-brand-900 hover:bg-surface",
+          "border border-line bg-white text-brand-900 hover:bg-surface",
       },
     },
     defaultVariants: { variant: "primary" },

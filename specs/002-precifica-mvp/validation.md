@@ -1035,13 +1035,18 @@ Feitas nesta sessão (2026-12-03):
 - **Identidade** (SC-010): nome "Precifica" e slogan próprios, paleta verde própria,
   fonte do sistema e favicon próprio (`src/app/icon.svg`).
 
-**Pendentes**, com o responsável testando em dispositivo real (a tarefa continua aberta
-até o registro de data, dispositivo e resultado):
+**Testes em dispositivo real**, feitos pelo responsável sobre o layout revisado
+("Ajuste de layout"), servido localmente em `http://localhost:4173` (build de produção):
 
-- VoiceOver (macOS ou iOS): erros anunciados uma vez ao sair do campo; resultado anunciado
-  depois da pausa; "Resultado copiado." anunciado.
-- Safari/WebKit (iOS ou macOS): fluxo principal, teclado decimal com vírgula, cópia.
-- Zoom real do navegador e escala de texto do sistema.
+| Verificação                                                                                                               | Resultado informado |
+| ------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| VoiceOver: erros anunciados uma vez ao sair do campo; resultado anunciado depois da pausa; "Resultado copiado." anunciado | OK                  |
+| Safari/WebKit: fluxo principal, teclado decimal com vírgula, cópia                                                        | OK                  |
+| Zoom real do navegador e escala de texto do sistema                                                                       | OK                  |
+
+Registro: o responsável informou em 2026-12-03 "Testei, tudo OK". Ele não especificou
+dispositivo, versão do sistema nem versão do navegador; o registro fica com essa lacuna
+declarada, sem completar o que não foi informado.
 
 ### T064 — Verificação na raiz
 
@@ -1100,32 +1105,32 @@ atualizada com a revisão da meta de JS e o LCP medido (T062).
 
 #### Critérios de sucesso × evidência
 
-| SC     | Situação             | Evidência                                                                                              |
-| ------ | -------------------- | ------------------------------------------------------------------------------------------------------ |
-| SC-001 | Atingido             | sem conta; E2E abrem `/` e calculam direto                                                             |
-| SC-002 | Atingido             | uma página, uma rota; quickstart §3                                                                    |
-| SC-003 | Atingido             | `pricing.test.ts`, `parse.test.ts` (177 testes)                                                        |
-| SC-004 | Atingido             | `parse.test.ts`; E2E de erro de campo                                                                  |
-| SC-005 | Atingido             | `us5-copiar.spec.ts` (texto colado = Cenário 2; cópia negada)                                          |
-| SC-006 | Atingido             | `us5-copiar.spec.ts`, `privacidade.spec.ts`                                                            |
-| SC-007 | Atingido no Chromium | `us6-dispositivos.spec.ts`; Safari pendente (T063)                                                     |
-| SC-008 | Atingido             | `privacidade.spec.ts` (0 requisições, com sonda negativa)                                              |
-| SC-009 | Atingido             | `privacidade.spec.ts` (URL e armazenamento)                                                            |
-| SC-010 | Atingido             | T063 (identidade)                                                                                      |
-| SC-011 | Atingido             | quickstart §1 (`Packages in scope: @nativcode/precifica-web`)                                          |
-| SC-012 | Atingido             | 177 de 177                                                                                             |
-| SC-013 | Atingido             | `ls --depth 0` e buscas do §5: nenhum item de "Fora do escopo"                                         |
-| SC-014 | Atingido             | Constitution Check do plano; exceção V aprovada no ADR 0005                                            |
-| SC-015 | **Pendente**         | exige teste com usuários representativos                                                               |
-| SC-016 | **Parcial**          | axe sem violações (início, erro, `ok`, cópia negada) e teclado nos E2E; leitor de tela pendente (T063) |
+| SC     | Situação     | Evidência                                                                                                              |
+| ------ | ------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| SC-001 | Atingido     | sem conta; E2E abrem `/` e calculam direto                                                                             |
+| SC-002 | Atingido     | uma página, uma rota; quickstart §3                                                                                    |
+| SC-003 | Atingido     | `pricing.test.ts`, `parse.test.ts` (177 testes)                                                                        |
+| SC-004 | Atingido     | `parse.test.ts`; E2E de erro de campo                                                                                  |
+| SC-005 | Atingido     | `us5-copiar.spec.ts` (texto colado = Cenário 2; cópia negada)                                                          |
+| SC-006 | Atingido     | `us5-copiar.spec.ts`, `privacidade.spec.ts`                                                                            |
+| SC-007 | Atingido     | `us6-dispositivos.spec.ts`; Safari e zoom real informados OK pelo responsável (T063)                                   |
+| SC-008 | Atingido     | `privacidade.spec.ts` (0 requisições, com sonda negativa)                                                              |
+| SC-009 | Atingido     | `privacidade.spec.ts` (URL e armazenamento)                                                                            |
+| SC-010 | Atingido     | T063 (identidade)                                                                                                      |
+| SC-011 | Atingido     | quickstart §1 (`Packages in scope: @nativcode/precifica-web`)                                                          |
+| SC-012 | Atingido     | 177 de 177                                                                                                             |
+| SC-013 | Atingido     | `ls --depth 0` e buscas do §5: nenhum item de "Fora do escopo"                                                         |
+| SC-014 | Atingido     | Constitution Check do plano; exceção V aprovada no ADR 0005                                                            |
+| SC-015 | **Pendente** | exige teste com usuários representativos                                                                               |
+| SC-016 | Atingido     | axe sem violações (início, erro, `ok`, cópia negada) e teclado nos E2E; VoiceOver informado OK pelo responsável (T063) |
 
 #### Definition of Done (Constitution)
 
 | Item                                          | Situação                                                                         |
 | --------------------------------------------- | -------------------------------------------------------------------------------- |
-| Dor principal resolvida e critérios atendidos | Sim, exceto SC-015 (usuários) e a parte manual de SC-016                         |
+| Dor principal resolvida e critérios atendidos | Sim, exceto SC-015 (teste com usuários)                                          |
 | Escopo mínimo e dependências justificadas     | Sim (§5; plan.md; T006)                                                          |
-| Identidade própria, responsivo e acessível    | Sim no Chromium; VoiceOver e Safari pendentes (T063)                             |
+| Identidade própria, responsivo e acessível    | Sim (E2E no Chromium; VoiceOver, Safari e zoom real no T063)                     |
 | Regras críticas e casos limite testados       | Sim (177 unitários, 118 E2E)                                                     |
 | Lint, typecheck, testes e build               | Sim (T064)                                                                       |
 | Controles de segurança aplicáveis             | Sim (audit, buscas, privacidade); CSP/HSTS na spec de publicação                 |
@@ -1141,7 +1146,82 @@ atualizada com a revisão da meta de JS e o LCP medido (T062).
 2. **Publicação bloqueada** até existir a spec de métricas que respeite a privacidade
    (Constitution, DoD) e a spec de publicação, com cabeçalhos de segurança (CSP, HSTS),
    domínio e rollback.
-3. **T063**: VoiceOver, Safari/WebKit e zoom real do navegador, com o responsável.
+3. **T063**: concluída (OK informado pelo responsável, sem dispositivo e versões especificados).
 4. **SC-015**: teste com usuários representativos.
 5. **JavaScript**: 204.146 bytes contra a meta revisada de 210 KB (folga de ~3%). Qualquer
    dependência nova deve ser medida antes de entrar.
+
+## Ajuste de layout (pós-encerramento, 2026-12-03)
+
+Pedido do responsável: melhorar o layout usando uma imagem de referência (barra de topo,
+formulário em card com etapas "01"/"02" e campos em duas colunas, resultado em card
+verde-floresta com selo de estado, "Como calculamos" e "Limpar campos" abaixo). Guias
+consultados (modern-web-guidance): `forms` (rótulo visível, dica persistente ligada por
+`aria-describedby`; placeholder não substitui rótulo), além dos já aplicados na US6.
+
+Decisões do responsável sobre conflitos com a spec e o contrato:
+
+| Ponto da referência                             | Conflito                                                   | Decisão                                                                                                                 |
+| ----------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Logo e nome "NativCode" no topo                 | FR-017, SC-010 (sem identidade institucional da NativCode) | Barra com a marca do **Precifica** (etiqueta do favicon) e "Calculadora de preço"                                       |
+| "R$ —" sem preço                                | contracts/ui.md e FR-020 (nada monetário fora do `ok`)     | Rótulo "Preço sugerido" e "—" **sem "R$"**, decorativos (`aria-hidden`)                                                 |
+| Dica abaixo do campo; placeholders "0,00" e "0" | contracts/ui.md (dica entre rótulo e campo)                | **Igual à referência**; contracts/ui.md atualizado (campos continuam vazios, margem vazia segue exigindo preenchimento) |
+
+Mudanças:
+
+- `globals.css`: tokens novos (`canvas`, `accent`, `on-dark-muted`, `line`) e cores revisadas
+  (`brand-900` `#1e3b30`, `brand-700` `#2f5d4a`, `surface` `#e2efe4`); fundo da página
+  `canvas`; cor do placeholder. plan.md, "Identidade visual", atualizado.
+- `page.tsx`: barra de topo com a marca, título com `clamp()`, rodapé em duas colunas.
+  `icon.svg` com as cores novas.
+- `money-field.tsx`: unidade dentro da caixa (`aria-hidden`, recuo em `em`), erro e dica
+  abaixo do campo, prop `placeholder`.
+- `step-legend.tsx` (novo): legenda com o número da etapa (`aria-hidden`; o nome do grupo
+  continua "Custos de uma unidade" e "Margem e taxas sobre a venda") e a grade de campos
+  (`minmax(min(100%, 15rem), 1fr)`).
+- `costs-fieldset.tsx` / `rates-fieldset.tsx`: grade de duas colunas, placeholders, faixa do
+  custo total (o texto continua "Custo total: R$ …"), `min-w-0` no `<fieldset>`.
+- `calculator.tsx`: formulário em card; colunas 2:1 com `flex-wrap` (`flex-[2_1_32rem]` e
+  `flex-[1_1_20rem]`), sem breakpoints em px.
+- `result-panel.tsx`: card verde-floresta, selo de estado decorativo, preço com
+  `clamp(1.75rem, 1rem + 6cqi, 3.5rem)`, composição com `wrap-anywhere`.
+- `methodology.tsx`: card com seta (gira ao abrir; sem animação com
+  `prefers-reduced-motion`). `result-actions.tsx`: ícone em "Limpar campos". `button.tsx`:
+  borda clara no botão secundário (decorativa; o botão tem texto).
+- `e2e/helpers.ts`: `lerResultado` passou a ler o texto que chega à tecnologia assistiva
+  (sem os elementos `aria-hidden`). Assim os testes "a área mostra só a orientação"
+  continuam valendo com o selo e o traço decorativos.
+
+Problemas encontrados e corrigidos durante a verificação:
+
+1. Texto a 200% em 320 px com preço longo: `scrollWidth` 377. Primeiro suspeitei da
+   composição no card escuro (acrescentei `wrap-anywhere` às linhas), mas a falha
+   continuou. A sonda mostrou a causa real: o `<fieldset>` tem `min-inline-size:
+min-content` por padrão, e o "R$ 4.000.000,00" da faixa de custo total o alargava.
+   Correção: `min-w-0` nos dois `<fieldset>` e `wrap-anywhere` no valor. Depois:
+   `118 passed`.
+
+Contraste da paleta nova (fórmula WCAG):
+
+| Par                                       | Razão         | Mínimo  |
+| ----------------------------------------- | ------------- | ------- |
+| ink / canvas                              | 16,16         | 4,5     |
+| muted / canvas e branco                   | 6,88 / 7,56   | 4,5     |
+| brand-900 / canvas e branco               | 11,10 / 12,18 | 4,5     |
+| brand-700 (legenda) / branco              | 7,54          | 4,5     |
+| brand-900 / surface (custo total, etapas) | 10,27         | 4,5     |
+| brand-900 / accent (selo)                 | 10,44         | 4,5     |
+| branco / brand-900 (card, botão)          | 12,18         | 4,5     |
+| on-dark-muted / brand-900                 | 8,08          | 4,5     |
+| placeholder e borda (`#6b7280`) / branco  | 4,83          | 4,5 / 3 |
+| danger / branco                           | 6,47          | 4,5     |
+| foco (`#059669`) / canvas e branco        | 3,43 / 3,77   | 3       |
+| branco / brand-700 (hover)                | 7,54          | 4,5     |
+
+Todos atendem. O axe continua sem violações nos E2E.
+
+Verificação: `pnpm exec turbo run lint typecheck test build test:e2e --filter=@nativcode/precifica-web --force`
+código 0 (`Tests 177 passed (177)`, `118 passed (10.5s)`, `Tasks: 5 successful, 5 total`);
+`pnpm lint` código 0; `pnpm format:check` código 0. JavaScript: **204.920 bytes** gzip
+(+774), dentro da meta revisada de 210 KB (215.040 bytes). Conferência visual por captura
+de tela em 1280 px (estado inicial e `ok`) e em 320 px.

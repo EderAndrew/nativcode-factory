@@ -18,22 +18,25 @@ Google modern-web-guidance (`forms`, `validate-input-after-interaction`,
 
 ## Estrutura e nomes acessíveis
 
-| Região         | Elemento                                 | Nome acessível / conteúdo                                             |
-| -------------- | ---------------------------------------- | --------------------------------------------------------------------- |
-| Cabeçalho      | `<header>` com `<h1>`                    | "Precifica" + slogan "Venda pelo preço certo."                        |
-| Formulário     | `<form>` sem envio (`onSubmit` impedido) | nome via `aria-labelledby` = título "Dados do produto"                |
-| Custos         | `<fieldset>` + `<legend>`                | "Custos de uma unidade"; dica sobre "outros custos" (rateio)          |
-| Margem e taxas | `<fieldset>` + `<legend>`                | "Margem e taxas sobre a venda"                                        |
-| Resultado      | `<section>` com `<h2>`                   | "Resultado"                                                           |
-| Ações          | botões `type="button"`                   | "Copiar resultado", "Limpar campos"                                   |
-| Rodapé         | `<footer>`                               | produto, "Uma ferramenta NativCode", metodologia, aviso de estimativa |
+| Região         | Elemento                                 | Nome acessível / conteúdo                                                                               |
+| -------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Cabeçalho      | `<header>` com `<h1>`                    | barra com a marca do Precifica e "Calculadora de preço"; "Precifica" + slogan "Venda pelo preço certo." |
+| Formulário     | `<form>` sem envio (`onSubmit` impedido) | nome via `aria-labelledby` = título "Dados do produto"                                                  |
+| Custos         | `<fieldset>` + `<legend>`                | "Custos de uma unidade"; dica sobre "outros custos" (rateio)                                            |
+| Margem e taxas | `<fieldset>` + `<legend>`                | "Margem e taxas sobre a venda"                                                                          |
+| Resultado      | `<section>` com `<h2>`                   | "Resultado"                                                                                             |
+| Ações          | botões `type="button"`                   | "Copiar resultado", "Limpar campos"                                                                     |
+| Rodapé         | `<footer>`                               | produto, "Uma ferramenta NativCode", metodologia, aviso de estimativa                                   |
 
 ## Campos
 
-Todos: `<label for>` visível acima do campo, dica (quando houver) entre o rótulo e o campo
-e ligada por `aria-describedby`, `type="text"`, `inputmode="decimal"`,
-`autocomplete="off"`, `enterkeyhint="next"` (o último, `done`), sufixo visual "R$" ou "%"
-fora do texto digitado.
+Todos: `<label for>` visível acima do campo, dica (quando houver) **abaixo** do campo e
+ligada por `aria-describedby`, `type="text"`, `inputmode="decimal"`, `autocomplete="off"`,
+`enterkeyhint="next"` (o último, `done`), unidade visual "R$" (à esquerda) ou "%" (à
+direita) dentro da caixa, fora do texto digitado (`aria-hidden`). Placeholder de exemplo de
+formato: "0,00" nos custos e "0" nos percentuais; ele não substitui rótulo nem dica, e o
+campo continua vazio (a margem vazia segue exigindo preenchimento, FR-025). Revisão de
+layout de 2026-12-03, decisão do responsável.
 
 | `id`            | Rótulo                                   | Dica                                                                                                                      |
 | --------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -80,6 +83,11 @@ Estados (data-model.md, `PricingResult`) e o que aparece:
 | `ok`                    | preço sugerido em destaque; custo total; taxas estimadas; lucro estimado; margem efetiva; aviso "Estimativa baseada nos valores informados. Não é lucro líquido contábil."; com margem 0% informada, a nota "Você optou por não incluir margem de lucro." |
 
 - Nenhum estado diferente de `ok` mostra valor monetário como recomendação (nem R$ 0,00).
+  Fora do `ok`, o card mostra o rótulo "Preço sugerido" e um traço "—", sem "R$", ambos
+  decorativos (`aria-hidden`).
+- Selo de estado, decorativo (`aria-hidden`), porque repete o preço ou a orientação:
+  "Preço calculado" (`ok`), "Aguardando dados" (`aguardando-custo`, `aguardando-margem`),
+  "Revise os valores" (demais estados).
 - `role="status"` próprio, visualmente oculto, anuncia após 1.000 ms sem mudança e só se o
   texto mudou: "Preço sugerido: R$ 166,67" ou a mensagem do estado.
 - _Proposta_ (só se a revisão de design confirmar ganho de compreensão): barra horizontal

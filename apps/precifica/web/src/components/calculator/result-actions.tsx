@@ -118,6 +118,18 @@ export function ResultActions({
       ) : null}
       <div>
         <Button variant="secondary" onClick={limpar}>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 20 20"
+            fill="currentColor"
+            className="size-[1.1em] shrink-0"
+          >
+            <path
+              fillRule="evenodd"
+              d="M15.31 11.43a5.5 5.5 0 0 1-9.2 2.47l-.69-.69h2.33a.75.75 0 0 0 0-1.5H4.18a.75.75 0 0 0-.75.75v3.57a.75.75 0 0 0 1.5 0v-2.24l.69.69a7 7 0 0 0 11.7-3.14.75.75 0 1 0-1.45-.4Zm1.26-7.94a.75.75 0 0 0-1.5 0v2.24l-.69-.69a7 7 0 0 0-11.7 3.14.75.75 0 0 0 1.45.4 5.5 5.5 0 0 1 9.2-2.47l.69.69h-2.33a.75.75 0 0 0 0 1.5h3.57a.75.75 0 0 0 .75-.75V3.49Z"
+              clipRule="evenodd"
+            />
+          </svg>
           Limpar campos
         </Button>
       </div>

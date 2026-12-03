@@ -160,14 +160,23 @@ compartilhado novo.
 ## Identidade visual
 
 - **Nome e slogan**: Precifica — "Venda pelo preço certo."
-- **Tokens** (em `globals.css`, `@theme`): `--color-brand-900` `#064E3B` (texto de destaque,
-  preço, botão principal), `--color-brand-700` `#047857` (hover e ações secundárias),
-  `--color-brand-500` `#059669` (só não textual: bordas de foco, barra de composição),
-  `--color-surface` `#ECFDF5`, `--color-ink` `#111827`, `--color-muted` `#4B5563`,
-  `--color-border` `#6B7280`, `--color-danger` `#B91C1C`. Contrastes em research.md §9.
-- **Tipografia**: `system-ui, sans-serif`; preço em destaque com
-  `clamp(2rem, 1.5rem + 2vw, 3rem)`, tabular (`font-variant-numeric: tabular-nums`).
-- **Favicon**: SVG próprio (marca "P" ou etiqueta de preço, cores da marca).
+- **Tokens** (em `globals.css`, `@theme`; revisados em 2026-12-03 com a referência visual
+  aprovada pelo responsável): `--color-brand-900` `#1E3B30` (verde-floresta: títulos, card do
+  resultado, botão principal), `--color-brand-700` `#2F5D4A` (legendas, hover),
+  `--color-brand-500` `#059669` (só contorno de foco), `--color-surface` `#E2EFE4` (faixa do
+  custo total, número das etapas), `--color-canvas` `#F3F5F0` (fundo da página),
+  `--color-accent` `#D9F99D` (selo de estado), `--color-on-dark-muted` `#C7D6CC` (texto
+  secundário no card escuro), `--color-line` `#DFE4DC` (bordas decorativas),
+  `--color-ink` `#111827`, `--color-muted` `#4B5563`, `--color-border` `#6B7280` (borda e
+  placeholder dos campos), `--color-danger` `#B91C1C`. Contrastes em validation.md
+  ("Ajuste de layout").
+- **Layout**: barra de topo com a marca do Precifica; formulário em card branco com as
+  etapas "01" e "02" e campos em grade de duas colunas; resultado em card verde-floresta ao
+  lado (proporção 2:1, `flex-wrap`, sem breakpoints em px).
+- **Tipografia**: `system-ui, sans-serif`; título com `clamp(2.25rem, 1.5rem + 4vw, 3.5rem)`;
+  preço em destaque com `clamp(1.75rem, 1rem + 6cqi, 3.5rem)`, tabular
+  (`font-variant-numeric: tabular-nums`).
+- **Favicon**: SVG próprio (etiqueta de preço, cores da marca), repetido na barra de topo.
 - Rodapé: "Uma ferramenta NativCode" em texto simples, sem logotipo ou cores da NativCode.
 
 ## Estratégia de testes

@@ -3,6 +3,7 @@
 import { useEffect, useRef, type Ref } from "react";
 
 import type { FieldParse } from "../../domain/types";
+import { cn } from "../../lib/utils";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 
@@ -18,6 +19,8 @@ export interface MoneyFieldProps {
   interpretacao: FieldParse;
   podeMostrarErro: boolean;
   enterKeyHint: "next" | "done";
+  /** Exemplo de formato; o rótulo e a dica continuam visíveis (contracts/ui.md). */
+  placeholder?: string;
   obrigatorio?: boolean;
   ref?: Ref<HTMLInputElement>;
   onDigitar: (texto: string) => void;
@@ -26,8 +29,9 @@ export interface MoneyFieldProps {
 }
 
 /**
- * Campo numérico de contracts/ui.md ("Campos"): rótulo e dica acima, texto livre com
- * teclado decimal, unidade só visual e erro que aparece no `blur` ou após a pausa
+ * Campo numérico de contracts/ui.md ("Campos"): rótulo acima, unidade dentro da caixa (só
+ * visual), erro e dica abaixo, ligados por `aria-describedby`; o erro aparece no `blur` ou
+ * após a pausa
  * (modern-web-guidance "validate-input-after-interaction", "accessible-error-announcement").
  */
 export function MoneyField({
@@ -39,6 +43,7 @@ export function MoneyField({
   interpretacao,
   podeMostrarErro,
   enterKeyHint,
+  placeholder,
   obrigatorio = false,
   ref,
   onDigitar,
@@ -59,32 +64,34 @@ export function MoneyField({
     .filter(Boolean)
     .join(" ");
 
-  const unidadeVisual = (
-    <span aria-hidden="true" className="shrink-0 font-medium text-muted">
-      {unidade}
-    </span>
-  );
+  // Unidade dentro da caixa, fora do texto digitado; o recuo em `em` acompanha o zoom.
+  const prefixo = unidade === "R$";
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>{rotulo}</Label>
-      {dica ? (
-        <p id={dicaId} className="text-sm text-muted">
-          {dica}
-        </p>
-      ) : null}
-      <div className="flex items-center gap-2">
-        {unidade === "R$" ? unidadeVisual : null}
+      <div className="relative flex items-center">
+        <span
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute text-sm font-semibold text-muted",
+            prefixo ? "left-3.5" : "right-4",
+          )}
+        >
+          {unidade}
+        </span>
         <Input
           ref={ref}
           id={id}
           inputMode="decimal"
           autoComplete="off"
           enterKeyHint={enterKeyHint}
+          placeholder={placeholder}
           required={obrigatorio}
           value={texto}
           aria-invalid={erro ? "true" : "false"}
           aria-describedby={describedBy || undefined}
+          className={prefixo ? "pl-[2.75em]" : "pr-[2.75em]"}
           onChange={(evento) => {
             onDigitar(evento.target.value);
             clearTimeout(pausa.current);
@@ -95,7 +102,6 @@ export function MoneyField({
             onSair();
           }}
         />
-        {unidade === "%" ? unidadeVisual : null}
       </div>
       {erro ? (
         <p
@@ -116,6 +122,11 @@ export function MoneyField({
             />
           </svg>
           <span>{erro}</span>
+        </p>
+      ) : null}
+      {dica ? (
+        <p id={dicaId} className="text-sm text-muted">
+          {dica}
         </p>
       ) : null}
     </div>

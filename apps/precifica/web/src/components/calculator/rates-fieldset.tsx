@@ -3,6 +3,7 @@
 import type { FieldName, FieldParse } from "../../domain/types";
 import type { FieldHandlers } from "./costs-fieldset";
 import { MoneyField } from "./money-field";
+import { GRADE_CAMPOS, StepLegend } from "./step-legend";
 import type { CalculatorState } from "./use-calculator";
 
 /** Campos percentuais (contracts/ui.md, "Campos"), na ordem da página. */
@@ -40,29 +41,30 @@ export function RatesFieldset({
   onPausa,
 }: RatesFieldsetProps) {
   return (
-    <fieldset className="flex flex-col gap-4">
-      <legend className="mb-2 text-lg font-semibold text-brand-900">
-        Margem e taxas sobre a venda
-      </legend>
-      {PERCENTUAIS.map(
-        ({ campo, id, rotulo, dica, obrigatorio, enterKeyHint }) => (
-          <MoneyField
-            key={campo}
-            id={id}
-            rotulo={rotulo}
-            dica={dica}
-            unidade="%"
-            obrigatorio={obrigatorio}
-            texto={campos[campo].texto}
-            interpretacao={fields[campo]}
-            podeMostrarErro={campos[campo].podeMostrarErro}
-            enterKeyHint={enterKeyHint}
-            onDigitar={(texto) => onDigitar(campo, texto)}
-            onSair={() => onSair(campo, rotulo)}
-            onPausa={() => onPausa(campo)}
-          />
-        ),
-      )}
+    <fieldset className="min-w-0">
+      <StepLegend numero="02">Margem e taxas sobre a venda</StepLegend>
+      <div className={GRADE_CAMPOS}>
+        {PERCENTUAIS.map(
+          ({ campo, id, rotulo, dica, obrigatorio, enterKeyHint }) => (
+            <MoneyField
+              key={campo}
+              id={id}
+              rotulo={rotulo}
+              dica={dica}
+              unidade="%"
+              placeholder="0"
+              obrigatorio={obrigatorio}
+              texto={campos[campo].texto}
+              interpretacao={fields[campo]}
+              podeMostrarErro={campos[campo].podeMostrarErro}
+              enterKeyHint={enterKeyHint}
+              onDigitar={(texto) => onDigitar(campo, texto)}
+              onSair={() => onSair(campo, rotulo)}
+              onPausa={() => onPausa(campo)}
+            />
+          ),
+        )}
+      </div>
     </fieldset>
   );
 }

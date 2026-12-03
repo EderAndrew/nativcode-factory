@@ -33,9 +33,26 @@ export function resultado(page: Page): Locator {
   return page.getByRole("region", { name: "Resultado" });
 }
 
-/** Texto visível da área de resultado, com espaços normalizados. */
+/**
+ * Texto da área de resultado que chega à tecnologia assistiva (sem os elementos
+ * `aria-hidden`, como o selo e o traço decorativo), com espaços normalizados.
+ */
 export async function lerResultado(page: Page): Promise<string> {
-  const texto = await resultado(page).innerText();
+  const texto = await resultado(page).evaluate((el) => {
+    // `innerText` só separa os blocos num elemento renderizado: o clone entra na página,
+    // fora da tela, e sai logo depois da leitura.
+    const copia = el.cloneNode(true) as HTMLElement;
+    copia
+      .querySelectorAll('[aria-hidden="true"]')
+      .forEach((oculto) => oculto.remove());
+    copia.removeAttribute("aria-labelledby");
+    copia.style.position = "absolute";
+    copia.style.left = "-10000px";
+    document.body.append(copia);
+    const texto = copia.innerText;
+    copia.remove();
+    return texto;
+  });
   return texto.replace(/\s+/g, " ").trim();
 }
 

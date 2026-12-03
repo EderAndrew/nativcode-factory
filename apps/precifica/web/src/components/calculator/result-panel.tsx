@@ -28,6 +28,27 @@ function textoDoAnuncio(result: PricingResult): string {
     : mensagem(result);
 }
 
+/** Selo de estado (só visual): repete o que a orientação ou o preço já dizem. */
+function selo(result: PricingResult): string {
+  switch (result.estado) {
+    case "ok":
+      return "Preço calculado";
+    case "aguardando-custo":
+    case "aguardando-margem":
+      return "Aguardando dados";
+    default:
+      return "Revise os valores";
+  }
+}
+
+const ROTULO_PRECO =
+  "text-xs font-semibold tracking-[0.12em] text-on-dark-muted uppercase";
+
+/** Preço em destaque: escala com a largura do card (cqi), máx. 2× o mín. (WCAG 1.4.4); com
+ *  texto a 200% em 320 px o valor quebra em vez de estourar (WCAG 1.4.10). */
+const PRECO =
+  "text-[clamp(1.75rem,1rem+6cqi,3.5rem)] leading-tight font-extrabold wrap-anywhere text-white tabular-nums";
+
 /** Linha da composição: rótulo e valor alinhados, números tabulares. */
 function Linha({
   rotulo,
@@ -40,8 +61,11 @@ function Linha({
 }) {
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-      <dt className="text-ink">{rotulo}</dt>
-      <dd data-testid={id} className="font-semibold text-ink tabular-nums">
+      <dt className="text-on-dark-muted">{rotulo}</dt>
+      <dd
+        data-testid={id}
+        className="font-semibold wrap-anywhere text-white tabular-nums"
+      >
         {valor}
       </dd>
     </div>
@@ -50,30 +74,34 @@ function Linha({
 
 /**
  * Área de resultado (contracts/ui.md). Fora do estado `ok` só há a orientação, sem valor
- * monetário como recomendação (FR-020, FR-026). O anúncio e o "Como calculamos" ficam logo
- * depois da seção, fora dela, para que ela contenha só o resultado.
+ * monetário como recomendação (FR-020, FR-026): o rótulo "Preço sugerido", o traço e o
+ * selo são decorativos (`aria-hidden`) e não mostram "R$". O anúncio e o "Como calculamos"
+ * ficam logo depois da seção, fora dela, para que ela contenha só o resultado.
  */
 export function ResultPanel({ result }: { result: PricingResult }) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <section
         aria-labelledby={TITULO_ID}
-        className="@container flex flex-col gap-3 rounded-xl bg-surface p-4"
+        className="@container flex flex-col gap-5 rounded-2xl bg-brand-900 p-[clamp(1.25rem,3vw,1.75rem)] text-white"
       >
-        <h2 id={TITULO_ID} className="text-xl font-semibold text-brand-900">
-          Resultado
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <h2 id={TITULO_ID} className="text-2xl font-bold">
+            Resultado
+          </h2>
+          <span
+            aria-hidden="true"
+            className="rounded-md bg-accent px-2.5 py-1 text-xs font-bold tracking-[0.08em] text-brand-900 uppercase"
+          >
+            {selo(result)}
+          </span>
+        </div>
         {result.estado === "ok" ? (
           <>
             <dl className="flex flex-col gap-2">
-              <div className="flex flex-col gap-1">
-                <dt className="font-medium text-ink">Preço sugerido</dt>
-                {/* Escala com a largura da área (cqi), máx. 2× o mín. (WCAG 1.4.4); com
-                    texto a 200% em 320 px o valor quebra em vez de estourar (WCAG 1.4.10). */}
-                <dd
-                  data-testid="preco"
-                  className="text-[clamp(1.5rem,1rem+5cqi,3rem)] leading-tight font-bold wrap-anywhere text-brand-900 tabular-nums"
-                >
+              <div className="flex flex-col gap-1 border-b border-white/20 pb-4">
+                <dt className={ROTULO_PRECO}>Preço sugerido</dt>
+                <dd data-testid="preco" className={PRECO}>
                   {formatMoney(result.preco)}
                 </dd>
               </div>
@@ -99,17 +127,26 @@ export function ResultPanel({ result }: { result: PricingResult }) {
               />
             </dl>
             {result.semMargem ? (
-              <p className="text-sm text-muted">
+              <p className="text-sm text-on-dark-muted">
                 Você optou por não incluir margem de lucro.
               </p>
             ) : null}
-            <p className="text-sm text-muted">
+            <p className="text-sm text-on-dark-muted">
               Estimativa baseada nos valores informados. Não é lucro líquido
               contábil.
             </p>
           </>
         ) : (
-          <p className="text-ink">{mensagem(result)}</p>
+          <>
+            <div
+              aria-hidden="true"
+              className="flex flex-col gap-1 border-b border-white/20 pb-4"
+            >
+              <p className={ROTULO_PRECO}>Preço sugerido</p>
+              <p className={PRECO}>—</p>
+            </div>
+            <p className="text-on-dark-muted">{mensagem(result)}</p>
+          </>
         )}
       </section>
       <ResultAnnouncer texto={textoDoAnuncio(result)} />

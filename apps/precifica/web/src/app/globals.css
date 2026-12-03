@@ -1,17 +1,21 @@
 @import "tailwindcss";
 
-/* Identidade do Precifica (plan.md, "Identidade visual"; contrastes em research.md §9).
-   brand-500 só em elementos não textuais (foco, bordas, barra): 3,77:1 sobre branco. */
+/* Identidade do Precifica (plan.md, "Identidade visual"). Contrastes WCAG em
+   validation.md ("Ajuste de layout"): todo texto ≥ 4,5:1; brand-500 só em foco (≥ 3:1). */
 @theme {
   --font-sans: system-ui, sans-serif;
 
-  --color-brand-900: #064e3b;
-  --color-brand-700: #047857;
-  --color-brand-500: #059669;
-  --color-surface: #ecfdf5;
+  --color-brand-900: #1e3b30; /* verde-floresta: títulos, card do resultado, botão */
+  --color-brand-700: #2f5d4a; /* legendas e hover */
+  --color-brand-500: #059669; /* só contorno de foco */
+  --color-surface: #e2efe4; /* faixa do custo total e números das etapas */
+  --color-canvas: #f3f5f0; /* fundo da página */
+  --color-accent: #d9f99d; /* selo de estado do resultado */
+  --color-on-dark-muted: #c7d6cc; /* texto secundário sobre o card escuro */
+  --color-line: #dfe4dc; /* bordas decorativas de cards e divisórias */
   --color-ink: #111827;
   --color-muted: #4b5563;
-  --color-border: #6b7280;
+  --color-border: #6b7280; /* borda e placeholder dos campos (4,83:1) */
   --color-danger: #b91c1c;
 }
 
@@ -20,7 +24,7 @@
    (<meta name="text-scale">; modern-web-guidance "respect-os-text-scale"). */
 @layer base {
   body {
-    background-color: var(--color-white);
+    background-color: var(--color-canvas);
     color: var(--color-ink);
     line-height: 1.5;
     /* Palavras longas quebram em vez de alargar a página (WCAG 1.4.10;
@@ -37,6 +41,11 @@
   input,
   output {
     font-variant-numeric: tabular-nums;
+  }
+
+  ::placeholder {
+    color: var(--color-border);
+    opacity: 1;
   }
 }
 

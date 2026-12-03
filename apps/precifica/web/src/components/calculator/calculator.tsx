@@ -58,17 +58,17 @@ export function Calculator() {
     primeiroCampo.current?.focus();
   }
 
-  // Coluna única no celular; dados | resultado quando cabem duas colunas de 20rem, sem
+  // Coluna única no celular; dados | resultado (2:1) quando cabem 32rem + 20rem, sem
   // breakpoints em px: com texto maior, volta a uma coluna (research.md §9).
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] items-start gap-8">
+    <div className="flex flex-wrap items-start gap-6">
       <form
         aria-labelledby={TITULO_ID}
         noValidate
         onSubmit={(evento) => evento.preventDefault()}
-        className="flex flex-col gap-6"
+        className="flex min-w-0 flex-[2_1_32rem] flex-col gap-6 rounded-2xl border border-line bg-white p-[clamp(1.25rem,3vw,2rem)]"
       >
-        <h2 id={TITULO_ID} className="text-xl font-semibold text-brand-900">
+        <h2 id={TITULO_ID} className="text-2xl font-bold text-brand-900">
           Dados do produto
         </h2>
         <CostsFieldset
@@ -78,11 +78,13 @@ export function Calculator() {
           primeiroCampoRef={primeiroCampo}
           {...handlers}
         />
-        <RatesFieldset campos={state.campos} fields={fields} {...handlers} />
+        <div className="border-t border-line pt-6">
+          <RatesFieldset campos={state.campos} fields={fields} {...handlers} />
+        </div>
         <FieldErrorAnnouncer texto={anunciador.texto} />
       </form>
       {/* Ordem de tabulação de contracts/ui.md: "Como calculamos", copiar, limpar. */}
-      <div className="flex flex-col gap-4">
+      <div className="flex min-w-0 flex-[1_1_20rem] flex-col gap-3">
         <ResultPanel result={result} />
         <ResultActions
           result={result}
