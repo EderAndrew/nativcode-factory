@@ -8,6 +8,8 @@ import {
   FieldErrorAnnouncer,
   useFieldErrorAnnouncer,
 } from "./field-error-announcer";
+import { RatesFieldset } from "./rates-fieldset";
+import { ResultPanel } from "./result-panel";
 import { useCalculator } from "./use-calculator";
 
 const TITULO_ID = "dados-do-produto";
@@ -19,11 +21,11 @@ function interpretar(campo: FieldName, texto: string) {
 }
 
 /**
- * Formulário da calculadora (contracts/ui.md, "Estrutura e nomes acessíveis"). Não há
- * envio: o resultado é atualizado a cada mudança (RN-011).
+ * Formulário da calculadora e área de resultado (contracts/ui.md, "Estrutura e nomes
+ * acessíveis"). Não há envio: o resultado é atualizado a cada mudança (RN-011).
  */
 export function Calculator() {
-  const { state, dispatch, fields } = useCalculator();
+  const { state, dispatch, fields, result } = useCalculator();
   const anunciador = useFieldErrorAnnouncer();
 
   const handlers: FieldHandlers = {
@@ -45,22 +47,26 @@ export function Calculator() {
   };
 
   return (
-    <form
-      aria-labelledby={TITULO_ID}
-      noValidate
-      onSubmit={(evento) => evento.preventDefault()}
-      className="flex flex-col gap-6"
-    >
-      <h2 id={TITULO_ID} className="text-xl font-semibold text-brand-900">
-        Dados do produto
-      </h2>
-      <CostsFieldset
-        campos={state.campos}
-        fields={fields}
-        custoTotal={sumCosts(fields)}
-        {...handlers}
-      />
-      <FieldErrorAnnouncer texto={anunciador.texto} />
-    </form>
+    <div className="flex flex-col gap-8">
+      <form
+        aria-labelledby={TITULO_ID}
+        noValidate
+        onSubmit={(evento) => evento.preventDefault()}
+        className="flex flex-col gap-6"
+      >
+        <h2 id={TITULO_ID} className="text-xl font-semibold text-brand-900">
+          Dados do produto
+        </h2>
+        <CostsFieldset
+          campos={state.campos}
+          fields={fields}
+          custoTotal={sumCosts(fields)}
+          {...handlers}
+        />
+        <RatesFieldset campos={state.campos} fields={fields} {...handlers} />
+        <FieldErrorAnnouncer texto={anunciador.texto} />
+      </form>
+      <ResultPanel result={result} />
+    </div>
   );
 }

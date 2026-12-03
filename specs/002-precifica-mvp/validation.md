@@ -473,6 +473,78 @@ Custos e custo total funcionando e testados. **Atingido.**
 
 ## Phase 4 — US2
 
+Data: 2026-12-03.
+
+### T037 — `e2e/us2-margem.spec.ts`
+
+10 testes: legenda "Margem e taxas sobre a venda", rótulo, `required` e a dica de margem ×
+acréscimo como descrição acessível; estado inicial (Cenário 7); Cenários 1, 3/10 (nota "Você
+optou por não incluir margem de lucro."), 8 e 9; E9 com ponto e com vírgula (custo
+R$ 100,00 e margem 4,99% → R$ 105,26); margem `100` e `-5` recusadas, com a mensagem do
+campo e sem `R$` no resultado; Cenário 6 completo (o preço válido anterior some quando o
+custo fica negativo); axe sem violações no estado `ok`.
+
+O Cenário 9 da spec tem taxas de 10%, mas o campo de taxas entra na Phase 5: aqui ele roda
+com taxas vazias (mesmo estado, `aguardando-margem`); o caso com 10% fica para a US3.
+
+Antes da implementação (build atual, projeto `computador`): `10 failed`.
+
+### T038 — `rates-fieldset.tsx`
+
+`<fieldset>` com a legenda "Margem e taxas sobre a venda" e o campo `margem` (rótulo e dica
+de contracts/ui.md, unidade "%", `required`, `enterkeyhint="next"`; as taxas entram no
+T042).
+
+### T039 — `result-panel.tsx`
+
+`<section aria-labelledby>` com o título "Resultado". No estado `ok`, "Preço sugerido" e o
+valor em destaque (`clamp(2rem, 1.5rem + 2vw, 3rem)`, `tabular-nums`) e, com margem 0%
+informada, a nota. Nos outros estados, só a mensagem de contracts/ui.md, sem valor
+monetário. O `switch` já cobre os 6 estados, inclusive `percentuais-invalidos` (com a soma
+formatada) e `acima-do-limite`, porque `PricingResult` é uma união e o TypeScript exige
+todos os casos; o T042 confere a mensagem de `percentuais-invalidos` com o E2E da US3.
+
+### T040 — Ligação
+
+`calculator.tsx` passou a renderizar o `<form>` (custos, margem e o anunciador) e, fora dele,
+a área de resultado.
+
+`pnpm exec turbo run lint typecheck test build test:e2e --filter=@nativcode/precifica-web --force`,
+código 0:
+
+```text
+@nativcode/precifica-web:test:       Tests  169 passed (169)
+@nativcode/precifica-web:test:e2e:   44 passed (5.0s)
+ Tasks:    5 successful, 5 total
+```
+
+Os 44 E2E são 4 de fumaça, 8 da US1 e 10 da US2, cada um em `celular` e `computador`.
+Testes da US2 (2 execuções cada):
+
+```text
+Cenário 1: custo R$ 100,00 e margem 20% → R$ 125,00
+Cenário 6: custo negativo não mostra preço, nem o último válido
+Cenário 8: arredonda para cima ao centavo (R$ 14,29)
+Cenário 9: margem vazia orienta e não recomenda preço
+Cenários 3 e 10: margem 0% informada calcula e mostra a nota
+E9: margem com ponto ou vírgula
+margem -5 é recusada e não há preço
+margem 100 é recusada e não há preço
+margem: legenda, rótulo, obrigatoriedade e explicação de margem × acréscimo
+resultado: estado inicial orienta a informar um custo (Cenário 7)
+```
+
+Na raiz: `pnpm lint` código 0 (`check-boundaries: 3 pacote(s) verificado(s), nenhuma
+violação.`); `pnpm format:check` código 0.
+
+Correção de registro: a seção da Phase 3 diz "8 de fumaça"; o arquivo `smoke.spec.ts` tem 4
+testes, executados nos 2 projetos (8 execuções). Os 24 E2E da Phase 3 eram 4 + 8 testes ×
+2 projetos.
+
+### Checkpoint US2
+
+Preço sugerido com custo e margem; orientações de margem vazia e de 0%. **Atingido.**
+
 ## Phase 5 — US3
 
 ## Phase 6 — US4

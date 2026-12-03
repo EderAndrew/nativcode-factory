@@ -128,10 +128,10 @@ o custo.
 0% mostra a nota (Cenário 10), 100% é recusada; com taxas vazias, o preço aparece (Cenários 1,
 3 e 8).
 
-- [ ] T037 [P] [US2] Escrever `apps/precifica/web/e2e/us2-margem.spec.ts`: Cenários 1, 3, 8, 9 e 10; margem `100` e `-5` recusadas; margem com ponto e com vírgula (E9)
-- [ ] T038 [US2] Criar `apps/precifica/web/src/components/calculator/rates-fieldset.tsx` com a legenda "Margem e taxas sobre a venda" e o campo de data-model.md `RawInputs.margem` (rótulo e dica de contracts/ui.md, obrigatoriedade de data-model.md `RawInputs.margem`)
-- [ ] T039 [US2] Criar `apps/precifica/web/src/components/calculator/result-panel.tsx` mostrando, por estado de data-model.md `PricingResult`, as mensagens de contracts/ui.md "Área de resultado" e, no estado `ok`, o preço sugerido em destaque e a nota de data-model.md `PricingInput.margemInformadaZero`; nenhum valor monetário fora do estado `ok`
-- [ ] T040 [US2] Ligar `rates-fieldset.tsx` e `result-panel.tsx` em `apps/precifica/web/src/components/calculator/calculator.tsx`; rodar `us2-margem.spec.ts` e registrar
+- [x] T037 [P] [US2] Escrever `apps/precifica/web/e2e/us2-margem.spec.ts`: Cenários 1, 3, 8, 9 e 10; margem `100` e `-5` recusadas; margem com ponto e com vírgula (E9)
+- [x] T038 [US2] Criar `apps/precifica/web/src/components/calculator/rates-fieldset.tsx` com a legenda "Margem e taxas sobre a venda" e o campo de data-model.md `RawInputs.margem` (rótulo e dica de contracts/ui.md, obrigatoriedade de data-model.md `RawInputs.margem`)
+- [x] T039 [US2] Criar `apps/precifica/web/src/components/calculator/result-panel.tsx` mostrando, por estado de data-model.md `PricingResult`, as mensagens de contracts/ui.md "Área de resultado" e, no estado `ok`, o preço sugerido em destaque e a nota de data-model.md `PricingInput.margemInformadaZero`; nenhum valor monetário fora do estado `ok`
+- [x] T040 [US2] Ligar `rates-fieldset.tsx` e `result-panel.tsx` em `apps/precifica/web/src/components/calculator/calculator.tsx`; rodar `us2-margem.spec.ts` e registrar
 
 **Checkpoint US2**: preço sugerido com custo e margem; orientações de margem vazia e 0%.
 
