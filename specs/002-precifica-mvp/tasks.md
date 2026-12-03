@@ -159,12 +159,12 @@ mostra a mensagem de soma e nenhum preço.
 **Independent Test**: Cenários 1–12 mostram preço, custo total, taxas, lucro e margem efetiva
 corretos; leitor de tela recebe um anúncio só após a pausa.
 
-- [ ] T044 [P] [US4] Escrever `apps/precifica/web/e2e/us4-resultado.spec.ts`: composição completa nos Cenários 1, 2, 4 e 8 (soma = preço), aviso de estimativa, "Como calculamos" acessível por teclado, anúncio de `role="status"` só após 1.000 ms sem mudança e só quando o texto muda, estado `acima-do-limite`, axe sem violações nos estados erro e `ok`
-- [ ] T045 [US4] Completar `apps/precifica/web/src/components/calculator/result-panel.tsx` com custo total, taxas estimadas, lucro estimado, margem efetiva (data-model.md `PricingResult`, estado `ok`) e o aviso "Estimativa baseada nos valores informados. Não é lucro líquido contábil."
-- [ ] T046 [US4] Criar `apps/precifica/web/src/components/calculator/result-announcer.tsx` (`role="status"` oculto, debounce de 1.000 ms, anuncia só quando o texto muda; contracts/ui.md "Área de resultado") e ligá-lo em `result-panel.tsx`
-- [ ] T047 [US4] Criar `apps/precifica/web/src/components/calculator/methodology.tsx` (`<details>` "Como calculamos": fórmula, margem × acréscimo sobre o custo, arredondamento ao centavo) e usar no resultado; resumo da metodologia e aviso no rodapé de `apps/precifica/web/src/app/page.tsx`
-- [ ] T048 [US4] Decidir a barra de composição (contracts/ui.md, "Proposta"): implementar em `apps/precifica/web/src/components/calculator/composition-bar.tsx` (decorativa, `aria-hidden`, cor `brand-500` só não textual) só se melhorar a leitura no celular, ou registrar em `validation.md` por que ficou fora
-- [ ] T049 [US4] Rodar `us4-resultado.spec.ts` e registrar
+- [x] T044 [P] [US4] Escrever `apps/precifica/web/e2e/us4-resultado.spec.ts`: composição completa nos Cenários 1, 2, 4 e 8 (soma = preço), aviso de estimativa, "Como calculamos" acessível por teclado, anúncio de `role="status"` só após 1.000 ms sem mudança e só quando o texto muda, estado `acima-do-limite`, axe sem violações nos estados erro e `ok`
+- [x] T045 [US4] Completar `apps/precifica/web/src/components/calculator/result-panel.tsx` com custo total, taxas estimadas, lucro estimado, margem efetiva (data-model.md `PricingResult`, estado `ok`) e o aviso "Estimativa baseada nos valores informados. Não é lucro líquido contábil."
+- [x] T046 [US4] Criar `apps/precifica/web/src/components/calculator/result-announcer.tsx` (`role="status"` oculto, debounce de 1.000 ms, anuncia só quando o texto muda; contracts/ui.md "Área de resultado") e ligá-lo em `result-panel.tsx`
+- [x] T047 [US4] Criar `apps/precifica/web/src/components/calculator/methodology.tsx` (`<details>` "Como calculamos": fórmula, margem × acréscimo sobre o custo, arredondamento ao centavo) e usar no resultado; resumo da metodologia e aviso no rodapé de `apps/precifica/web/src/app/page.tsx`
+- [x] T048 [US4] Decidir a barra de composição (contracts/ui.md, "Proposta"): implementar em `apps/precifica/web/src/components/calculator/composition-bar.tsx` (decorativa, `aria-hidden`, cor `brand-500` só não textual) só se melhorar a leitura no celular, ou registrar em `validation.md` por que ficou fora
+- [x] T049 [US4] Rodar `us4-resultado.spec.ts` e registrar
 
 **Checkpoint US4**: resultado completo, explicado e acessível. **MVP funcional** (US1–US4).
 

@@ -608,6 +608,122 @@ Cálculo completo com taxas e validação da soma. **Atingido.**
 
 ## Phase 6 — US4
 
+Data: 2026-12-03.
+
+### T044 — `e2e/us4-resultado.spec.ts`
+
+12 testes:
+
+- composição exata nos Cenários 1, 2, 4 e 8 (preço, custo total, taxas estimadas, lucro
+  estimado e margem efetiva), soma custo + taxas + lucro = preço ao centavo e o aviso de
+  estimativa;
+- rótulos da composição (`<dt>`) e atualização sem botão ao mudar um custo, com axe no
+  estado `ok`;
+- fora do `ok`: sem composição, sem `R$` e sem aviso (US4, cenário 5);
+- `acima-do-limite` (4 custos de R$ 1.000.000,00 e margem 96,01%) com a mensagem do FR-022;
+- axe com erro de campo visível;
+- "Como calculamos" alcançado com `Tab` a partir do último campo e aberto com `Enter`, com
+  a fórmula, margem × acréscimo e arredondamento para cima;
+- rodapé com o resumo da metodologia, o aviso de estimativa e "Uma ferramenta NativCode";
+- anúncio do `role="status"`: nada antes de 1.000 ms sem mudança, a espera reinicia a cada
+  mudança, e um texto igual ao último anunciado não gera mutação no elemento (contada com
+  `MutationObserver`); a mudança para outro estado anuncia a orientação.
+
+Os testes de anúncio usam o relógio controlado do Playwright (`page.clock`). Duas correções
+no próprio teste até ficar estável: esperar a tela refletir cada mudança antes de avançar o
+relógio, e pausar o relógio depois de abrir a página (`clock.install()` deixa o tempo falso
+correr em tempo real, e as esperas do `expect` disparavam o timer). Depois disso, 3 rodadas
+seguidas com `24 passed`.
+
+Antes da implementação (build atual, projeto `computador`): `9 failed`, `3 passed`. Os 3
+que já passavam cobrem comportamento anterior (estado sem preço, limite, axe com erro) e
+ficam como proteção.
+
+### T045 — Composição em `result-panel.tsx`
+
+No estado `ok`, um `<dl>` com "Preço sugerido" em destaque e as linhas "Custo total",
+"Taxas estimadas", "Lucro estimado" e "Margem efetiva" (`tabular-nums`), a nota de margem 0%
+quando houver e o aviso "Estimativa baseada nos valores informados. Não é lucro líquido
+contábil."
+
+### T046 — `result-announcer.tsx`
+
+`role="status"` visualmente oculto (`#anuncio-resultado`): agenda o texto 1.000 ms depois
+da última mudança e só o publica se for diferente do último anunciado; o texto da abertura
+da página não é anunciado. Texto: "Preço sugerido: R$ …" no `ok`, ou a mensagem do estado.
+
+### T047 — `methodology.tsx` e rodapé
+
+`<details>` "Como calculamos" com a fórmula `Preço = Custo ÷ (1 − (Margem + Taxas) ÷ 100)`,
+a diferença entre margem e acréscimo sobre o custo (custo 100 e margem 20% → 125; acréscimo
+de 20% → 120, lucro de 16,67% do preço), as taxas como percentual do preço e o
+arredondamento para cima ao centavo. Sem valores em reais, para não parecer recomendação.
+O rodapé de `page.tsx` ganhou o resumo da metodologia e o aviso de estimativa.
+
+Decisão de estrutura: o anúncio e o "Como calculamos" ficam logo depois da `<section>`
+"Resultado", dentro do mesmo bloco, e não dentro dela. A ordem de tabulação de contracts/ui.md
+se mantém (campos → "Como calculamos" → ações), e a seção contém só o resultado (sem o texto
+oculto do anúncio nem o resumo do `<details>`).
+
+### T048 — Barra de composição: fora do MVP
+
+Não implementada. contracts/ui.md e a spec condicionam a barra a uma revisão de design que
+confirme ganho de compreensão, e não há essa evidência: não houve revisão de design nem
+teste com pessoas nesta fase. Os valores já aparecem em texto, com rótulos, em ordem; nos
+Cenários 1, 3, 4 e 10 uma das partes é zero e a barra teria só 1 ou 2 segmentos. Fica como
+candidata para depois do teste com usuários (SC-015).
+
+### T049 — Execução
+
+`pnpm exec turbo run lint typecheck test build test:e2e --filter=@nativcode/precifica-web --force`,
+código 0:
+
+```text
+@nativcode/precifica-web:test:       Tests  169 passed (169)
+@nativcode/precifica-web:test:e2e:   84 passed (7.5s)
+ Tasks:    5 successful, 5 total
+```
+
+Os 84 E2E são 4 de fumaça, 8 da US1, 10 da US2, 8 da US3 e 12 da US4, cada um em
+`celular` e `computador`. Testes da US4 (2 execuções cada):
+
+```text
+Como calculamos (FR-019) › abre pelo teclado e explica fórmula, margem e arredondamento
+Como calculamos (FR-019) › rodapé resume a metodologia e avisa que é estimativa
+anúncio do resultado (NFR-017) › anuncia só após 1.000 ms sem mudança
+anúncio do resultado (NFR-017) › não repete quando o texto anunciado não muda
+composição do preço › Cenário 1: valores exatos e soma = preço
+composição do preço › Cenário 2: valores exatos e soma = preço
+composição do preço › Cenário 4: valores exatos e soma = preço
+composição do preço › Cenário 8: valores exatos e soma = preço
+composição do preço › acima do limite: mensagem e nenhum preço
+composição do preço › axe sem violações com erro de campo visível
+composição do preço › rótulos da composição e atualização sem botão (US4, cenário 1)
+composição do preço › sem preço fora do estado ok: nem composição, nem aviso (US4, cenário 5)
+```
+
+Na raiz: `pnpm lint` código 0 (`check-boundaries: 3 pacote(s) verificado(s), nenhuma
+violação.`); `pnpm format:check` código 0.
+
+### Risco antecipado para o T062: JavaScript acima da meta
+
+Medição preliminar (a oficial é o T062): os 7 chunks referenciados por `out/index.html`
+somam **203.068 bytes com `gzip -9`** (~198 KB), acima da meta de 150 KB de plan.md
+("Performance Goals"). Por chunk (gzip): 71.589 (React DOM), 49.739, 39.390, 28.862 (Zod),
+6.019, 3.936 e 3.533. Sem o Zod, o restante (framework Next.js + React) já soma ~174 KB.
+
+Tentativa feita e desfeita: trocar `import * as z from "zod/mini"` por imports nomeados não
+mudou nada (o chunk do Zod continuou com 28.862 bytes). O arquivo voltou ao original.
+
+A meta parece incompatível com a linha de base do Next.js 16 + React 19 com Turbopack.
+Opções a decidir no T062: medir com o critério do Lighthouse (transferência real) para
+confirmar, revisar a meta no plano com justificativa, ou reduzir o JS (por exemplo,
+validar sem Zod, contra a spec, que pede Zod). Nenhuma delas foi aplicada.
+
+### Checkpoint US4
+
+Resultado completo, explicado e acessível. **Atingido.** MVP funcional (US1–US4).
+
 ## Phase 7 — US6
 
 ## Phase 8 — US5

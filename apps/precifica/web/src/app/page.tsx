@@ -12,8 +12,20 @@ export default function Home() {
         <Calculator />
       </main>
 
-      <footer className="border-t border-border pt-4 text-sm text-muted">
-        <p>Precifica: calcule o preço de venda do seu produto.</p>
+      <footer className="flex flex-col gap-2 border-t border-border pt-4 text-sm text-muted">
+        <p>
+          <strong className="text-ink">Precifica</strong>: calcule o preço de
+          venda do seu produto.
+        </p>
+        <p>
+          O preço sugerido cobre o custo de uma unidade, as taxas percentuais
+          sobre a venda e a margem de lucro desejada, calculada sobre o preço de
+          venda (e não como acréscimo sobre o custo).
+        </p>
+        <p>
+          Os resultados são uma estimativa baseada nos valores informados, não o
+          lucro líquido contábil.
+        </p>
         <p>Uma ferramenta NativCode</p>
       </footer>
     </div>

@@ -1,5 +1,7 @@
 import { formatMoney, formatPercent } from "../../domain/format";
 import type { PricingResult } from "../../domain/types";
+import { Methodology } from "./methodology";
+import { ResultAnnouncer } from "./result-announcer";
 
 const TITULO_ID = "resultado-titulo";
 
@@ -19,39 +21,97 @@ function mensagem(result: Exclude<PricingResult, { estado: "ok" }>): string {
   }
 }
 
+/** Texto anunciado pelo `role="status"` do resultado. */
+function textoDoAnuncio(result: PricingResult): string {
+  return result.estado === "ok"
+    ? `Preço sugerido: ${formatMoney(result.preco)}`
+    : mensagem(result);
+}
+
+/** Linha da composição: rótulo e valor alinhados, números tabulares. */
+function Linha({
+  rotulo,
+  valor,
+  id,
+}: {
+  rotulo: string;
+  valor: string;
+  id: string;
+}) {
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+      <dt className="text-ink">{rotulo}</dt>
+      <dd data-testid={id} className="font-semibold text-ink tabular-nums">
+        {valor}
+      </dd>
+    </div>
+  );
+}
+
 /**
- * Área de resultado. Fora do estado `ok` só há a orientação, sem valor monetário como
- * recomendação (FR-020, FR-026).
+ * Área de resultado (contracts/ui.md). Fora do estado `ok` só há a orientação, sem valor
+ * monetário como recomendação (FR-020, FR-026). O anúncio e o "Como calculamos" ficam logo
+ * depois da seção, fora dela, para que ela contenha só o resultado.
  */
 export function ResultPanel({ result }: { result: PricingResult }) {
   return (
-    <section
-      aria-labelledby={TITULO_ID}
-      className="flex flex-col gap-3 rounded-xl bg-surface p-4"
-    >
-      <h2 id={TITULO_ID} className="text-xl font-semibold text-brand-900">
-        Resultado
-      </h2>
-      {result.estado === "ok" ? (
-        <>
-          <dl className="flex flex-col gap-1">
-            <dt className="font-medium text-ink">Preço sugerido</dt>
-            <dd
-              data-testid="preco"
-              className="text-[clamp(2rem,1.5rem+2vw,3rem)] leading-tight font-bold text-brand-900 tabular-nums"
-            >
-              {formatMoney(result.preco)}
-            </dd>
-          </dl>
-          {result.semMargem ? (
+    <div className="flex flex-col gap-4">
+      <section
+        aria-labelledby={TITULO_ID}
+        className="flex flex-col gap-3 rounded-xl bg-surface p-4"
+      >
+        <h2 id={TITULO_ID} className="text-xl font-semibold text-brand-900">
+          Resultado
+        </h2>
+        {result.estado === "ok" ? (
+          <>
+            <dl className="flex flex-col gap-2">
+              <div className="flex flex-col gap-1">
+                <dt className="font-medium text-ink">Preço sugerido</dt>
+                <dd
+                  data-testid="preco"
+                  className="text-[clamp(2rem,1.5rem+2vw,3rem)] leading-tight font-bold text-brand-900 tabular-nums"
+                >
+                  {formatMoney(result.preco)}
+                </dd>
+              </div>
+              <Linha
+                id="custo-total"
+                rotulo="Custo total"
+                valor={formatMoney(result.custoTotal)}
+              />
+              <Linha
+                id="taxas-estimadas"
+                rotulo="Taxas estimadas"
+                valor={formatMoney(result.taxas)}
+              />
+              <Linha
+                id="lucro-estimado"
+                rotulo="Lucro estimado"
+                valor={formatMoney(result.lucro)}
+              />
+              <Linha
+                id="margem-efetiva"
+                rotulo="Margem efetiva"
+                valor={formatPercent(result.margemEfetiva)}
+              />
+            </dl>
+            {result.semMargem ? (
+              <p className="text-sm text-muted">
+                Você optou por não incluir margem de lucro.
+              </p>
+            ) : null}
             <p className="text-sm text-muted">
-              Você optou por não incluir margem de lucro.
+              Estimativa baseada nos valores informados. Não é lucro líquido
+              contábil.
             </p>
-          ) : null}
-        </>
-      ) : (
-        <p className="text-ink">{mensagem(result)}</p>
-      )}
-    </section>
+          </>
+        ) : (
+          <p className="text-ink">{mensagem(result)}</p>
+        )}
+      </section>
+      <ResultAnnouncer texto={textoDoAnuncio(result)} />
+      <Methodology />
+    </div>
   );
 }
