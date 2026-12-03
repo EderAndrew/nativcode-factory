@@ -208,3 +208,92 @@
     white-space: nowrap !important;
   }
 }
+
+/* Cabeçalho: menu recolhido em popover e navegação em linha quando a linha cabe
+   (research.md §6; guia `navbar`). Fora de camada para vencer os utilitários do Tailwind
+   no botão e na linha. O script põe `is-wide` no cabeçalho; sem script ele fica recolhido. */
+.site-header {
+  /* Recolhido: a 200% a marca e o botão podem quebrar linha sem rolagem horizontal. */
+  .header-inner {
+    flex-wrap: wrap;
+  }
+
+  .menu-button {
+    anchor-name: --menu-button;
+  }
+
+  .site-menu {
+    position: fixed;
+    inset: auto;
+    inset-inline-end: 1rem;
+    /* Sem Anchor Positioning vale o deslocamento fixo, perto da altura do cabeçalho;
+       com ele, a lista fica logo abaixo do botão. */
+    inset-block-start: 4.5rem;
+    inset-block-start: anchor(--menu-button bottom);
+    inline-size: min(80dvw, 20rem);
+    max-inline-size: calc(100dvw - 2rem);
+    block-size: fit-content;
+    max-block-size: calc(100dvh - 6rem);
+    margin: 0.5rem 0 0;
+    padding: 0.5rem;
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+    background-color: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 0.15);
+  }
+
+  /* `:popover-open` junto da classe do polyfill: sem `:is()`, navegadores sem o
+     pseudo-seletor descartariam a regra inteira. */
+  .site-menu:is(:popover-open, .\:popover-open) {
+    display: grid;
+    gap: 0.25rem;
+  }
+}
+
+.site-header.is-wide {
+  .header-inner {
+    flex-wrap: nowrap;
+  }
+
+  /* Largura natural mensurável: nada encolhe nem quebra linha. */
+  .header-inner > * {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .menu-button {
+    display: none;
+  }
+
+  .site-menu {
+    position: static;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    inline-size: auto;
+    max-inline-size: none;
+    block-size: auto;
+    max-block-size: none;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background-color: transparent;
+    box-shadow: none;
+  }
+}
+
+/* Durante a medição nada anima (guia `navbar`). */
+.site-header.is-measuring * {
+  transition: none !important;
+}
+
+/* Antes de o polyfill carregar, o menu não aparece aberto. */
+@supports not selector(:popover-open) {
+  [popover]:not(.\:popover-open) {
+    display: none;
+  }
+}

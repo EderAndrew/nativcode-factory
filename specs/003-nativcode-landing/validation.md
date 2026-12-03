@@ -686,6 +686,120 @@ All matched files use Prettier code style!
 
 ## Phase 6 — US4 Navegar pelo celular
 
+Antes da UI: guia `navbar` do Modern Web Guidance (um único `<nav>`, lista
+`popover="auto"` com `popovertarget`/`aria-controls`, `is-wide` por medição sem breakpoint,
+`setAttribute`/`removeAttribute`, `anchor()` com deslocamento fixo antes, polyfill só sem
+suporte nativo e `:is(:popover-open, .\:popover-open)`).
+
+### T037 — E2E de US4 (falha esperada)
+
+`apps/site/web/e2e/us4-celular.spec.ts`, no build anterior ao menu (cabeçalho sempre em
+linha):
+
+```text
+$ rtk proxy pnpm exec playwright test e2e/us4-celular.spec.ts --reporter=list
+  ✘ [celular]    forma do cabeçalho conforme a largura
+  ✘ [computador] forma do cabeçalho conforme a largura
+  ✘ [celular]    o botão Menu informa o estado do menu (cenário 2)
+  ✘ [celular]    escolher uma seção fecha o menu e leva até ela (cenário 2)
+  ✘ [celular]    Esc fecha o menu e o foco volta ao botão (cenário 3)
+  ✘ [celular]    ordem de foco do contrato, com foco visível ≥ 2 px (cenário 4)
+  ✘ [celular]    alvos de toque com pelo menos 44 × 44 px (NFR-007)
+  ✘ [celular]    sem rolagem horizontal, também com texto a 200% (cenário 1)
+  ✘ [computador] sem rolagem horizontal, também com texto a 200% (cenário 1)
+  ✘ [celular]    acessibilidade (axe), com o menu fechado e aberto
+  ✘ [celular]    polyfill … é baixado quando o navegador não tem Popover
+  ✘ [computador] polyfill … é baixado quando o navegador não tem Popover
+  ✘ [celular]    sem JavaScript … o menu recolhido abre pelo popover nativo
+  ✘ [computador] sem JavaScript … o menu recolhido abre pelo popover nativo
+  14 failed
+  3 skipped
+  7 passed (2.4m)
+EXIT=1
+```
+
+Os 7 que já passavam verificam o que a moldura da Phase 2 cumpre: ordem de foco e alvos no
+computador, rolagem suave só sem movimento reduzido (`globals.css`), axe no computador e
+"polyfill não é baixado com Popover nativo" (vazio enquanto não há polyfill; passa a ter
+sentido junto com o teste do caso contrário).
+
+Como o estado "expandido" é lido: o Playwright só lê `aria-expanded`, e com
+`popovertarget` o estado vem do navegador. O teste lê a árvore de acessibilidade do
+Chromium pelo CDP (`Accessibility.getFullAXTree`), que é o que um leitor de tela recebe.
+
+Ajuste do teste durante a implementação: a primeira versão esperava que, a 1280 px com
+texto a 200%, a linha deixasse de caber e o menu recolhesse. Não deixa: marca e links
+cabem em 1280 px mesmo a 200%. O teste passou a exigir o menu recolhido só a 320 px e
+ganhou outro, só no computador, que estreita a janela para 360 px (menu recolhe) e volta a
+1280 px (links em linha): a mudança de forma por medição, sem breakpoint.
+
+### T038–T039 — Menu recolhido e polyfill
+
+- `src/components/site-header.tsx`: botão "Menu" (ícone `aria-hidden` + texto) com
+  `popoverTarget`/`popoverTargetAction`/`aria-controls`, seguido da lista
+  `#menu-principal` com `popover="auto"`. Um `ResizeObserver` no cabeçalho e na lista mede
+  a linha com `is-wide` + `is-measuring`: se cabe, fica `is-wide` e sem o atributo
+  `popover`; se não, volta o atributo. Recolhido, só mede de novo quando o cabeçalho
+  cresce. Um popover aberto fica na camada superior, fora da linha: a medição tira o
+  atributo e, se a forma continuar recolhida, reabre com `showPopover({ source })`.
+  Clique num link da lista fecha o popover (`hidePopover()`). Esc, clique fora e
+  devolução do foco ficam com o popover nativo.
+- Polyfill: `import("@oddbird/popover-polyfill")` só quando
+  `!Object.hasOwn(HTMLElement.prototype, "popover")`, num chunk separado (3 797 bytes
+  gzip), fora do JS inicial.
+- `src/app/globals.css`, fora de camada para vencer os utilitários do Tailwind: lista
+  `position: fixed` com `inset-block-start: 4.5rem` antes de
+  `anchor(--menu-button bottom)`, `min(80dvw, 20rem)`, altura limitada a `100dvh - 6rem`;
+  aberta com `.site-menu:is(:popover-open, .\:popover-open)`; `is-wide` volta a lista ao
+  fluxo e esconde o botão; `is-measuring` sem transições; `@supports not
+selector(:popover-open)` esconde popovers antes de o polyfill carregar. Recolhido, a
+  linha quebra (`flex-wrap`); em linha, `nowrap` e nada encolhe, para a medição valer.
+
+```text
+$ rtk proxy pnpm exec playwright test e2e/us4-celular.spec.ts --reporter=list
+  4 skipped
+  22 passed (4.6s)
+EXIT=0
+```
+
+Os 4 pulados são por projeto: 3 testes do botão Menu no computador (não há botão) e o de
+estreitar a janela no celular.
+
+Conferência no Chromium (build final, script temporário, servidor local; menu aberto no
+celular):
+
+```text
+light 320  axe [] externos 0 erros [] menu [48, 64, 256, 158] botao [207, 12, 97, 44]
+light 1280 axe [] externos 0 erros [] menu [937, 12, 255, 44] botao null
+dark 320   axe [] externos 0 erros [] menu [48, 64, 256, 158] botao [207, 12, 97, 44]
+dark 1280  axe [] externos 0 erros [] menu [937, 12, 255, 44] botao null
+320  CLS 0
+1280 CLS 0.001347559690475464
+JS inicial gzip: 176025 (orçamento 190 KB)
+CSS gzip: 5100
+```
+
+A 320 px a lista fica logo abaixo do botão (topo 64 = base do botão 56 + 8) e termina a
+16 px da borda direita. O HTML estático vem recolhido e o script troca para a forma em
+linha no computador: o deslocamento medido (CLS 0,0013) fica muito abaixo de 0,1.
+
+Verificação final:
+
+```text
+$ pnpm lint        → lint=0
+$ pnpm typecheck   → tc=0
+$ pnpm test        → Tests  20 passed (20)
+$ rtk proxy pnpm exec playwright test --reporter=list
+  4 skipped
+  50 passed (5.8s)
+$ rtk proxy pnpm format:check
+All matched files use Prettier code style!
+$ node scripts/check-boundaries.mjs
+check-boundaries: 4 pacote(s) verificado(s), nenhuma violação.
+```
+
+**Checkpoint da Phase 6**: todas as histórias P1 (US1–US4) completas.
+
 ## Phase 7 — US5 Tema claro ou escuro
 
 ## Phase 8 — US6 Entrar em contato
