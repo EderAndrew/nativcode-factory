@@ -4,10 +4,7 @@ import { produtosDisponiveis, secaoProdutos } from "./derive";
 import { produtos, type Produto } from "./produtos";
 
 // Registros de teste (data-model.md, "Funções derivadas"). Nunca publicados: só aqui.
-function produtoDeTeste(
-  id: string,
-  situacao: Produto["situacao"],
-): Produto {
+function produtoDeTeste(id: string, situacao: Produto["situacao"]): Produto {
   return {
     id,
     nome: `Produto ${id}`,

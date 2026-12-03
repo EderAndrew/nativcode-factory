@@ -10,8 +10,7 @@ export function produtosDisponiveis(
 }
 
 export type SecaoProdutos =
-  | { estado: "lista"; produtos: readonly Produto[] }
-  | { estado: "vazia" };
+  { estado: "lista"; produtos: readonly Produto[] } | { estado: "vazia" };
 
 /** Estado da seção de produtos: lista dos disponíveis ou vazia (FR-007). */
 export function secaoProdutos(registro: readonly Produto[]): SecaoProdutos {

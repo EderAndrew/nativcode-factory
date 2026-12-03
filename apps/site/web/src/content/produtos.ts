@@ -5,10 +5,7 @@
 
 /** Termos da spec: disponível, não publicado, indisponível, descontinuado. */
 export type SituacaoProduto =
-  | "disponivel"
-  | "nao-publicado"
-  | "indisponivel"
-  | "descontinuado";
+  "disponivel" | "nao-publicado" | "indisponivel" | "descontinuado";
 
 /** Conjunto fechado de ícones inline; amplie quando houver outro produto. */
 export type IconeProduto = "etiqueta-preco";

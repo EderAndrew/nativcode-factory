@@ -128,7 +128,7 @@ devDependencies:
 ```
 
 - Uma primeira tentativa do comando `-D` falhou no shell (`zsh: no matches found:
-  @nativcode/eslint-config@workspace:*`) antes de chamar o pnpm, por causa do `*` sem
+@nativcode/eslint-config@workspace:*`) antes de chamar o pnpm, por causa do `*` sem
   aspas; repetida com aspas, acima.
 - **Build scripts**: nenhum pedido (sem `ERR_PNPM_IGNORED_BUILDS` sob
   `strictDepBuilds: true`); `pnpm-workspace.yaml` sem diferença. Arquivos da raiz alterados:
@@ -136,14 +136,14 @@ devDependencies:
 
 ### T006–T011 — Configurações
 
-| Tarefa | Arquivo(s)                                       | Origem / diferença em relação ao Precifica                                                                                             |
-| ------ | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| T006   | `tsconfig.json`                                  | Igual, mais `scripts` no `include`                                                                                                     |
-| T007   | `next.config.ts`                                 | Igual, mais `trailingSlash: true`                                                                                                      |
-| T008   | `eslint.config.mjs`                              | Igual (base + `react-hooks`; mesmos `ignores`)                                                                                         |
-| T009   | `postcss.config.mjs`, `vitest.config.ts`         | PostCSS igual; Vitest com `include: ['src/**/*.test.{ts,tsx}']`                                                                        |
-| T010   | `turbo.json`                                     | Igual (`$TURBO_EXTENDS$`, `.next/**`, `!.next/cache/**`, `!.next/dev/**`, `out/**`; `test:e2e` com `dependsOn: ["build"]`, sem cache) |
-| T011   | `e2e/serve-static.mjs`, `playwright.config.ts`   | Porta 4174 (Precifica usa 4173); tipos `.xml` e `.png` acrescentados ao servidor (sitemap e imagens); mesmos projetos 320 × 640 e 1280 × 800 |
+| Tarefa | Arquivo(s)                                     | Origem / diferença em relação ao Precifica                                                                                                   |
+| ------ | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| T006   | `tsconfig.json`                                | Igual, mais `scripts` no `include`                                                                                                           |
+| T007   | `next.config.ts`                               | Igual, mais `trailingSlash: true`                                                                                                            |
+| T008   | `eslint.config.mjs`                            | Igual (base + `react-hooks`; mesmos `ignores`)                                                                                               |
+| T009   | `postcss.config.mjs`, `vitest.config.ts`       | PostCSS igual; Vitest com `include: ['src/**/*.test.{ts,tsx}']`                                                                              |
+| T010   | `turbo.json`                                   | Igual (`$TURBO_EXTENDS$`, `.next/**`, `!.next/cache/**`, `!.next/dev/**`, `out/**`; `test:e2e` com `dependsOn: ["build"]`, sem cache)        |
+| T011   | `e2e/serve-static.mjs`, `playwright.config.ts` | Porta 4174 (Precifica usa 4173); tipos `.xml` e `.png` acrescentados ao servidor (sitemap e imagens); mesmos projetos 320 × 640 e 1280 × 800 |
 
 O `next build` não reescreveu o `tsconfig.json` (só a diferença de `scripts` em relação ao
 do Precifica).
@@ -252,26 +252,26 @@ EXIT=0
 Obtida por `npm pack @fontsource-variable/inter@5.3.0` numa pasta temporária, fora do
 lockfile e do repositório.
 
-| Item                      | Valor                                                                                                     |
-| ------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Pacote                    | `@fontsource-variable/inter` 5.3.0, publicado em 2026-07-19T03:50Z, licença `OFL-1.1`                     |
-| Integridade do tarball    | `sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA==` (igual ao `dist.integrity` do registro npm) |
-| Arquivo de origem         | `files/inter-latin-wght-normal.woff2` → `src/app/fonts/InterVariable.woff2`                               |
-| Tamanho / SHA-256         | 48 256 bytes / `3100e775e8616cd2611beecfa23a4263d7037586789b43f035236a2e6fbd4c62`                         |
-| Licença                   | `LICENSE` → `src/app/fonts/OFL.txt`, 4 477 bytes / `3b0a5fca3d17942cde889069889dedbbbd075e9b599968c82a95f4d944e9b345` |
+| Item                   | Valor                                                                                                                                         |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pacote                 | `@fontsource-variable/inter` 5.3.0, publicado em 2026-07-19T03:50Z, licença `OFL-1.1`                                                         |
+| Integridade do tarball | `sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA==` (igual ao `dist.integrity` do registro npm) |
+| Arquivo de origem      | `files/inter-latin-wght-normal.woff2` → `src/app/fonts/InterVariable.woff2`                                                                   |
+| Tamanho / SHA-256      | 48 256 bytes / `3100e775e8616cd2611beecfa23a4263d7037586789b43f035236a2e6fbd4c62`                                                             |
+| Licença                | `LICENSE` → `src/app/fonts/OFL.txt`, 4 477 bytes / `3b0a5fca3d17942cde889069889dedbbbd075e9b599968c82a95f4d944e9b345`                         |
 
 ### T018–T025 — Tokens, documento, marca, botão, cabeçalho, rodapé, ícones e helpers
 
-| Tarefa | Arquivo(s)                                              | Observação                                                                                                                                                                                                                                                          |
-| ------ | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| T018   | `src/app/globals.css`                                   | Valores brutos `--*-light`/`--*-dark`; tokens com `light-dark()` dentro de `@supports`; sem suporte, fallback por `prefers-color-scheme` e pelo `content` do meta; `color-scheme: light dark` na raiz com os seletores `:has(> head > meta…)`; `@theme inline`; base tipográfica; foco 2 px `accent` + 2 px; rolagem suave só com `no-preference` |
-| T019   | `src/app/layout.tsx`, `src/app/page.tsx`                | `next/font/local` (`display: "swap"`, `weight: "100 900"`, `--font-inter`); `<meta name="color-scheme" content="light dark">` no `<head>`; "Pular para o conteúdo" (classe `visually-hidden`, aparece com foco); `<main id="conteudo">` no layout; `page.tsx` ainda vazio |
-| T020   | `src/components/icons.tsx`, `src/components/wordmark.tsx` | Seis SVGs `aria-hidden`, `focusable="false"`                                                                                                                                                                                                                       |
-| T021   | `src/lib/utils.ts`, `src/components/ui/button.tsx`      | `buttonVariants` (`primary`: `btn`/`btn-ink`; `secondary`: `surface`, borda `line`, `ink`), `min-h-11` (44 px)                                                                                                                                                       |
-| T022   | `src/components/site-header.tsx`, `src/components/secoes.ts` | Componente client só por `usePathname` (marca → `#conteudo` na `/`, `/` nas demais). Links `<a>` comuns, sem `next/link`, para não haver pré-carregamento depois do carregamento (SC-013)                                                                            |
-| T023   | `src/components/site-footer.tsx`                        | Registro e `site` por props (padrão: os reais) para os testes de renderização de T030/T048; lista de produtos oculta sem disponíveis; e-mail só quando não `null`; "© {ano do build} NativCode."                                                                     |
-| T024   | `src/app/icon.svg`, `src/app/apple-icon.png`            | "n." branco sobre `#4f46e5` (6,29:1); PNG 180 × 180 gerado a partir do SVG com o Chromium do Playwright (script temporário, fora do repositório)                                                                                                                     |
-| T025   | `e2e/helpers.ts`                                        | `abrir`, `emularTema`, `rolagemHorizontal`, `textoA200`, `verificarAcessibilidade` (WCAG 2.0/2.1/2.2 A/AA)                                                                                                                                                         |
+| Tarefa | Arquivo(s)                                                   | Observação                                                                                                                                                                                                                                                                                                                                        |
+| ------ | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T018   | `src/app/globals.css`                                        | Valores brutos `--*-light`/`--*-dark`; tokens com `light-dark()` dentro de `@supports`; sem suporte, fallback por `prefers-color-scheme` e pelo `content` do meta; `color-scheme: light dark` na raiz com os seletores `:has(> head > meta…)`; `@theme inline`; base tipográfica; foco 2 px `accent` + 2 px; rolagem suave só com `no-preference` |
+| T019   | `src/app/layout.tsx`, `src/app/page.tsx`                     | `next/font/local` (`display: "swap"`, `weight: "100 900"`, `--font-inter`); `<meta name="color-scheme" content="light dark">` no `<head>`; "Pular para o conteúdo" (classe `visually-hidden`, aparece com foco); `<main id="conteudo">` no layout; `page.tsx` ainda vazio                                                                         |
+| T020   | `src/components/icons.tsx`, `src/components/wordmark.tsx`    | Seis SVGs `aria-hidden`, `focusable="false"`                                                                                                                                                                                                                                                                                                      |
+| T021   | `src/lib/utils.ts`, `src/components/ui/button.tsx`           | `buttonVariants` (`primary`: `btn`/`btn-ink`; `secondary`: `surface`, borda `line`, `ink`), `min-h-11` (44 px)                                                                                                                                                                                                                                    |
+| T022   | `src/components/site-header.tsx`, `src/components/secoes.ts` | Componente client só por `usePathname` (marca → `#conteudo` na `/`, `/` nas demais). Links `<a>` comuns, sem `next/link`, para não haver pré-carregamento depois do carregamento (SC-013)                                                                                                                                                         |
+| T023   | `src/components/site-footer.tsx`                             | Registro e `site` por props (padrão: os reais) para os testes de renderização de T030/T048; lista de produtos oculta sem disponíveis; e-mail só quando não `null`; "© {ano do build} NativCode."                                                                                                                                                  |
+| T024   | `src/app/icon.svg`, `src/app/apple-icon.png`                 | "n." branco sobre `#4f46e5` (6,29:1); PNG 180 × 180 gerado a partir do SVG com o Chromium do Playwright (script temporário, fora do repositório)                                                                                                                                                                                                  |
+| T025   | `e2e/helpers.ts`                                             | `abrir`, `emularTema`, `rolagemHorizontal`, `textoA200`, `verificarAcessibilidade` (WCAG 2.0/2.1/2.2 A/AA)                                                                                                                                                                                                                                        |
 
 Ajustes feitos durante a verificação:
 
@@ -323,7 +323,7 @@ estático do próprio pacote; os E2E por história começam em US1):
 - Marcos: `HEADER NAV[Principal] MAIN FOOTER NAV[Rodapé]`; primeiro `Tab` em "Pular para o
   conteúdo", visível, contorno `2px` na cor `accent` de cada tema.
 - Fonte: `document.fonts` com a Inter carregada; `<link rel="preload" … as="font"
-  type="font/woff2">` no HTML; um arquivo de fonte.
+type="font/woff2">` no HTML; um arquivo de fonte.
 - Tamanho (gzip) dos recursos de `out/index.html`: JavaScript 175 233 bytes (171,1 KB;
   meta ≤ 190 KB), CSS 3 927 bytes (3,8 KB; meta ≤ 20 KB).
 
@@ -331,6 +331,126 @@ estático do próprio pacote; os E2E por história começam em US1):
 do sistema; testes de conteúdo passando.
 
 ## Phase 3 — US1 Conhecer a NativCode
+
+Saída do Playwright lida com `rtk proxy` (o hook do shell resume a saída do `list`
+reporter e esconde as linhas por teste).
+
+### T026 — E2E de US1 (falha esperada)
+
+`e2e/us1-conhecer.spec.ts`: hero visível sem rolar (`toBeInViewport({ ratio: 1 })`, um
+único `<h1>`, `scrollY` 0); chamada → `#produtos` por clique e por Enter; vitrine
+`aria-hidden="true"`, sem focáveis, com "Exemplo", "Precifica", "R$ 1.200,00", "30%" e
+"R$ 1.714,29"; "Sobre" com `<h2>`, texto, `<ol>` de quatro `<h3>` na ordem de FR-003 e
+numeração "01"–"04" `aria-hidden`; axe.
+
+```text
+$ pnpm exec playwright test e2e/us1-conhecer.spec.ts --reporter=list
+  ✘   1 [celular] › título, apoio e chamada visíveis sem rolar
+  ✘   2 [computador] › título, apoio e chamada visíveis sem rolar
+  ✘   3 [celular] › a chamada leva a #produtos por clique
+  ✘   4 [computador] › a chamada leva a #produtos por clique
+  ✘   5 [celular] › a chamada leva a #produtos pelo teclado (Enter)
+  ✘   6 [computador] › a chamada leva a #produtos pelo teclado (Enter)
+  ✘   7 [celular] › vitrine decorativa: oculta, sem focáveis, sem link e com o exemplo
+  ✘   8 [computador] › vitrine decorativa: oculta, sem focáveis, sem link e com o exemplo
+  ✘   9 [celular] › Sobre: título, texto e os quatro pilares na ordem
+  ✘  10 [computador] › Sobre: título, texto e os quatro pilares na ordem
+  ✓  11 [computador] › acessibilidade (axe)
+  ✓  12 [celular] › acessibilidade (axe)
+EXIT=1
+```
+
+O axe passa já aqui porque a página ainda está vazia.
+
+- **Foco depois da âncora** (tasks.md: "o `Tab` seguinte cai dentro da seção"): nesta
+  fase a seção `#produtos` só tem o título, sem nenhum elemento focável, então nenhum
+  `Tab` pode cair dentro dela. O teste verifica a regra que vale em qualquer estado: o
+  foco vai para o **primeiro elemento focável a partir do início de `#produtos`** (o ponto
+  de partida da navegação sequencial passou para a seção, research.md §7). Com o estado
+  vazio de US2, esse elemento é o link "Fale com a gente", dentro da seção.
+
+### T027–T029 — Hero, vitrine, "Sobre" e montagem
+
+| Tarefa | Arquivo(s)                                               | Observação                                                                                                                                                                                                                                                                                            |
+| ------ | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T027   | `src/components/hero.tsx`, `src/components/showcase.tsx` | Uma coluna até `lg`, duas a partir dele; `<h1>` com `clamp(2.25rem, 1.5rem + 3vw, 3.75rem)` (máximo 1,67 × o mínimo); chamada `<a>` com `buttonVariants({ variant: "primary" })` e seta `aria-hidden`; vitrine `aria-hidden`, `data-vitrine`, resultado na cor do Precifica (`#1e3b30`, texto branco) |
+| T028   | `src/components/about.tsx`                               | Faixa `bg-subtle`; `<ol>` a partir de `site.pilares`; numeração `aria-hidden` em `accent-ink`                                                                                                                                                                                                         |
+| T029   | `src/app/page.tsx`                                       | Hero → `#produtos` (só o `<h2>` "Nossos produtos", **proposta**) → `#sobre`                                                                                                                                                                                                                           |
+
+Ajustes feitos na verificação:
+
+- **Rolagem horizontal com texto a 200% em 320 px** (271 px): as grades de uma coluna
+  usavam a trilha implícita `auto`, que cresce até o conteúdo mínimo. Passaram a
+  `grid-cols-1` (`minmax(0, 1fr)`). Restavam 35 px do título "Precifica" na vitrine:
+  espaçamento interno menor no celular (`p-3`/`p-4`) e o título pode quebrar. Resultado:
+  0 px.
+- **Título do hero em três linhas** no computador, contra duas na referência `01`: máximo
+  do `clamp()` de 4,5rem para 3,75rem (60 px a 1280 px, duas linhas).
+- **Formatação da Phase 2**: o "All files formatted correctly" registrado na Phase 2 veio
+  do resumo do hook do shell, não da saída do Prettier. Rodado sem o hook (`rtk proxy`),
+  o Prettier apontou `derive.ts`, `produtos.ts`, `derive.test.ts` (quebra de linha de
+  tipos união), `contracts/ui.md` (largura da tabela depois da troca do nome da marca),
+  `tasks.md` (`[X]` → `[x]` nas tarefas concluídas) e este arquivo. Todos corrigidos com
+  `prettier --write`, sem mudança de conteúdo; a partir daqui, as verificações de formato
+  usam `rtk proxy pnpm format:check`.
+
+```text
+$ pnpm exec playwright test --reporter=list
+  ✓   1 [celular] › título, apoio e chamada visíveis sem rolar
+  ✓   2 [computador] › título, apoio e chamada visíveis sem rolar
+  ✓   3 [computador] › a chamada leva a #produtos por clique
+  ✓   4 [celular] › a chamada leva a #produtos por clique
+  ✓   5 [computador] › a chamada leva a #produtos pelo teclado (Enter)
+  ✓   6 [celular] › a chamada leva a #produtos pelo teclado (Enter)
+  ✓   7 [computador] › vitrine decorativa: oculta, sem focáveis, sem link e com o exemplo
+  ✓   8 [computador] › Sobre: título, texto e os quatro pilares na ordem
+  ✓   9 [computador] › acessibilidade (axe)
+  ✓  10 [celular] › vitrine decorativa: oculta, sem focáveis, sem link e com o exemplo
+  ✓  11 [celular] › Sobre: título, texto e os quatro pilares na ordem
+  ✓  12 [celular] › acessibilidade (axe)
+  12 passed (2.2s)
+EXIT=0
+
+$ rtk proxy pnpm format:check
+Checking formatting...
+All matched files use Prettier code style!
+EXIT=0
+
+$ pnpm exec turbo run lint typecheck test build --filter=@nativcode/site-web --force
+@nativcode/site-web:test:       Tests  5 passed (5)
+@nativcode/site-web:build: ✓ Compiled successfully in 4.0s
+ Tasks:    4 successful, 4 total
+EXIT=0
+
+$ node scripts/check-boundaries.mjs
+check-boundaries: 4 pacote(s) verificado(s), nenhuma violação.
+```
+
+Fora dos testes (script Playwright temporário), nos dois temas e tamanhos:
+
+```text
+{"w":320, "tema":"light","axe":[],"rolagemH":0,"rolagemH200":0}
+{"w":320, "tema":"dark", "axe":[],"rolagemH":0,"rolagemH200":0}
+{"w":1280,"tema":"light","axe":[],"rolagemH":0,"rolagemH200":0}
+{"w":1280,"tema":"dark", "axe":[],"rolagemH":0,"rolagemH200":0}
+JavaScript de out/index.html (gzip): 175 222 bytes; CSS: 4 604 bytes
+```
+
+**Comparação com as referências** (capturas de página inteira em 320 × 640 e 1280 × 800,
+claro e escuro):
+
+| Referência         | Resultado                                                                                                                                                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `01` início claro  | Mesma composição: título em duas linhas, apoio, botão principal escuro; vitrine à direita com painel `accent-soft`, card branco, dois campos e o bloco do preço em destaque; faixa "Sobre" em `subtle` com numeração no acento |
+| `02` início escuro | Fundo quase preto, botão principal no acento índigo (`btn` escuro), painel da vitrine `#1e1b4b`; contrastes do research.md §9 confirmados pelo axe                                                                             |
+| `03` celular       | Texto e chamada primeiro (chamada em largura total), vitrine abaixo, pilares em uma coluna                                                                                                                                     |
+
+Diferenças intencionais: textos da spec no lugar dos textos das referências (sem
+etiqueta "Uma fábrica de possibilidades", sem segundo botão nem "Explorar produtos" no
+cabeçalho); vitrine com o Precifica e "Exemplo" (FR-002a); seção de produtos ainda vazia
+(US2); no celular, os links do cabeçalho em segunda linha até o menu recolhido de US4.
+
+**Checkpoint da Phase 3**: US1 verificável sozinha (MVP).
 
 ## Phase 4 — US2 Conhecer os produtos
 
