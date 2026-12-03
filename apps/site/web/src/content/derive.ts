@@ -19,3 +19,26 @@ export function secaoProdutos(registro: readonly Produto[]): SecaoProdutos {
     ? { estado: "lista", produtos: disponiveis }
     : { estado: "vazia" };
 }
+
+export type LinkDeAcesso = {
+  /** Endereço registrado do produto (HTTPS). */
+  href: Produto["url"];
+  /** Texto visível: "Acessar {nome}". */
+  texto: string;
+  /** Nome acessível: o texto visível primeiro, depois ", site externo". */
+  nomeAcessivel: string;
+};
+
+/**
+ * Link de acesso a um produto (FR-009; research.md §12). Mesma aba, sem `target`: o
+ * botão Voltar traz o visitante de volta e não há `window.opener` a proteger (NFR-015).
+ * O nome acessível começa pelo texto visível (WCAG 2.5.3).
+ */
+export function linkDeAcesso(produto: Produto): LinkDeAcesso {
+  const texto = `Acessar ${produto.nome}`;
+  return {
+    href: produto.url,
+    texto,
+    nomeAcessivel: `${texto}, site externo`,
+  };
+}

@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { produtos, type Produto } from "../content/produtos";
+import { Hero } from "./hero";
 import { Products } from "./products";
 import { SiteFooter } from "./site-footer";
 
@@ -80,5 +81,29 @@ describe("SiteFooter (US2)", () => {
     const html = renderToStaticMarkup(<SiteFooter registro={produtos} />);
     expect(html).not.toContain("precifica.nativcode.com.br");
     expect(html).not.toContain('id="rodape-produtos"');
+  });
+});
+
+describe("Acesso ao produto (US3)", () => {
+  const html = renderToStaticMarkup(<Products registro={[precifica]} />);
+  const link = html.match(
+    /<a[^>]*href="https:\/\/precifica\.nativcode\.com\.br"[^>]*>([\s\S]*?)<\/a>/,
+  );
+
+  it("o card tem o link com nome acessível 'Acessar Precifica, site externo'", () => {
+    expect(link).not.toBeNull();
+    const [abertura = "", conteudo = ""] = link ?? [];
+    expect(abertura).not.toContain("target=");
+    // Nome acessível começando pelo texto visível (WCAG 2.5.3).
+    expect(abertura).toContain('aria-label="Acessar Precifica, site externo"');
+    expect(texto(conteudo)).toBe("Acessar Precifica");
+  });
+
+  it("duas interações até o produto: a chamada do hero aponta para #produtos (SC-002)", () => {
+    const hero = renderToStaticMarkup(<Hero />);
+    expect(hero).toMatch(
+      /<a[^>]*href="#produtos"[^>]*>Conheça nossos produtos/,
+    );
+    expect(html).toContain('id="produtos"');
   });
 });

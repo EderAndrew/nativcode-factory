@@ -139,9 +139,9 @@ claro e sem cadastro.
 **Independent Test**: com um produto disponível nos dados de teste, o link tem o destino
 exato, o nome "Acessar {nome}, site externo" e abre na mesma aba.
 
-- [ ] T034 [US3] Ampliar `apps/site/web/src/content/derive.test.ts` com a função que monta o link de acesso (`href` = `Produto.url`, nome acessível, sem `target`; data-model.md `Produto.url`, `Produto.nome`) e testá-la com o registro de teste; em `apps/site/web/src/components/render.test.tsx`, verificar que o card renderizado tem esse link e que a chamada do hero aponta para `#produtos` (duas interações até o produto, SC-002); rodar e registrar a falha
-- [ ] T035 [US3] Implementar a função em `apps/site/web/src/content/derive.ts` e usá-la em `apps/site/web/src/components/product-card.tsx` (texto visível "Acessar {nome}" primeiro, research.md §12) até T034 passar
-- [ ] T036 [US3] Escrever `apps/site/web/e2e/us3-acessar.spec.ts`: a página não tem `<form>`, `<input>` nem pedido de dado pessoal; nenhum link usa `target="_blank"`; todo `href` externo começa com `https://` (FR-020, NFR-015); nenhum link para termos de uso (FR-019); rodar e registrar a falha
+- [x] T034 [US3] Ampliar `apps/site/web/src/content/derive.test.ts` com a função que monta o link de acesso (`href` = `Produto.url`, nome acessível, sem `target`; data-model.md `Produto.url`, `Produto.nome`) e testá-la com o registro de teste; em `apps/site/web/src/components/render.test.tsx`, verificar que o card renderizado tem esse link e que a chamada do hero aponta para `#produtos` (duas interações até o produto, SC-002); rodar e registrar a falha
+- [x] T035 [US3] Implementar a função em `apps/site/web/src/content/derive.ts` e usá-la em `apps/site/web/src/components/product-card.tsx` (texto visível "Acessar {nome}" primeiro, research.md §12) até T034 passar
+- [x] T036 [US3] Escrever `apps/site/web/e2e/us3-acessar.spec.ts`: a página não tem `<form>`, `<input>` nem pedido de dado pessoal; nenhum link usa `target="_blank"`; todo `href` externo começa com `https://` (FR-020, NFR-015); nenhum link para termos de uso (FR-019); rodar e registrar a falha
 
 **Checkpoint**: US1–US3 funcionando.
 

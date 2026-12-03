@@ -1,3 +1,4 @@
+import { linkDeAcesso } from "../content/derive";
 import type { IconeProduto, Produto } from "../content/produtos";
 import { EtiquetaPrecoIcon, SetaExternaIcon } from "./icons";
 import { buttonVariants } from "./ui/button";
@@ -14,6 +15,7 @@ const ICONES: Record<IconeProduto, typeof EtiquetaPrecoIcon> = {
  */
 export function ProductCard({ produto }: { produto: Produto }) {
   const Icone = ICONES[produto.identidade.icone];
+  const acesso = linkDeAcesso(produto);
 
   return (
     <article
@@ -44,14 +46,18 @@ export function ProductCard({ produto }: { produto: Produto }) {
       </div>
 
       <footer className="mt-auto border-t border-line pt-4">
+        {/* Nome acessível "Acessar {nome}, site externo", começando pelo texto visível
+            (WCAG 2.5.3). `aria-label` em vez de texto oculto: o Chromium põe um espaço
+            antes do texto oculto em posição absoluta ("Acessar Precifica , site…"). */}
         <a
-          href={produto.url}
+          href={acesso.href}
+          aria-label={acesso.nomeAcessivel}
           className={buttonVariants({
             variant: "secondary",
             className: "w-full justify-between",
           })}
         >
-          Acessar {produto.nome}
+          {acesso.texto}
           <SetaExternaIcon width={18} height={18} />
         </a>
       </footer>

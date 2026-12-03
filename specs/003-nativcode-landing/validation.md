@@ -576,6 +576,114 @@ painel com a mensagem e o botão.
 
 ## Phase 5 — US3 Acessar um produto
 
+### T034 — Link de acesso (falha esperada)
+
+- `src/content/derive.test.ts`: `linkDeAcesso` com o registro de teste (Precifica
+  `disponivel`): `href` igual a `Produto.url`, texto visível "Acessar Precifica", nome
+  acessível "Acessar Precifica, site externo", sem `target`, e os mesmos campos para um
+  produto fictício.
+- `src/components/render.test.tsx`: o card renderizado tem o link para
+  `https://precifica.nativcode.com.br` sem `target` e com o nome acessível; a chamada do
+  hero aponta para `#produtos` (duas interações até o produto, SC-002).
+
+```text
+$ pnpm --filter @nativcode/site-web test
+     × leva ao endereço registrado
+     × texto visível primeiro e nome acessível que indica outro site
+     × abre na mesma aba: sem target
+     × usa o nome e o endereço de cada produto
+     × o card tem o link com nome acessível 'Acessar Precifica, site externo'
+ FAIL  src/content/derive.test.ts > linkDeAcesso > leva ao endereço registrado
+TypeError: linkDeAcesso is not a function
+ FAIL  src/components/render.test.tsx > Acesso ao produto (US3) > o card tem o link com nome acessível 'Acessar Precifica, site externo'
+AssertionError: expected 'Acessar Precifica' to be 'Acessar Precifica , site externo'
+ Test Files  2 failed (2)
+      Tests  5 failed | 15 passed (20)
+EXIT=1
+```
+
+### T035 — Implementação
+
+`linkDeAcesso(produto)` em `src/content/derive.ts` devolve `{ href, texto, nomeAcessivel }`
+(sem `target`); `product-card.tsx` usa `href`, mostra `texto` e põe `nomeAcessivel` em
+`aria-label`.
+
+- **Ajuste do nome acessível**: a primeira versão (texto oculto ", site externo" com a
+  classe `visually-hidden`, padrão do guia `card`) passou no Vitest, mas no Chromium o
+  nome saiu "Acessar Precifica , site externo", com espaço antes da vírgula (o navegador
+  separa o texto do elemento em posição absoluta). O link passou a usar `aria-label`
+  com o nome exato; ele começa pelo texto visível (WCAG 2.5.3). A função e os testes
+  foram ajustados (`complemento` → `nomeAcessivel`) e voltaram a passar:
+
+```text
+$ pnpm --filter @nativcode/site-web test
+ Test Files  2 passed (2)
+      Tests  20 passed (20)
+```
+
+### T036 — E2E de US3
+
+`e2e/us3-acessar.spec.ts`, na rota `/` (`/privacidade/` entra na lista na T052): sem
+`<form>`, `<input>`, `<textarea>`, `<select>` nem textos de cadastro, login ou dado
+pessoal; nenhum `a[target]`; todo `href` externo começa com `https://`; nenhum link de
+termos de uso.
+
+Primeira execução: 8/8 passam, porque a página já cumpre essas regras (são guardas). Para
+ver o teste falhar, uma mutação temporária no rodapé (link de privacidade trocado por
+`href="http://exemplo.test/termos" target="_blank"`, desfeita com `git checkout` e novo
+build):
+
+```text
+$ pnpm exec playwright test e2e/us3-acessar.spec.ts --reporter=list   # com a mutação
+  ✓  1 [celular] › rota / › sem formulário, campo nem pedido de dado pessoal
+  ✓  2 [computador] › rota / › sem formulário, campo nem pedido de dado pessoal
+  ✘  3 [celular] › rota / › nenhum link abre em nova aba
+  ✘  4 [computador] › rota / › nenhum link abre em nova aba
+  ✘  6 [celular] › rota / › todo link externo usa https://
+  ✘  5 [computador] › rota / › todo link externo usa https://
+  ✘  8 [computador] › rota / › nenhum link para termos de uso (FR-019)
+  ✘  7 [celular] › rota / › nenhum link para termos de uso (FR-019)
+  6 failed
+  2 passed
+```
+
+**Acesso no navegador com produto disponível**: build local com o Precifica `disponivel`
+(desfeito com `git checkout src/content/produtos.ts` e novo build; `out/index.html` final
+tem o estado vazio e nenhum link para o Precifica). O destino externo foi interceptado
+(`context.route`), sem nenhuma requisição ao domínio real:
+
+```text
+{"w":320, "tema":"light","linksComONome":1,"target":null,"axe":[],"destino":"https://precifica.nativcode.com.br/","abas":1}
+{"w":320, "tema":"dark", "linksComONome":1,"target":null,"axe":[],"destino":"https://precifica.nativcode.com.br/","abas":1}
+{"w":1280,"tema":"light","linksComONome":1,"target":null,"axe":[],"destino":"https://precifica.nativcode.com.br/","abas":1}
+{"w":1280,"tema":"dark", "linksComONome":1,"target":null,"axe":[],"destino":"https://precifica.nativcode.com.br/","abas":1}
+```
+
+`linksComONome`: links com o nome exato "Acessar Precifica, site externo"; o caminho foi
+"Conheça nossos produtos" → "Acessar Precifica" (duas interações, SC-002), na mesma aba.
+
+Verificação final:
+
+```text
+$ pnpm exec turbo run lint typecheck test build --filter=@nativcode/site-web --force
+@nativcode/site-web:test:  Test Files  2 passed (2)
+@nativcode/site-web:test:       Tests  20 passed (20)
+@nativcode/site-web:build: ✓ Compiled successfully in 2.0s
+ Tasks:    4 successful, 4 total
+EXIT=0
+
+$ node scripts/check-boundaries.mjs
+check-boundaries: 4 pacote(s) verificado(s), nenhuma violação.
+
+$ pnpm exec playwright test --reporter=list
+  28 passed (3.0s)
+
+$ rtk proxy pnpm format:check
+All matched files use Prettier code style!
+```
+
+**Checkpoint da Phase 5**: US1–US3 funcionando.
+
 ## Phase 6 — US4 Navegar pelo celular
 
 ## Phase 7 — US5 Tema claro ou escuro

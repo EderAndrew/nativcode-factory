@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { produtosDisponiveis, secaoProdutos } from "./derive";
+import { linkDeAcesso, produtosDisponiveis, secaoProdutos } from "./derive";
 import { produtos, type Produto } from "./produtos";
 
 // Registros de teste (data-model.md, "Funções derivadas"). Nunca publicados: só aqui.
@@ -95,5 +95,38 @@ describe("registro de teste com o Precifica disponível", () => {
         produtoDeTeste("encerrado", "descontinuado"),
       ]),
     ).toEqual({ estado: "vazia" });
+  });
+});
+
+// US3 (T034): link de acesso a um produto disponível (FR-009; research.md §12).
+describe("linkDeAcesso", () => {
+  const precifica = produtos.find((p) => p.id === "precifica");
+  if (!precifica) throw new Error("Precifica ausente do registro");
+  const disponivel: Produto = { ...precifica, situacao: "disponivel" };
+
+  it("leva ao endereço registrado", () => {
+    expect(linkDeAcesso(disponivel).href).toBe(
+      "https://precifica.nativcode.com.br",
+    );
+  });
+
+  it("texto visível primeiro e nome acessível que indica outro site", () => {
+    const link = linkDeAcesso(disponivel);
+    expect(link.texto).toBe("Acessar Precifica");
+    expect(link.nomeAcessivel).toBe("Acessar Precifica, site externo");
+    expect(link.nomeAcessivel.startsWith(link.texto)).toBe(true);
+  });
+
+  it("abre na mesma aba: sem target", () => {
+    expect(linkDeAcesso(disponivel)).not.toHaveProperty("target");
+  });
+
+  it("usa o nome e o endereço de cada produto", () => {
+    const outro = produtoDeTeste("outro", "disponivel");
+    expect(linkDeAcesso(outro)).toEqual({
+      href: "https://outro.exemplo.test",
+      texto: "Acessar Produto outro",
+      nomeAcessivel: "Acessar Produto outro, site externo",
+    });
   });
 });
