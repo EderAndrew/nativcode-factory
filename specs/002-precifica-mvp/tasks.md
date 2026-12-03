@@ -194,11 +194,11 @@ uma alternativa acessível.
 **Independent Test**: com resultado válido, copiar e colar o texto do Cenário 2; com a cópia
 negada, aparece o texto para cópia manual com foco.
 
-- [ ] T053 [P] [US5] Escrever `apps/precifica/web/src/domain/copy-text.test.ts`: `buildCopyText` nos Cenários 1, 2, 4, 8 e 10 compara o texto inteiro de contracts/copy-text.md (data-model.md `CopyText`)
-- [ ] T054 [P] [US5] Escrever `apps/precifica/web/e2e/us5-copiar.spec.ts`: com permissão de área de transferência, colar e comparar com o Cenário 2; mensagem "Resultado copiado." em `role="status"`; com `navigator.clipboard.writeText` rejeitando (via `page.addInitScript`), `<textarea readonly>` com o texto, selecionado e com foco; botão ausente fora do estado `ok`
-- [ ] T055 [US5] Implementar `apps/precifica/web/src/domain/copy-text.ts` (`buildCopyText`, data-model.md `CopyText`); rodar `copy-text.test.ts` até passar
-- [ ] T056 [US5] Criar `apps/precifica/web/src/components/calculator/result-actions.tsx`: "Copiar resultado" (só no estado `ok`, `type="button"`, nunca desabilitado, `role="status"` ao lado, mensagem por 4 s, ` ` na repetição, fallback `<textarea readonly>` rotulado "Texto do resultado" usando data-model.md `textoManualVisivel`) e "Limpar campos" (ação `limpar` de data-model.md, foco no primeiro campo) (research.md §8)
-- [ ] T057 [US5] Ligar `result-actions.tsx` em `apps/precifica/web/src/components/calculator/calculator.tsx`; rodar `us5-copiar.spec.ts` e registrar
+- [x] T053 [P] [US5] Escrever `apps/precifica/web/src/domain/copy-text.test.ts`: `buildCopyText` nos Cenários 1, 2, 4, 8 e 10 compara o texto inteiro de contracts/copy-text.md (data-model.md `CopyText`)
+- [x] T054 [P] [US5] Escrever `apps/precifica/web/e2e/us5-copiar.spec.ts`: com permissão de área de transferência, colar e comparar com o Cenário 2; mensagem "Resultado copiado." em `role="status"`; com `navigator.clipboard.writeText` rejeitando (via `page.addInitScript`), `<textarea readonly>` com o texto, selecionado e com foco; botão ausente fora do estado `ok`
+- [x] T055 [US5] Implementar `apps/precifica/web/src/domain/copy-text.ts` (`buildCopyText`, data-model.md `CopyText`); rodar `copy-text.test.ts` até passar
+- [x] T056 [US5] Criar `apps/precifica/web/src/components/calculator/result-actions.tsx`: "Copiar resultado" (só no estado `ok`, `type="button"`, nunca desabilitado, `role="status"` ao lado, mensagem por 4 s, ` ` na repetição, fallback `<textarea readonly>` rotulado "Texto do resultado" usando data-model.md `textoManualVisivel`) e "Limpar campos" (ação `limpar` de data-model.md, foco no primeiro campo) (research.md §8)
+- [x] T057 [US5] Ligar `result-actions.tsx` em `apps/precifica/web/src/components/calculator/calculator.tsx`; rodar `us5-copiar.spec.ts` e registrar
 
 **Checkpoint US5**: copiar e limpar funcionando, com fallback.
 

@@ -1,5 +1,7 @@
 "use client";
 
+import type { Ref } from "react";
+
 import { formatMoney } from "../../domain/format";
 import type { CostField, FieldName, FieldParse } from "../../domain/types";
 import { MoneyField } from "./money-field";
@@ -38,12 +40,15 @@ interface CostsFieldsetProps extends FieldHandlers {
   fields: Record<FieldName, FieldParse>;
   /** Soma dos custos; `null` enquanto algum custo é inválido. */
   custoTotal: bigint | null;
+  /** Primeiro campo, que recebe o foco em "Limpar campos" (RN-012). */
+  primeiroCampoRef?: Ref<HTMLInputElement>;
 }
 
 export function CostsFieldset({
   campos,
   fields,
   custoTotal,
+  primeiroCampoRef,
   onDigitar,
   onSair,
   onPausa,
@@ -53,9 +58,10 @@ export function CostsFieldset({
       <legend className="mb-2 text-lg font-semibold text-brand-900">
         Custos de uma unidade
       </legend>
-      {CUSTOS.map(({ campo, id, rotulo, dica }) => (
+      {CUSTOS.map(({ campo, id, rotulo, dica }, indice) => (
         <MoneyField
           key={campo}
+          ref={indice === 0 ? primeiroCampoRef : undefined}
           id={id}
           rotulo={rotulo}
           dica={dica}

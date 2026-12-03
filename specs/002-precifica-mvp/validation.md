@@ -801,4 +801,95 @@ Fluxo no celular e no computador, só com teclado, sem rolagem horizontal, com t
 
 ## Phase 8 — US5
 
+Guia consultado (modern-web-guidance): `copy-button`. Aplicados: Async Clipboard
+(`writeText`), `type="button"`, mensagem num `role="status"` fora do botão, botão nunca
+desabilitado, falha visível (não só anunciada), limpeza após o tempo e ` ` quando a
+mensagem se repete (VoiceOver). Não aplicados, conforme research.md §8: Invoker Commands
+(Baseline só desde 2025-12, sem ganho em React) e `execCommand` (obsoleto; a publicação será
+em HTTPS). A mensagem é gravada direto no estado, sem `requestAnimationFrame`, que não é
+necessário em React e não roda com o relógio parado do teste.
+
+### T053 — `src/domain/copy-text.test.ts`
+
+8 testes: o texto inteiro dos Cenários 1, 2, 4, 8 e 10 (a partir do texto digitado, via
+`evaluate`); a margem desejada, e não a efetiva (Cenário 8: 30,00%, e não 30,02%); a margem
+12,5 copiada como 12,50%; cinco linhas sem linha em branco, sem espaço no fim e sem espaço
+não separável depois de `R$`.
+
+Antes do T055: `Cannot find module './copy-text'`, `Test Files 1 failed (1)`.
+
+### T054 — `e2e/us5-copiar.spec.ts`
+
+8 testes × 2 projetos:
+
+- cópia com permissão: o texto lido da área de transferência é igual ao do Cenário 2;
+  "Resultado copiado." em `role="status"`; botão habilitado; axe sem violações;
+- relógio controlado: a mensagem continua em 3.900 ms e some em 4.100 ms; na repetição, o
+  `textContent` é "Resultado copiado." seguido de ` `;
+- botão só no estado `ok` (ausente no início, só com custo e com margem + taxas = 100%);
+- teclado: depois de "Como calculamos", `Tab` leva a "Copiar resultado" (que copia com
+  `Enter`) e depois a "Limpar campos"; os dois botões com ≥ 48 px;
+- cópia negada (`Clipboard.prototype.writeText` rejeitando via `addInitScript`): mensagem
+  de falha; `<textarea readonly>` "Texto do resultado" com o texto do Cenário 2, todo
+  selecionado e com foco; axe sem violações; o texto some quando o resultado deixa de ser
+  `ok`;
+- limpar: campos vazios, erro de campo sumido, foco em "Matéria-prima ou custo de
+  aquisição", orientação do Cenário 7, botão de copiar ausente; limpa também a mensagem e o
+  texto manual.
+
+Antes do T056/T057: `16 failed` (botões ausentes).
+
+### T055 — `src/domain/copy-text.ts`
+
+`buildCopyText(result, margem)` (assinatura de contracts/domain.md), com `formatMoney` e
+`formatPercent`. `copy-text.test.ts`: `Tests 8 passed (8)`.
+
+### T056 — `result-actions.tsx`
+
+- "Copiar resultado" só quando há texto (estado `ok` com margem válida); `Button` com
+  `type="button"` padrão e `min-h-12`.
+- `role="status"` (`#mensagem-copia`) ao lado do botão. O texto visível vem do estado
+  `copia` do reducer: `ociosa` mostra vazio, e assim `limpar` também apaga a mensagem. O
+  timer de 4 s despacha `fim-mensagem-copia` e é reiniciado a cada clique.
+- Falha: `copiar-falhou` liga `textoManualVisivel`; um efeito por tentativa põe o foco no
+  `<textarea readonly>` rotulado "Texto do resultado" e seleciona o texto.
+- "Limpar campos" sempre visível (variante secundária).
+
+### T057 — Ligação em `calculator.tsx`
+
+- A coluna do resultado agrupa `ResultPanel` (resultado, anúncio, "Como calculamos") e
+  `ResultActions`, nessa ordem: a ordem de tabulação de contracts/ui.md.
+- `limpar`: ação `limpar` do reducer, `anunciador.limpar()` (anúncio de erro de campo) e
+  foco no primeiro campo por `ref`. Para o `ref`, `costs-fieldset.tsx` ganhou a prop
+  `primeiroCampoRef`. O `role="status"` do resultado continua anunciando a orientação do
+  Cenário 7 depois de 1.000 ms, porque o texto mudou: é o novo estado da página.
+
+Conferência visual por captura de tela, com a cópia negada, em 1280 px e em 320 px: botão,
+mensagem, texto manual selecionado com foco visível e "Limpar campos" abaixo, sem rolagem
+horizontal.
+
+Execução: `pnpm exec turbo run lint typecheck test build test:e2e --filter=@nativcode/precifica-web --force`
+(Node 24.23.0), código 0:
+
+```text
+@nativcode/precifica-web:test:  Test Files  4 passed (4)
+@nativcode/precifica-web:test:       Tests  177 passed (177)
+@nativcode/precifica-web:test:e2e:   112 passed (10.2s)
+ Tasks:    5 successful, 5 total
+```
+
+177 unitários = 169 + 8 de `copy-text`; 112 E2E = 96 + 16 da US5.
+
+Na raiz: `pnpm lint` código 0 (`check-boundaries: 3 pacote(s) verificado(s), nenhuma
+violação.`). `pnpm format:check` falhou primeiro em `e2e/us5-copiar.spec.ts` (quebra de
+linha); depois de `prettier --write` no arquivo, código 0 (`All matched files use Prettier
+code style!`), e a US5 de novo com `16 passed`.
+
+Pendente para verificação manual: cópia real em Safari/iOS e leitura da mensagem pelo
+VoiceOver.
+
+### Checkpoint US5
+
+Copiar e limpar funcionando, com alternativa quando a cópia falha. **Atingido.**
+
 ## Final Phase — Encerramento
