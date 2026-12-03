@@ -123,3 +123,37 @@ test("<head> de /privacidade/", async ({ page }) => {
     0,
   );
 });
+
+// Ajustes pós-encerramento (T061): imagem de compartilhamento na Política e página 404.
+test("/privacidade/ usa a mesma imagem de compartilhamento de /", async ({
+  page,
+}) => {
+  await abrir(page);
+  const og = await meta(page, 'meta[property="og:image"]');
+  const tw = await meta(page, 'meta[name="twitter:image"]');
+  expect(og).toBeTruthy();
+  await abrir(page, "/privacidade/");
+  expect(await meta(page, 'meta[property="og:image"]')).toBe(og);
+  expect(await meta(page, 'meta[property="og:image:alt"]')).toBe(
+    "nativcode factory. Problemas reais. Soluções simples.",
+  );
+  expect(await meta(page, 'meta[name="twitter:image"]')).toBe(tw);
+});
+
+test("página 404 em português, sem indexação", async ({ page }) => {
+  const resposta = await page.goto("/nao-existe/", { waitUntil: "load" });
+  expect(resposta?.status()).toBe(404);
+  await expect(page.locator("head title")).toHaveCount(1);
+  await expect(page).toHaveTitle("Página não encontrada — NativCode");
+  expect(await meta(page, 'meta[name="robots"]')).toBe("noindex");
+  await expect(page.locator('head link[rel="canonical"]')).toHaveCount(0);
+  const descricao = await meta(page, 'meta[name="description"]');
+  expect(descricao).toBeTruthy();
+  expect(descricao).not.toBe(DESCRICAO);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Página não encontrada" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Voltar para o início" }),
+  ).toHaveAttribute("href", "/");
+});

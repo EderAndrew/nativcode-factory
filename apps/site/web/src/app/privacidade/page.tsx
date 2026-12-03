@@ -1,3 +1,5 @@
+import type { Metadata, ResolvingMetadata } from "next";
+
 import { linkDeContato } from "../../content/derive";
 import { site } from "../../content/site";
 import { metadadosDaRota } from "../metadados";
@@ -6,12 +8,21 @@ const TITULO = "Política de privacidade";
 const DESCRICAO =
   "Como o site da NativCode trata a privacidade: sem cadastro, sem cookies, sem rastreamento e sem coleta de dados.";
 
-export const metadata = metadadosDaRota({
-  rota: "/privacidade/",
-  titulo: TITULO,
-  tituloCompleto: `${TITULO} — ${site.nome}`,
-  descricao: DESCRICAO,
-});
+// `generateMetadata` com `parent`: herda a imagem de compartilhamento do layout, que o
+// `openGraph` próprio da rota substituiria (contracts/seo.md, T062).
+export async function generateMetadata(
+  _props: unknown,
+  parent: ResolvingMetadata,
+): Promise<Metadata> {
+  const { openGraph } = await parent;
+  return metadadosDaRota({
+    rota: "/privacidade/",
+    titulo: TITULO,
+    tituloCompleto: `${TITULO} — ${site.nome}`,
+    descricao: DESCRICAO,
+    imagens: openGraph?.images ?? [],
+  });
+}
 
 /** Data da última atualização do texto; mude junto com a redação. */
 const ATUALIZADA_EM = { iso: "2026-12-03", texto: "3 de dezembro de 2026" };

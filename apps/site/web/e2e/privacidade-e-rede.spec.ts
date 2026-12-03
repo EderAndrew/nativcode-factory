@@ -104,3 +104,11 @@ for (const rota of ROTAS) {
     });
   });
 }
+
+test("página 404: axe sem violações nos dois temas", async ({ page }) => {
+  for (const tema of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: tema });
+    await page.goto("/nao-existe/", { waitUntil: "load" });
+    await verificarAcessibilidade(page);
+  }
+});

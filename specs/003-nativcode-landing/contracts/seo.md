@@ -28,7 +28,12 @@ que muda quando a imagem muda; o arquivo continua em `/opengraph-image.png`
 (validation.md, T051).
 
 `/privacidade/`: título `Política de privacidade — NativCode`, descrição própria, canônica
-`https://nativcode.com.br/privacidade/`, mesmos OG de site.
+`https://nativcode.com.br/privacidade/`, mesmos OG de site, incluindo `og:image` e
+`twitter:image` (a imagem de `/`).
+
+Página 404 (`out/404.html`): título `Página não encontrada — NativCode`, descrição própria,
+`<meta name="robots" content="noindex">` (injetado pelo Next), sem canônica e um único
+`<title>`.
 
 ## JSON-LD (em `/`)
 
