@@ -417,3 +417,69 @@ $ pnpm exec turbo run test:e2e --filter=@nativcode/site-web
   181 passed (21.9s)
  Tasks:    2 successful, 2 total
 ```
+
+## Phase 6 — US4: Saber o que acontece com meus dados
+
+### T038 — Teste da Política, visto falhando
+
+Bloco "Política: formulário de contato" em `apps/site/web/e2e/privacidade-e-rede.spec.ts`:
+seção "Formulário de contato" com dados enviados, finalidade, destino, sem guarda no site,
+origem por até 1 hora sem registro, como pedir exclusão e link para `/#contato`; "O que o
+site não faz" sem "não recebe" e ainda sem cookies, analytics e rastreamento; data de
+atualização; descrição da página sem "sem coleta de dados". Os testes de rede e
+armazenamento já existentes (sem cookies, só `color-scheme` no `localStorage`, nada de
+outros domínios) continuam valendo.
+
+```text
+$ pnpm exec playwright test e2e/privacidade-e-rede.spec.ts --project=computador -g "Política: formulário"   (build da Phase 5)
+  ✘  seção própria com dados, finalidade, destino, guarda, origem e exclusão
+  ✘  "O que o site não faz" não diz mais que não recebe informações
+  ✓  data de atualização do texto novo
+  ✘  descrição da página não diz mais que não há coleta de dados
+  3 failed
+  1 passed
+```
+
+O teste da data passou antes da mudança porque a data da redação anterior (2026-12-03,
+T059 da 003) é a mesma de hoje. A data precisa ser revista quando o responsável aprovar o
+texto (T047).
+
+### T039 — Política atualizada (proposta)
+
+`apps/site/web/src/app/privacidade/page.tsx`: nova seção "Formulário de contato";
+"O que o site não faz" sem "Não recebe nem guarda informações enviadas por você" e sem
+"nem qualquer dado pessoal" (o formulário pede o e-mail), com "Não guarda as mensagens
+enviadas pelo formulário de contato"; cada tópico num `<section>`; descrição da página
+revista. O comentário do componente marca o texto novo como **proposta até a aprovação
+do responsável (T047)**. Modern Web Guidance (`privacy`): finalidade única, sem reuso dos
+dados e sem guarda além do necessário, ditos explicitamente no texto.
+
+```text
+$ pnpm exec playwright test e2e/privacidade-e-rede.spec.ts e2e/us3-acessar.spec.ts e2e/seo.spec.ts
+  9 skipped
+  55 passed (8.4s)
+```
+
+### T040 — Verificação
+
+```text
+node v24.23.0, pnpm 11.25.0
+$ pnpm lint
+check-boundaries: 5 pacote(s) verificado(s), nenhuma violação.
+ Tasks:    3 successful, 3 total
+$ pnpm typecheck
+ Tasks:    3 successful, 3 total
+$ pnpm test
+ℹ pass 14
+ℹ fail 0
+@nativcode/site-api:test:       Tests  83 passed (83)
+@nativcode/precifica-web:test:       Tests  177 passed (177)
+@nativcode/site-web:test:       Tests  44 passed (44)
+ Tasks:    3 successful, 3 total
+$ pnpm format:check
+All matched files use Prettier code style!
+$ pnpm exec turbo run test:e2e --filter=@nativcode/site-web
+  13 skipped
+  189 passed (22.2s)
+ Tasks:    2 successful, 2 total
+```

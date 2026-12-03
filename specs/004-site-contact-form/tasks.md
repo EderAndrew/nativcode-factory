@@ -119,9 +119,9 @@ testes, specs, commits ou `validation.md`. Testes usam só endereços `@exemplo.
 
 **Independent Test**: ler o aviso e a Política e conferir com contracts/ui.md "Política de privacidade".
 
-- [ ] T038 [P] [US4] Atualizar `apps/site/web/e2e/privacidade-e-rede.spec.ts` (ou o teste de renderização da Política) para exigir a seção "Formulário de contato" com os itens de contracts/ui.md, a nova data e a ausência de "não recebe informações"; continua sem cookies, sem `localStorage` além do tema e sem terceiros
-- [ ] T039 [US4] Atualizar `apps/site/web/src/app/privacidade/page.tsx` com a seção "Formulário de contato", a revisão de "O que o site não faz" e a nova data, marcando o texto como proposta até aprovação, até T038 passar
-- [ ] T040 [US4] Rodar os testes e E2E do site e registrar em `validation.md`
+- [x] T038 [P] [US4] Atualizar `apps/site/web/e2e/privacidade-e-rede.spec.ts` (ou o teste de renderização da Política) para exigir a seção "Formulário de contato" com os itens de contracts/ui.md, a nova data e a ausência de "não recebe informações"; continua sem cookies, sem `localStorage` além do tema e sem terceiros
+- [x] T039 [US4] Atualizar `apps/site/web/src/app/privacidade/page.tsx` com a seção "Formulário de contato", a revisão de "O que o site não faz" e a nova data, marcando o texto como proposta até aprovação, até T038 passar
+- [x] T040 [US4] Rodar os testes e E2E do site e registrar em `validation.md`
 
 ---
 
