@@ -105,11 +105,11 @@ testes, specs, commits ou `validation.md`. Testes usam só endereços `@exemplo.
 
 **Independent Test**: isca preenchida e 6 envios seguidos da mesma origem: nada além de 5 mensagens chega; o visitante vê o aviso de limite.
 
-- [ ] T033 [P] [US3] Escrever `apps/site/api/src/limites.test.ts` conforme data-model.md "Contagem de envios": 5 por origem e 50 no total por janela fixa de 1 h com relógio injetado; nova janela zera; entradas vencidas removidas; origens diferentes independentes
-- [ ] T034 [US3] Implementar `apps/site/api/src/limites.ts` conforme data-model.md `Contagem de envios.Por origem`, `.Total` e `.Quando conta` até T033 passar
-- [ ] T035 [US3] Acrescentar a `apps/site/api/src/contato.test.ts` os casos de isca (200/303 de sucesso, nada enviado, evento `isca`, não conta nos limites), limite por origem e total (429 com `Retry-After` e 303 `/contato/aguarde/`; contagem conforme data-model.md `Contagem de envios.Quando conta`: inválidos e recusados pelo limite contam por origem; o total conta só envios tentados no SMTP, inclusive os que falham) e integrar `limites.ts` e a isca em `apps/site/api/src/contato.ts` na ordem de contracts/api.md até passar
-- [ ] T036 [US3] Escrever e fazer passar `apps/site/web/e2e/us3-antispam.spec.ts` (004): isca preenchida via script mostra a confirmação e nada chega ao transporte; o 6º envio seguido mostra "Você enviou muitas mensagens em pouco tempo. Tente de novo mais tarde."; a isca não recebe foco por teclado e não aparece na árvore de acessibilidade; o tratamento do resultado `limite` já existe (T030)
-- [ ] T037 [US3] Rodar os testes dos dois pacotes e registrar em `validation.md`
+- [x] T033 [P] [US3] Escrever `apps/site/api/src/limites.test.ts` conforme data-model.md "Contagem de envios": 5 por origem e 50 no total por janela fixa de 1 h com relógio injetado; nova janela zera; entradas vencidas removidas; origens diferentes independentes
+- [x] T034 [US3] Implementar `apps/site/api/src/limites.ts` conforme data-model.md `Contagem de envios.Por origem`, `.Total` e `.Quando conta` até T033 passar
+- [x] T035 [US3] Acrescentar a `apps/site/api/src/contato.test.ts` os casos de isca (200/303 de sucesso, nada enviado, evento `isca`, não conta nos limites), limite por origem e total (429 com `Retry-After` e 303 `/contato/aguarde/`; contagem conforme data-model.md `Contagem de envios.Quando conta`: inválidos e recusados pelo limite contam por origem; o total conta só envios tentados no SMTP, inclusive os que falham) e integrar `limites.ts` e a isca em `apps/site/api/src/contato.ts` na ordem de contracts/api.md até passar
+- [x] T036 [US3] Escrever e fazer passar `apps/site/web/e2e/us3-antispam.spec.ts` (004): isca preenchida via script mostra a confirmação e nada chega ao transporte; o 6º envio seguido mostra "Você enviou muitas mensagens em pouco tempo. Tente de novo mais tarde."; a isca não recebe foco por teclado e não aparece na árvore de acessibilidade; o tratamento do resultado `limite` já existe (T030)
+- [x] T037 [US3] Rodar os testes dos dois pacotes e registrar em `validation.md`
 
 ---
 

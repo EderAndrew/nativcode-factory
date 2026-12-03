@@ -7,6 +7,7 @@ import {
   type RespostaHttp,
   tratarContato,
 } from "./contato.ts";
+import { criarLimites, type Limites } from "./limites.ts";
 
 const ORIGEM = "https://nativcode.com.br";
 const DESTINO = "destino@exemplo.test";
@@ -35,7 +36,7 @@ function requisicao(
   };
 }
 
-function preparar(falha?: Error) {
+function preparar(falha?: Error, limites: Limites = criarLimites()) {
   const enviados: EmailMontado[] = [];
   const eventos: string[] = [];
   const transporte: Transporte = {
@@ -52,6 +53,7 @@ function preparar(falha?: Error) {
     transporte,
     agora: () => new Date("2026-12-03T21:09:00Z"),
     registrar: (evento) => eventos.push(evento),
+    limites,
   };
   return { enviados, eventos, dependencias };
 }
@@ -212,6 +214,169 @@ describe("tratarContato — recusas antes de validar", () => {
     const { dependencias } = preparar();
     const resposta = await tratarContato(
       requisicao({ origin: undefined, referer: `${ORIGEM}/#contato` }),
+      dependencias,
+    );
+    expect(resposta.status).toBe(200);
+  });
+});
+
+describe("tratarContato — isca (FR-012a)", () => {
+  const comIsca = corpo({ ...camposValidos, site_web: "https://spam.example" });
+
+  test("isca preenchida: 200 enviado, nada enviado, evento isca", async () => {
+    const { enviados, eventos, dependencias } = preparar();
+    const resposta = await tratarContato(
+      requisicao({ corpo: comIsca }),
+      dependencias,
+    );
+    expect(resposta.status).toBe(200);
+    expect(json(resposta)).toEqual({ resultado: "enviado" });
+    expect(enviados).toHaveLength(0);
+    expect(eventos).toEqual(["isca"]);
+  });
+
+  test("sem JavaScript: 303 para /contato/enviado/", async () => {
+    const { enviados, dependencias } = preparar();
+    const resposta = await tratarContato(
+      requisicao({ corpo: comIsca, accept: "text/html" }),
+      dependencias,
+    );
+    expect(resposta.status).toBe(303);
+    expect(resposta.cabecalhos.Location).toBe("/contato/enviado/");
+    expect(enviados).toHaveLength(0);
+  });
+
+  test("isca com dados inválidos também é descartada como sucesso", async () => {
+    const { enviados, eventos, dependencias } = preparar();
+    const resposta = await tratarContato(
+      requisicao({ corpo: corpo({ email: "x", site_web: "spam" }) }),
+      dependencias,
+    );
+    expect(resposta.status).toBe(200);
+    expect(enviados).toHaveLength(0);
+    expect(eventos).toEqual(["isca"]);
+  });
+
+  test("isca não conta nos limites", async () => {
+    const { dependencias } = preparar(
+      undefined,
+      criarLimites({ porOrigem: 1, total: 1 }),
+    );
+    for (let i = 0; i < 3; i++) {
+      await tratarContato(requisicao({ corpo: comIsca }), dependencias);
+    }
+    const resposta = await tratarContato(requisicao(), dependencias);
+    expect(resposta.status).toBe(200);
+  });
+});
+
+describe("tratarContato — limites (FR-012b, FR-012c)", () => {
+  test("6º envio da mesma origem: 429 limite com Retry-After", async () => {
+    const { enviados, eventos, dependencias } = preparar();
+    for (let i = 0; i < 5; i++) {
+      expect((await tratarContato(requisicao(), dependencias)).status).toBe(
+        200,
+      );
+    }
+    const resposta = await tratarContato(requisicao(), dependencias);
+    expect(resposta.status).toBe(429);
+    expect(json(resposta)).toEqual({ resultado: "limite" });
+    expect(Number(resposta.cabecalhos["Retry-After"])).toBeGreaterThan(0);
+    expect(resposta.cabecalhos["Cache-Control"]).toBe("no-store");
+    expect(enviados).toHaveLength(5);
+    expect(eventos.at(-1)).toBe("limite-origem");
+    semDadosSensiveis(resposta);
+  });
+
+  test("sem JavaScript: 303 para /contato/aguarde/", async () => {
+    const { dependencias } = preparar(
+      undefined,
+      criarLimites({ porOrigem: 1 }),
+    );
+    await tratarContato(requisicao(), dependencias);
+    const resposta = await tratarContato(
+      requisicao({ accept: "text/html" }),
+      dependencias,
+    );
+    expect(resposta.status).toBe(303);
+    expect(resposta.cabecalhos.Location).toBe("/contato/aguarde/");
+  });
+
+  test("envios inválidos contam por origem", async () => {
+    const { dependencias } = preparar(
+      undefined,
+      criarLimites({ porOrigem: 2 }),
+    );
+    const invalido = corpo({ ...camposValidos, titulo: "a" });
+    await tratarContato(requisicao({ corpo: invalido }), dependencias);
+    await tratarContato(requisicao({ corpo: invalido }), dependencias);
+    const resposta = await tratarContato(requisicao(), dependencias);
+    expect(resposta.status).toBe(429);
+  });
+
+  test("recusas anteriores à isca (origem, tipo) não contam", async () => {
+    const { dependencias } = preparar(
+      undefined,
+      criarLimites({ porOrigem: 1 }),
+    );
+    await tratarContato(
+      requisicao({ origin: "https://outro.example" }),
+      dependencias,
+    );
+    await tratarContato(
+      requisicao({ contentType: "text/plain" }),
+      dependencias,
+    );
+    expect((await tratarContato(requisicao(), dependencias)).status).toBe(200);
+  });
+
+  test("limite total vale para origens diferentes", async () => {
+    const { enviados, eventos, dependencias } = preparar(
+      undefined,
+      criarLimites({ total: 2 }),
+    );
+    await tratarContato(requisicao({ ip: "198.51.100.1" }), dependencias);
+    await tratarContato(requisicao({ ip: "198.51.100.2" }), dependencias);
+    const resposta = await tratarContato(
+      requisicao({ ip: "198.51.100.3" }),
+      dependencias,
+    );
+    expect(resposta.status).toBe(429);
+    expect(json(resposta)).toEqual({ resultado: "limite" });
+    expect(enviados).toHaveLength(2);
+    expect(eventos.at(-1)).toBe("limite-total");
+  });
+
+  test("o total conta envios que falham no SMTP", async () => {
+    const { dependencias } = preparar(
+      new Error("x"),
+      criarLimites({ total: 2 }),
+    );
+    expect(
+      (await tratarContato(requisicao({ ip: "198.51.100.1" }), dependencias))
+        .status,
+    ).toBe(502);
+    expect(
+      (await tratarContato(requisicao({ ip: "198.51.100.2" }), dependencias))
+        .status,
+    ).toBe(502);
+    expect(
+      (await tratarContato(requisicao({ ip: "198.51.100.3" }), dependencias))
+        .status,
+    ).toBe(429);
+  });
+
+  test("o total não conta envios inválidos", async () => {
+    const { dependencias } = preparar(undefined, criarLimites({ total: 1 }));
+    await tratarContato(
+      requisicao({
+        ip: "198.51.100.1",
+        corpo: corpo({ ...camposValidos, email: "x" }),
+      }),
+      dependencias,
+    );
+    const resposta = await tratarContato(
+      requisicao({ ip: "198.51.100.2" }),
       dependencias,
     );
     expect(resposta.status).toBe(200);

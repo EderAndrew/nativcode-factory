@@ -332,3 +332,88 @@ $ pnpm exec turbo run test:e2e --filter=@nativcode/site-web   (build + E2E)
 
 Os 13 ignorados são os `test.skip` por projeto da spec 003: 9 em `e2e/seo.spec.ts` e 4
 em `e2e/us4-celular.spec.ts`.
+
+## Phase 5 — US3: Receber só mensagens de pessoas
+
+### T033–T034 — Contagem de envios
+
+`apps/site/api/src/limites.test.ts` antes do módulo:
+
+```text
+$ pnpm --filter @nativcode/site-api exec vitest run src/limites.test.ts
+ FAIL  src/limites.test.ts
+Error: Cannot find module './limites.ts' imported from .../src/limites.test.ts
+```
+
+`apps/site/api/src/limites.ts` (`criarLimites`): janelas fixas de 1 h começando no
+primeiro envio; `contarOrigem` conta toda requisição da origem, inclusive a recusada
+(5 por janela); `reservarTotal` só reserva quando há vaga (50 por janela), chamado logo
+antes do SMTP; origens vencidas removidas a cada contagem e por um `setInterval` de 1 h
+(`unref`, parado no `close` do servidor). `Retry-After` = segundos até o fim da janela.
+Nada é persistido nem registrado.
+
+```text
+$ pnpm --filter @nativcode/site-api exec vitest run src/limites.test.ts
+      Tests  10 passed (10)
+```
+
+### T035 — Isca e limites no tratamento
+
+Casos novos em `contato.test.ts`, vistos falhando antes da integração:
+
+```text
+$ pnpm --filter @nativcode/site-api exec vitest run src/contato.test.ts
+     × isca preenchida: 200 enviado, nada enviado, evento isca
+     × sem JavaScript: 303 para /contato/enviado/
+     × isca com dados inválidos também é descartada como sucesso
+     × 6º envio da mesma origem: 429 limite com Retry-After
+     × sem JavaScript: 303 para /contato/aguarde/
+     × envios inválidos contam por origem
+     × limite total vale para origens diferentes
+     × o total conta envios que falham no SMTP
+      Tests  8 failed | 18 passed (26)
+```
+
+(Os três casos que já passavam: "isca não conta nos limites", "recusas anteriores à isca
+não contam" e "o total não conta envios inválidos", verdadeiros também sem limites.)
+
+`contato.ts` segue a ordem de contracts/api.md: tipo e tamanho → origem → isca → limite
+por origem → validação → limite total → envio. `servidor.ts` cria os limites.
+
+Efeito no teste de memória do T015: dos 100 envios de origens diferentes, os que passam
+de 50 agora recebem 429 sem chegar ao transporte. Continua dentro da meta (113,7 MB na
+partida, 117,4 MB depois).
+
+### T036 — E2E de antispam
+
+`apps/site/web/e2e/us3-antispam.spec.ts`: isca preenchida por script mostra a
+confirmação e nada chega ao transporte; 5 envios chegam e o 6º mostra "Você enviou
+muitas mensagens em pouco tempo. Tente de novo mais tarde." com o texto mantido; a isca
+não está na árvore de acessibilidade, tem `tabindex="-1"`, não usa `display: none`, e o
+Tab passa da mensagem direto ao botão. Escrito com o serviço já integrado (não foi visto
+falhando); passou na primeira execução: `6 passed`.
+
+### T037 — Verificação
+
+```text
+node v24.23.0, pnpm 11.25.0
+$ pnpm lint
+check-boundaries: 5 pacote(s) verificado(s), nenhuma violação.
+ Tasks:    3 successful, 3 total
+$ pnpm typecheck
+ Tasks:    3 successful, 3 total
+$ pnpm test
+ℹ pass 14
+ℹ fail 0
+@nativcode/precifica-web:test:       Tests  177 passed (177)
+@nativcode/site-web:test:       Tests  44 passed (44)
+@nativcode/site-api:test: memória residente: 113.7 MB na partida, 117.4 MB após 101 envios
+@nativcode/site-api:test:       Tests  83 passed (83)
+ Tasks:    3 successful, 3 total
+$ pnpm format:check
+All matched files use Prettier code style!
+$ pnpm exec turbo run test:e2e --filter=@nativcode/site-web
+  13 skipped
+  181 passed (21.9s)
+ Tasks:    2 successful, 2 total
+```

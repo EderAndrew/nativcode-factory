@@ -15,6 +15,7 @@ import {
   lerConfiguracao,
 } from "./configuracao.ts";
 import { type Evento, type RespostaHttp, tratarContato } from "./contato.ts";
+import { criarLimites, JANELA_MS } from "./limites.ts";
 
 /** Corpo máximo aceito (contracts/api.md: 16 KiB). */
 export const LIMITE_DO_CORPO = 16 * 1024;
@@ -103,9 +104,17 @@ export function criarServidor({
     transporte,
     registrar,
     agora: () => new Date(),
+    limites: criarLimites(),
   };
 
-  return createServer((req, res) => {
+  // Limpeza periódica das origens vencidas (além da limpeza a cada contagem).
+  const limpeza = setInterval(
+    () => dependencias.limites.limpar(Date.now()),
+    JANELA_MS,
+  );
+  limpeza.unref();
+
+  const servidor = createServer((req, res) => {
     const caminho = (req.url ?? "/").split("?")[0];
 
     if (caminho === "/api/contato/saude") {
@@ -158,6 +167,8 @@ export function criarServidor({
         if (!res.headersSent) escrever(res, simples(500), true);
       });
   });
+  servidor.on("close", () => clearInterval(limpeza));
+  return servidor;
 }
 
 function principal(): void {

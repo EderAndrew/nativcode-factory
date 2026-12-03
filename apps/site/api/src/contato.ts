@@ -2,6 +2,7 @@
 // lida e devolve status, cabeçalhos e corpo. A ordem das verificações segue o contrato.
 import { TEMPO_LIMITE_SMTP_MS, type Transporte } from "./configuracao.ts";
 import { montarEmail } from "./email.ts";
+import type { Limites } from "./limites.ts";
 import { type Campo, validarMensagem } from "./validacao.ts";
 
 export type Evento =
@@ -39,6 +40,8 @@ export interface DependenciasDoContato {
   transporte: Transporte;
   agora: () => Date;
   registrar: (evento: Evento, codigo?: string) => void;
+  /** Contagem de envios por origem e total (data-model.md, "Contagem de envios"). */
+  limites: Limites;
   /** Tempo máximo do envio ao SMTP (padrão 8 s; NFR-005). */
   tempoLimiteMs?: number;
 }
@@ -167,11 +170,37 @@ export async function tratarContato(
   }
 
   const campos = Object.fromEntries(new URLSearchParams(req.corpo));
+  // Isca (FR-012a): sucesso aparente, nada enviado e nada contado.
+  if ((campos.site_web ?? "") !== "") {
+    deps.registrar("isca");
+    return responder({ resultado: "enviado" }, querJson);
+  }
+
+  const agora = deps.agora().getTime();
+  const porOrigem = deps.limites.contarOrigem(req.ip, agora);
+  if (!porOrigem.permitido) {
+    deps.registrar("limite-origem");
+    return responder(
+      { resultado: "limite", esperaSegundos: porOrigem.esperaSegundos },
+      querJson,
+    );
+  }
+
   const validacao = validarMensagem(campos);
   if (!validacao.ok) {
     deps.registrar("invalido");
     return responder(
       { resultado: "invalido", campos: validacao.campos },
+      querJson,
+    );
+  }
+
+  // O total só conta o que chega ao SMTP (com sucesso ou falha).
+  const total = deps.limites.reservarTotal(agora);
+  if (!total.permitido) {
+    deps.registrar("limite-total");
+    return responder(
+      { resultado: "limite", esperaSegundos: total.esperaSegundos },
       querJson,
     );
   }
