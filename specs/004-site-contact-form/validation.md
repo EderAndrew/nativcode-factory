@@ -233,3 +233,102 @@ $ pnpm exec playwright test e2e/us6-contato.spec.ts e2e/us3-acessar.spec.ts e2e/
 
 Os 9 ignorados são o `test.skip` de `e2e/seo.spec.ts` (bloco que roda só no projeto
 `computador`, "igual nos dois projetos"), da spec 003.
+
+## Phase 4 — US2: Corrigir o que falta antes de enviar
+
+### T028–T029 — Testes escritos antes, vistos falhando
+
+`e2e/us2-corrigir.spec.ts` (erros por campo, contador, falhas com o texto mantido,
+tempo-limite de 10 s com `page.clock`, inválido no servidor, envio duplo, axe nos dois
+temas com erros, enviando e falha) e `e2e/contato-sem-js.spec.ts` (contexto com
+`javaScriptEnabled: false`: envio válido → `/contato/enviado/`; título curto enviado
+direto ao serviço → 303 `/contato/erro/?motivo=invalido`; as três páginas de resultado;
+sitemap).
+
+```text
+$ pnpm exec playwright test e2e/us2-corrigir.spec.ts e2e/contato-sem-js.spec.ts --project=computador   (build da Phase 3)
+  21 failed
+  3 passed
+```
+
+Os 3 que já passavam vinham do comportamento de US1: falha com resposta que não é JSON,
+falha sem conexão e páginas fora do sitemap.
+
+### T030 — Validação, contador e estados no formulário
+
+`src/components/contact-form.tsx`. Modern Web Guidance (`accessible-error-announcement`,
+`required-field-feedback`, `validate-input-after-interaction`):
+
+- `novalidate` aplicado só depois da hidratação; sem JavaScript a validação nativa fica.
+- `setCustomValidity` com os textos de `content/contato.ts`, pelas regras de data-model.md
+  (espaços nas pontas não contam, só espaços = vazio, contagem por code point).
+- Erro mostrado quando `:user-invalid` casa ou depois de uma tentativa de envio;
+  `aria-invalid="false"` desde o início e `"true"` junto do erro; o id do erro entra em
+  `aria-describedby` só enquanto ele aparece; uma região `aria-live="polite"` anuncia o
+  erro ao sair do campo (500 ms depois) e o contador ao cruzar 90% e ao chegar ao limite.
+- Envio inválido: nada é enviado, foco no primeiro campo com erro.
+- Erro por texto junto do campo e borda de 2 px na cor `--erro` (não só cor).
+- Contador nos últimos 20% do limite (título a partir de 96, mensagem a partir de 4.000),
+  em unidades UTF-16 como `maxlength`, ligado ao campo por `aria-describedby`.
+- Enviando: `aria-busy="true"`, botão desativado com "Enviando…", trava síncrona contra
+  dois `submit` no mesmo instante; `AbortController` de 10 s.
+- Falha, limite ou resposta que não é JSON: texto mantido, foco no botão. Inválido no
+  servidor: os campos listados recebem o erro e o primeiro recebe o foco.
+
+Achado na execução: o erro que aparece no `blur` causado pelo clique no botão empurrava
+o botão entre `pointerdown` e `pointerup`, e o clique se perdia (o guia
+`validate-input-after-interaction` avisa disso). Enquanto o ponteiro está pressionado no
+botão, o erro de saída do campo espera o fim do clique; o envio mostra todos os erros.
+
+### T031 — Páginas de resultado
+
+`src/app/contato/{enviado,erro,aguarde}/page.tsx` com `src/components/contact-result.tsx`
+(`h1`, texto, link "Voltar para o formulário" para `/#contato`, `robots: noindex,
+nofollow`, título próprio) e os textos em `PAGINAS_DO_CONTATO` (`content/contato.ts`,
+coberto por `contato.test.ts`). `sitemap.ts` não muda: ele lista só `/` e
+`/privacidade/`.
+
+### T032 — Verificação
+
+A primeira rodada completa encontrou duas falhas que já vinham da Phase 3 (o T027 rodou
+só parte dos E2E e o lint do pacote, sem a regra de fronteiras da raiz):
+
+1. `scripts/check-boundaries.mjs`: `devDependencies.@nativcode/site-api` em
+   `@nativcode/site-web` (pedida pelo T019) violava "nenhum pacote pode depender de uma
+   aplicação". Decisão do responsável (2026-12-03): exceção para `devDependencies` entre
+   aplicações do **mesmo** produto, com dois testes novos em
+   `scripts/check-boundaries.test.mjs` (aceita no mesmo produto; recusa entre produtos;
+   `dependencies` continua recusado pelo teste existente) e nota no `README.md`.
+2. `e2e/us4-celular.spec.ts` (NFR-007 da 003): o link "Veja a Política de privacidade."
+   tinha 17 px de altura. Decisão do responsável: área de toque de 44 px
+   (`inline-flex min-h-11`) mantendo o link na frase.
+
+```text
+node v24.23.0, pnpm 11.25.0
+$ node --test scripts/check-boundaries.test.mjs   (antes da exceção)
+not ok 3 - aceita devDependency entre aplicações do mesmo produto (testes)
+# pass 13
+# fail 1
+$ node --test scripts/check-boundaries.test.mjs   (depois)
+ℹ pass 14
+ℹ fail 0
+$ pnpm lint
+check-boundaries: 5 pacote(s) verificado(s), nenhuma violação.
+ Tasks:    3 successful, 3 total
+$ pnpm typecheck
+ Tasks:    3 successful, 3 total
+$ pnpm test
+@nativcode/precifica-web:test:       Tests  177 passed (177)
+@nativcode/site-api:test:       Tests  62 passed (62)
+@nativcode/site-web:test:       Tests  44 passed (44)
+ Tasks:    3 successful, 3 total
+$ pnpm format:check
+All matched files use Prettier code style!
+$ pnpm exec turbo run test:e2e --filter=@nativcode/site-web   (build + E2E)
+  13 skipped
+  175 passed (20.4s)
+ Tasks:    2 successful, 2 total
+```
+
+Os 13 ignorados são os `test.skip` por projeto da spec 003: 9 em `e2e/seo.spec.ts` e 4
+em `e2e/us4-celular.spec.ts`.

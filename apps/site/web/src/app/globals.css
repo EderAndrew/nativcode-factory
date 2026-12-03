@@ -121,7 +121,7 @@
       --btn-ink: var(--btn-ink-dark);
       --ok-ink: var(--ok-ink-dark);
       --ok-bg: var(--ok-bg-dark);
-    --erro: var(--erro-dark);
+      --erro: var(--erro-dark);
       --faixa-fundo: var(--faixa-dark);
     }
   }
@@ -377,6 +377,15 @@
 
 .site-header.is-wide .tema-item {
   margin-inline-start: 0.5rem;
+}
+
+/* Campo do formulário de contato com erro (spec 004; guia `accessible-error-announcement`):
+   `aria-invalid` é posto pelo componente no mesmo momento de `:user-invalid`; a borda
+   fica mais grossa e vermelha, junto do texto do erro (não só cor). `:is()` mantém a
+   regra num navegador sem `:user-invalid`. */
+.campo-contato:is(:user-invalid, [aria-invalid="true"]) {
+  border-color: var(--erro);
+  border-width: 2px;
 }
 
 /* Campo isca do formulário de contato (spec 004, FR-012a): fora da tela, sem

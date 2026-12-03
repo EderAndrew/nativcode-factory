@@ -81,8 +81,14 @@ for (const file of manifests.sort()) {
 }
 
 // 2. Dependências internas: protocolo workspace: e matriz de fronteiras.
-function forbiddenReason(from, to) {
-  if (to.kind === 'aplicacao') return 'nenhum pacote pode depender de uma aplicação';
+// Exceção: uma aplicação pode ter em devDependencies outra aplicação do mesmo produto, para
+// os testes subirem as duas juntas (ex.: E2E do site com o serviço de envio, spec 004).
+function forbiddenReason(from, to, field) {
+  if (to.kind === 'aplicacao') {
+    const sameProductDev =
+      field === 'devDependencies' && from.kind === 'aplicacao' && from.product === to.product;
+    if (!sameProductDev) return 'nenhum pacote pode depender de uma aplicação';
+  }
   if (from.kind === 'shared' && to.kind !== 'shared') return 'shared só pode depender de shared';
   if (to.kind === 'modulo' && to.product !== from.product) {
     return `produto "${from.product}" não pode depender do produto "${to.product}"`;
@@ -101,7 +107,7 @@ for (const pkg of packages) {
       if (typeof spec !== 'string' || !spec.startsWith('workspace:')) {
         report(pkg.name, 'protocolo-workspace', `${field}.${dependency} = "${spec}"; use "workspace:"`);
       }
-      const reason = forbiddenReason(pkg, target);
+      const reason = forbiddenReason(pkg, target, field);
       if (reason) report(pkg.name, 'dependencia-proibida', `${field}.${dependency}: ${reason}`);
     }
   }

@@ -44,3 +44,27 @@ export function textoDoContador(restantes: number): string {
   if (restantes === 1) return "Resta 1 caractere.";
   return `Restam ${restantes} caracteres.`;
 }
+
+/** Páginas de resultado do envio sem JavaScript (contracts/ui.md, "Páginas de resultado"). */
+export const PAGINAS_DO_CONTATO = {
+  enviado: {
+    h1: "Mensagem enviada",
+    texto: "Vamos responder no e-mail que você informou.",
+  },
+  erro: {
+    h1: "Mensagem não enviada",
+    texto:
+      "Não foi possível enviar sua mensagem. Volte ao formulário, confira os campos e tente de novo.",
+  },
+  aguarde: {
+    h1: "Aguarde um pouco",
+    texto:
+      "Você enviou muitas mensagens em pouco tempo. Tente de novo mais tarde.",
+  },
+} as const;
+
+/** Link das páginas de resultado de volta à seção do formulário. */
+export const VOLTAR_AO_FORMULARIO = {
+  texto: "Voltar para o formulário",
+  href: "/#contato",
+} as const;

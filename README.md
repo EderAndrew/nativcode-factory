@@ -185,6 +185,11 @@ Produtos são independentes. Dependências permitidas:
 | Módulo de produto | ✅     | ✅                      | ❌                      | ❌                 |
 | Shared            | ✅     | ❌                      | ❌                      | ❌                 |
 
+Exceção: uma aplicação pode declarar em `devDependencies` outra aplicação do **mesmo**
+produto, só para os testes subirem as duas juntas (os E2E de `@nativcode/site-web` sobem
+o serviço `@nativcode/site-api`, spec 004). Em `dependencies`, ou entre produtos, continua
+proibido.
+
 `pnpm lint` executa `scripts/check-boundaries.mjs` antes do lint dos pacotes, e falha
 (código 1) ao encontrar uma violação. Além da matriz, o script verifica:
 

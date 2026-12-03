@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   LIMITES_DO_CONTATO,
+  PAGINAS_DO_CONTATO,
   textoDoContador,
   TEXTOS_DO_CONTATO,
+  VOLTAR_AO_FORMULARIO,
 } from "./contato";
 
 // Spec 004 (T020): limites iguais aos de data-model.md ("Mensagem de contato") e ao
@@ -54,5 +56,28 @@ describe("contato: limites e textos (contracts/ui.md)", () => {
     expect(textoDoContador(2)).toBe("Restam 2 caracteres.");
     expect(textoDoContador(1)).toBe("Resta 1 caractere.");
     expect(textoDoContador(0)).toBe("Limite de caracteres atingido.");
+  });
+
+  it("páginas de resultado sem JavaScript", () => {
+    expect(PAGINAS_DO_CONTATO).toEqual({
+      enviado: {
+        h1: "Mensagem enviada",
+        texto: "Vamos responder no e-mail que você informou.",
+      },
+      erro: {
+        h1: "Mensagem não enviada",
+        texto:
+          "Não foi possível enviar sua mensagem. Volte ao formulário, confira os campos e tente de novo.",
+      },
+      aguarde: {
+        h1: "Aguarde um pouco",
+        texto:
+          "Você enviou muitas mensagens em pouco tempo. Tente de novo mais tarde.",
+      },
+    });
+    expect(VOLTAR_AO_FORMULARIO).toEqual({
+      texto: "Voltar para o formulário",
+      href: "/#contato",
+    });
   });
 });
