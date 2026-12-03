@@ -483,3 +483,174 @@ $ pnpm exec turbo run test:e2e --filter=@nativcode/site-web
   189 passed (22.2s)
  Tasks:    2 successful, 2 total
 ```
+
+## Final Phase — Polish
+
+### T041 — `verify:release` (FR-020)
+
+Já reescrito na Phase 3, junto com a remoção de `contato.email` (T025):
+`apps/site/web/scripts/verify-release.mjs` falha sem `--envio-confirmado`, lista os passos
+no servidor (`verificar`, `enviar-teste`, conferir a caixa de entrada) e as verificações
+manuais restantes, e não imprime endereços. Testes em `scripts/verify-release.test.mjs`
+(Vitest, incluído por `vitest.config.ts`):
+
+```text
+$ pnpm --filter @nativcode/site-web exec vitest run --reporter=verbose scripts
+ ✓ verify:release > sem --envio-confirmado: falha e explica o que rodar no servidor
+ ✓ verify:release > com --envio-confirmado: sem bloqueio automático
+ ✓ verify:release > nenhum endereço de e-mail na saída
+      Tests  3 passed (3)
+```
+
+A tarefa pedia "nenhum `@` na saída"; a saída cita o pacote `@nativcode/site-api` nos
+comandos, então o teste confere a ausência de **endereços de e-mail**, que é o objetivo.
+
+### T042 — README do serviço
+
+`apps/site/api/README.md`: variáveis (sem valores), scripts e saídas, senha de app do
+Gmail, troca de destino (SC-009) sem novo build do site, exemplos de bloco do pm2 e de
+`location = /api/contato` e `= /api/contato/saude` no Nginx (`client_max_body_size 16k`,
+`X-Real-IP $remote_addr`), registros e limites.
+
+### T043 — Documentos da 003 e READMEs
+
+- `specs/003-nativcode-landing/spec.md`: nota "Alterada pela spec 004" no início
+  (FR-016, NFR-018, NFR-019/NFR-020/SC-013, `verify:release`, Política) e marcação nos
+  itens.
+- `specs/003-nativcode-landing/contracts/ui.md`: Contato, Rodapé e Política apontam para
+  `specs/004-site-contact-form/contracts/ui.md`.
+- `apps/site/web/README.md`: formulário, páginas de resultado, serviço nos E2E,
+  `verify:release -- --envio-confirmado`.
+- `README.md` e `CLAUDE.md`: `apps/site/api` na estrutura, tarefas do pacote e comandos
+  do serviço. O exemplo `-t "linkDeContato"` (teste removido no T025) virou
+  `-t "secaoProdutos"`.
+
+### T044 — ADR 0006
+
+Seção "Evidências da spec 004" em `docs/adr/0006-institutional-site.md`: a CSP de
+produção precisa de `form-action 'self'` e `connect-src 'self'`; tamanho medido em
+`out/index.html` (soma dos `<script src>` e do CSS, cada arquivo comprimido com gzip):
+
+```text
+JS (8 arquivos) gzip: 180468 bytes; scripts inline gzip: 4816; CSS (1) gzip: 5622; HTML gzip: 6975
+```
+
+Meta da 003: JavaScript ≤ 190 KB gzip. Antes da 004: 176.304 bytes.
+
+### T045 — Destino fora do repositório e do build (SC-003)
+
+```text
+$ git grep -l "destino@exemplo.test"
+apps/site/api/src/configuracao.test.ts
+apps/site/api/src/contato.test.ts
+apps/site/api/src/email.test.ts
+apps/site/api/src/scripts.test.ts
+apps/site/api/src/servidor.test.ts
+apps/site/web/README.md
+apps/site/web/e2e/contato-servico.ts
+specs/004-site-contact-form/tasks.md
+specs/004-site-contact-form/validation.md
+$ git grep -c "@gmail\.com" -- ':!*.lock'
+specs/004-site-contact-form/tasks.md:1
+$ grep -rl "destino@exemplo.test" apps/site/web/out
+nenhuma ocorrência em out/
+$ grep -rhoE "<padrão de e-mail>" apps/site/web/out | sort -u   (parte local omitida)
+<local>@exemplo.com
+```
+
+Fora dos testes, o destino de teste só aparece na infraestrutura dos E2E
+(`e2e/contato-servico.ts`), na documentação e nas specs. A ocorrência de `@gmail.com` é o
+próprio texto do T045 em `tasks.md`, não um endereço. Em `out/`, o único padrão de e-mail
+é o exemplo `nome@exemplo.com` da mensagem de erro do campo.
+
+### T046 — Verificação completa
+
+```text
+node v24.23.0, pnpm 11.25.0, commit base 4ea8183
+$ pnpm lint
+$ node scripts/check-boundaries.mjs && turbo run lint
+check-boundaries: 5 pacote(s) verificado(s), nenhuma violação.
+ Tasks:    3 successful, 3 total
+$ pnpm typecheck
+ Tasks:    3 successful, 3 total
+$ pnpm test
+ℹ pass 14
+ℹ fail 0
+@nativcode/precifica-web:test:       Tests  177 passed (177)
+@nativcode/site-web:test:       Tests  44 passed (44)
+@nativcode/site-api:test:       Tests  83 passed (83)
+ Tasks:    3 successful, 3 total
+$ pnpm build
+ Tasks:    2 successful, 2 total
+$ pnpm format:check
+All matched files use Prettier code style!
+$ pnpm audit --prod
+No known vulnerabilities found
+$ test:e2e site
+@nativcode/site-web:test:e2e:   13 skipped
+@nativcode/site-web:test:e2e:   189 passed (22.3s)
+ Tasks:    2 successful, 2 total
+$ test:e2e precifica
+@nativcode/precifica-web:test:e2e:   118 passed (9.6s)
+ Tasks:    2 successful, 2 total
+$ git diff --stat ec3e758 -- apps/precifica
+
+(vazio = sem mudanças)
+$ vitest -t secaoProdutos
+      Tests  4 passed | 12 skipped (16)
+```
+
+O Precifica não mudou desde a base da spec (`ec3e758`). Os 13 E2E ignorados do site são
+os `test.skip` por projeto da 003.
+
+### T048 — Requisito → evidência (rascunho até o T047)
+
+Linhas marcadas **pendente** dependem do T047 (verificação manual com o responsável) ou
+da spec de publicação. A tabela fecha quando o resultado do T047 for registrado.
+
+| Requisito | Evidência                                                                                                                                      |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| FR-001    | `contact-form.tsx`; `e2e/us6-contato.spec.ts` (formulário, campos, envio válido)                                                               |
+| FR-002    | `content/contato.test.ts`, `api/src/validacao.test.ts` (bordas); atributos em `us6-contato.spec.ts`                                            |
+| FR-003    | Validação no navegador (`us2-corrigir.spec.ts`) e no serviço (`validacao.test.ts`; título curto direto ao serviço em `contato-sem-js.spec.ts`) |
+| FR-004    | `us2-corrigir.spec.ts`: erros junto ao campo, `aria-invalid`/`aria-describedby`, foco no primeiro inválido                                     |
+| FR-005    | `us2-corrigir.spec.ts`: contador nos últimos 20% e "Limite de caracteres atingido."                                                            |
+| FR-006    | `us2-corrigir.spec.ts`: "Enviando…", botão desativado, `aria-busy`, uma só mensagem com dois `submit`                                          |
+| FR-007    | `us6-contato.spec.ts` (confirmação e campos limpos); `us2-corrigir.spec.ts` (falha mantém o texto)                                             |
+| FR-008    | `contato-sem-js.spec.ts`: envio sem JavaScript e as três páginas de resultado                                                                  |
+| FR-009    | `api/src/email.test.ts`; `us6-contato.spec.ts` (Subject e Reply-To no transporte)                                                              |
+| FR-010    | `us6-contato.spec.ts` (destino ausente do HTML e do JS); T045                                                                                  |
+| FR-011    | `email.test.ts` (só texto, sem `html`); `validacao.test.ts` (CR/LF/TAB recusados no título e no e-mail)                                        |
+| FR-012    | `limites.test.ts`, `contato.test.ts` (isca, limites, origem, tamanho, tipo); `us3-antispam.spec.ts`                                            |
+| FR-013    | `contato.test.ts` (429 e 303 `/contato/aguarde/`); `us3-antispam.spec.ts` (aviso de limite)                                                    |
+| FR-014    | Nenhum captcha nem terceiro; `privacidade-e-rede.spec.ts` (nenhuma requisição a outro domínio)                                                 |
+| FR-015    | `servidor.test.ts` (nenhum arquivo criado; SC-005); contagens só em memória (`limites.ts`)                                                     |
+| FR-016    | `servidor.test.ts` (logs só com eventos, sem IP, e-mail, título, mensagem ou destino)                                                          |
+| FR-017    | `us6-contato.spec.ts` (aviso e link da Política)                                                                                               |
+| FR-018    | `privacidade-e-rede.spec.ts` (seção "Formulário de contato"); **pendente**: aprovação do texto e da data (T047)                                |
+| FR-019    | ADR 0007, `apps/site/api` separado e só em `127.0.0.1`; **pendente**: instalação no servidor (spec de publicação)                              |
+| FR-020    | `verify-release.test.mjs` (T041)                                                                                                               |
+| FR-021    | Scripts `verificar` e `enviar-teste` (`scripts.test.ts`); `apps/site/api/README.md`                                                            |
+| NFR-001   | axe sem violações nos estados vazio, com erros, enviando, enviado e falha, nas páginas de resultado, nos dois temas, 320 e 1280 px             |
+| NFR-002   | T044 (JavaScript 180.468 bytes gzip, meta ≤ 190 KB); nenhuma requisição antes do envio (`us6-contato.spec.ts`)                                 |
+| NFR-003   | `ORIGEM_PERMITIDA` só `https://` fora de `localhost` (`configuracao.test.ts`); **pendente**: HTTPS no servidor (spec de publicação)            |
+| NFR-004   | `.env.example` sem valores; `.env` ignorado; T045; nenhum script imprime credenciais (`scripts.test.ts`)                                       |
+| NFR-005   | Tempo-limite SMTP de 8 s (`contato.test.ts`) e de 10 s no navegador (`us2-corrigir.spec.ts`)                                                   |
+| NFR-006   | research.md §15 (riscos OWASP e mitigação); `pnpm audit --prod` sem vulnerabilidades (T046)                                                    |
+| NFR-007   | `next build` com exportação estática (T046); só `/api/contato` vai ao serviço                                                                  |
+| SC-001    | **Pendente** (T047): envio real chega em até 1 minuto e a resposta vai ao visitante                                                            |
+| SC-002    | **Pendente** (T047): teste de 2 minutos no celular e no computador                                                                             |
+| SC-003    | T045                                                                                                                                           |
+| SC-004    | `contato.test.ts`, `us3-antispam.spec.ts`                                                                                                      |
+| SC-005    | `servidor.test.ts` (nenhum arquivo no diretório de trabalho nem no temporário vigiado)                                                         |
+| SC-006    | axe nos E2E (NFR-001)                                                                                                                          |
+| SC-007    | **Pendente** (spec de publicação): o sistema existente no servidor continua no ar                                                              |
+| SC-008    | E2E da 003 passando (T046: 189 passaram, 13 ignorados por projeto)                                                                             |
+| SC-009    | Destino só em `CONTATO_DESTINO`, lido na partida do serviço; procedimento em `apps/site/api/README.md`                                         |
+
+**Pendências para a spec de publicação**: Nginx (`location` de `/api/contato` e
+`/api/contato/saude`, `X-Real-IP`, limite de corpo), pm2 com arquivo de ambiente fora do
+repositório, segredos no servidor (`CONTATO_DESTINO`, senha de app), `NODE_ENV=production`,
+CSP com `form-action 'self'` e `connect-src 'self'` (além dos hashes da 003), HTTPS,
+`verificar` e `enviar-teste` no servidor antes de `verify:release -- --envio-confirmado`, e
+SC-007 (o sistema existente continua respondendo).

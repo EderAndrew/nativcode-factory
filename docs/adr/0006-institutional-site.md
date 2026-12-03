@@ -126,6 +126,19 @@ violação.`, sem mudança no script.
 - **Lighthouse e verificações manuais**: feitos pelo responsável, resultado satisfatório
   (validation.md, T054 e T059); números não registrados.
 
+### Evidências da spec 004 (formulário de contato, 2026-12-03)
+
+Detalhes em [validation.md da 004](../../specs/004-site-contact-form/validation.md) (T044).
+O site continua exportação estática; o envio vai ao serviço `apps/site/api`
+([ADR 0007](0007-site-contact-service.md)), no mesmo domínio.
+
+- **CSP de produção** (spec de publicação): além do que está acima, precisa de
+  `form-action 'self'` (o `<form method="post" action="/api/contato">` sem JavaScript) e
+  `connect-src 'self'` (o `fetch` do envio com JavaScript). Nenhum outro domínio.
+- **Tamanho**: JavaScript de `out/index.html` 180.468 bytes gzip em 8 arquivos (meta ≤ 190
+  KB; antes da 004, 176.304), scripts inline 4.816 bytes gzip, CSS 5.622 bytes gzip. O
+  formulário acrescentou cerca de 4 KB de JavaScript, dentro do orçamento.
+
 ## Implicações de segurança
 
 - **CSP**: um único script inline executável, liberado por hash; nenhum `unsafe-inline`.

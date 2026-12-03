@@ -76,6 +76,7 @@ Criada incrementalmente, conforme os produtos avançam. Hoje existe:
 ```text
 apps/precifica/web                 # @nativcode/precifica-web (Next.js, exportação estática; ADR 0005)
 apps/site/web                      # @nativcode/site-web (site institucional; exceção de nome, ADR 0006)
+apps/site/api                      # @nativcode/site-api (envio do formulário de contato; ADR 0007)
 packages/shared/eslint-config      # @nativcode/eslint-config
 packages/shared/typescript-config  # @nativcode/typescript-config
 ```
@@ -117,6 +118,8 @@ Tasks do Turborepo (`turbo.json`): `build` (depende de `^build`, outputs `dist/*
 persistente) e `clean` (sem cache). Hoje `@nativcode/precifica-web` e
 `@nativcode/site-web` declaram essas tarefas; o `turbo.json` de cada um acrescenta os
 outputs `.next/**` e `out/**` e a tarefa `test:e2e` (depende de `build`, sem cache).
+`@nativcode/site-api` declara só `lint`, `typecheck`, `test` e `clean` (TypeScript
+executado direto pelo Node, sem build).
 
 `pnpm lint` roda antes `scripts/check-boundaries.mjs` (fronteiras entre produtos; regras
 no README, seção "Fronteiras entre produtos"). `pnpm test` roda antes os testes dele com
@@ -131,15 +134,27 @@ pnpm --filter @nativcode/precifica-web exec playwright test e2e/us5-copiar.spec.
 ```
 
 Site institucional (Vitest no conteúdo e na renderização, Playwright + axe nos E2E; porta
-4174). Antes de publicar, `verify:release` falha enquanto `contato.email` for `null`:
+4174; os E2E sobem também o serviço de envio, porta 4311, gravando as mensagens em
+arquivo). Antes de publicar, `verify:release` falha até receber `--envio-confirmado`
+(dado por quem publica depois de `verificar` e `enviar-teste` no servidor):
 
 ```sh
-pnpm --filter @nativcode/site-web exec vitest run src/content/derive.test.ts -t "linkDeContato"
+pnpm --filter @nativcode/site-web exec vitest run src/content/derive.test.ts -t "secaoProdutos"
 pnpm exec turbo run test:e2e --filter=@nativcode/site-web        # build + E2E (Chromium)
 pnpm --filter @nativcode/site-web verify:release
 ```
 
 Produtos entram no site só pelo registro `apps/site/web/src/content/produtos.ts`.
+
+Serviço de envio do contato (`apps/site/api`, Vitest; variáveis, Gmail, pm2 e Nginx no
+README dele). O destino e a senha SMTP ficam só em variáveis de ambiente fora do
+repositório; testes usam `@exemplo.test`:
+
+```sh
+pnpm --filter @nativcode/site-api exec vitest run src/limites.test.ts
+pnpm --filter @nativcode/site-api verificar        # variáveis + autenticação SMTP, sem enviar
+pnpm --filter @nativcode/site-api enviar-teste     # envia a mensagem de teste ao destino
+```
 
 `test:e2e` **não** roda no `pnpm test` da raiz (exige build e navegador). Antes do primeiro
 E2E: `pnpm --filter @nativcode/precifica-web exec playwright install chromium`.
