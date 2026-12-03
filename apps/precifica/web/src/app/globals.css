@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+/* Fonte do sistema: 0 downloads e 0 terceiros (research.md §9).
+   Sem font-size na raiz, para respeitar a escala de texto do sistema. */
+body {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}

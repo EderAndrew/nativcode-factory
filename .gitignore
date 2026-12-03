@@ -12,6 +12,11 @@ node_modules
 
 # Testing
 coverage
+playwright-report/
+test-results/
+
+# Next.js (tipos gerados a cada build/dev)
+next-env.d.ts
 
 # Turbo
 .turbo

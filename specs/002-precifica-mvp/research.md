@@ -244,6 +244,13 @@ Fonte: modern-web-guidance (`forms`, `respect-os-text-scale`).
 - **Consequência**: é a primeira mudança em arquivo da raiz exigida por um produto; ela
   altera a política de supply chain da fábrica, por isso vai para ADR (ADR 0003, "exceções
   … registradas num ADR").
+- **Revisão na implementação (2026-12-03)**: a premissa não se confirmou. O `next@16.4.6`
+  declara `sharp` `^0.35.5`, resolvido para `sharp@0.35.6`, e a linha 0.35 **não tem**
+  script `install`/`preinstall`/`postinstall`. A instalação completa terminou com código 0
+  sob `strictDepBuilds: true`, sem pedido de build script. **Decisão do responsável**:
+  descartar o ADR 0006 e não alterar `pnpm-workspace.yaml`. Para casos futuros, a chave do
+  pnpm 11 é `allowBuilds` (mapa pacote → `true`/`false`), e usá-la exige ADR. Evidência em
+  validation.md (T003/T004).
 
 ## 13. Segurança (Constitution V)
 
@@ -254,7 +261,7 @@ Fonte: modern-web-guidance (`forms`, `respect-os-text-scale`).
 
   | Risco (OWASP 2025)                      | Controle                                                                                                  |
   | --------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-  | A03 Supply chain                        | Versões exatas, `minimumReleaseAge`, `trustPolicy`, `pnpm audit`, ADR 0006 para build scripts             |
+  | A03 Supply chain                        | Versões exatas, `minimumReleaseAge`, `trustPolicy`, `pnpm audit`, `strictDepBuilds` sem `allowBuilds`     |
   | A05 Injeção (XSS)                       | Só texto via React (escapado); sem `dangerouslySetInnerHTML`; texto copiado montado de valores formatados |
   | A02 Configuração insegura               | Sem servidor; cabeçalhos (CSP, HSTS etc.) ficam para a spec de publicação, registrados como pendência     |
   | A01/A07 Controle de acesso/autenticação | Não se aplicam: sem contas, sem dados de terceiros                                                        |
@@ -276,6 +283,6 @@ Fonte: modern-web-guidance (`forms`, `respect-os-text-scale`).
   `out/**`, e a tarefa nova `test:e2e` (`dependsOn: ["build"]`, `cache: false`), permitida
   pelas configurações de pacote do Turborepo 2.11.13
   (`docs/reference/package-configurations.mdx`).
-- **Raiz**: só `pnpm-workspace.yaml` (ADR 0006) e `pnpm-lock.yaml` mudam. O README
-  ("Adicionar um produto exige apenas criar os diretórios dele") ganha uma ressalva sobre
-  build scripts de dependências.
+- **Raiz**: só `pnpm-lock.yaml` e `.gitignore` mudam (a mudança em `pnpm-workspace.yaml`
+  foi descartada, §12). O README ("Adicionar um produto exige apenas criar os diretórios
+  dele") continua correto e não precisa de ressalva.

@@ -46,20 +46,20 @@ apareceu na mesma tarefa). Domínio em `apps/precifica/web/src/domain/`, compone
 **Purpose**: pacote criado, dependências instaladas sob a política da fábrica e build vazio
 passando
 
-- [ ] T001 Criar `specs/002-precifica-mvp/validation.md` com cabeçalho (data, branch, commit base `79d6562`, versões de Node e pnpm) e uma seção por fase
-- [ ] T002 Ler a documentação empacotada antes de configurar: `node_modules/turbo/docs` (package configurations) e, depois de T006, `apps/precifica/web/node_modules/next/dist/docs` (static exports, `useTypeScriptCli`, metadata, app icons); registrar em `validation.md` as páginas lidas e qualquer divergência com research.md §2 e §14
-- [ ] T003 Escrever `docs/adr/0006-dependency-build-scripts.md` (Proposto): negar o script de instalação do `sharp`, critério para os próximos casos, consequências; atualizar o índice em `docs/adr/README.md` (research.md §12)
-- [ ] T004 Conferir na documentação do pnpm 11.25.0 a chave que nega build scripts de dependências e adicioná-la em `pnpm-workspace.yaml` só para `sharp`, com comentário apontando o ADR 0006
-- [ ] T005 Criar `apps/precifica/web/package.json` (`@nativcode/precifica-web`, `private`, `type: module`, `engines.node` igual à raiz) com scripts `dev`, `build`, `lint`, `typecheck` (`tsc --noEmit`), `test` (`vitest run`), `test:e2e` (`playwright test`) e `clean`
-- [ ] T006 Instalar as dependências do plan.md com `pnpm --filter @nativcode/precifica-web add` (prod e `-D`, versões exatas); registrar em `validation.md` a saída, a lista final (`pnpm --filter @nativcode/precifica-web ls --depth 0`) e qualquer build script pedido além do `sharp` (tratar conforme ADR 0006 antes de seguir)
-- [ ] T007 [P] Criar `apps/precifica/web/tsconfig.json` estendendo `@nativcode/typescript-config/base.json`, com `lib` `ES2022`+`DOM`+`DOM.Iterable`, `module` `ESNext`, `moduleResolution` `Bundler`, `jsx` `preserve`, `noEmit`, plugin `next` e `include` de `src`, `e2e`, `next-env.d.ts` e configs
-- [ ] T008 [P] Criar `apps/precifica/web/next.config.ts` com `output: 'export'`, `images: { unoptimized: true }` e `reactStrictMode: true`, sem `ignoreBuildErrors` (research.md §1–§2)
-- [ ] T009 [P] Criar `apps/precifica/web/eslint.config.mjs` com `@nativcode/eslint-config/base` + `eslint-plugin-react-hooks` (recomendado) e `ignores` para `.next/**`, `out/**`, `next-env.d.ts`, `playwright-report/**`, `test-results/**` (research.md §11)
-- [ ] T010 [P] Criar `apps/precifica/web/postcss.config.mjs` com `@tailwindcss/postcss`
-- [ ] T011 [P] Criar `apps/precifica/web/vitest.config.ts` (ambiente `node`, `include: ['src/**/*.test.ts']`)
-- [ ] T012 [P] Criar `apps/precifica/web/turbo.json` com `extends: ["//"]`, `build.outputs` = `$TURBO_EXTENDS$`, `.next/**`, `!.next/cache/**`, `out/**` e tarefa `test:e2e` (`dependsOn: ["build"]`, `cache: false`) (research.md §14)
-- [ ] T013 [P] Conferir que `.gitignore` da raiz cobre `.next/`, `out/`, `next-env.d.ts`, `playwright-report/`, `test-results/` e `*.tsbuildinfo`; acrescentar só o que faltar
-- [ ] T014 Criar página mínima (`apps/precifica/web/src/app/layout.tsx` com `<html lang="pt-BR">` e `apps/precifica/web/src/app/page.tsx` com o nome do produto) e `apps/precifica/web/src/app/globals.css` com `@import "tailwindcss"`; rodar `pnpm exec turbo run lint typecheck build --filter=@nativcode/precifica-web` e registrar a saída (inclui o checker por CLI do Next.js com TS 7; se falhar, parar e registrar conforme plan.md "Riscos")
+- [x] T001 Criar `specs/002-precifica-mvp/validation.md` com cabeçalho (data, branch, commit base `79d6562`, versões de Node e pnpm) e uma seção por fase
+- [x] T002 Ler a documentação empacotada antes de configurar: `node_modules/turbo/docs` (package configurations) e, depois de T006, `apps/precifica/web/node_modules/next/dist/docs` (static exports, `useTypeScriptCli`, metadata, app icons); registrar em `validation.md` as páginas lidas e qualquer divergência com research.md §2 e §14
+- ~~T003~~ **Descartada (2026-12-03, decisão do responsável)**: o ADR 0006 não será escrito. O `sharp` resolvido (0.35.6) não tem script de instalação e nenhuma dependência pediu build script (research.md §12; validation.md, T003/T004)
+- ~~T004~~ **Descartada (2026-12-03)**: `pnpm-workspace.yaml` não muda; sem `allowBuilds` (ADR 0003 continua valendo como está)
+- [x] T005 Criar `apps/precifica/web/package.json` (`@nativcode/precifica-web`, `private`, `type: module`, `engines.node` igual à raiz) com scripts `dev`, `build`, `lint`, `typecheck` (`tsc --noEmit`), `test` (`vitest run`), `test:e2e` (`playwright test`) e `clean`
+- [x] T006 Instalar as dependências do plan.md com `pnpm --filter @nativcode/precifica-web add` (prod e `-D`, versões exatas); registrar em `validation.md` a saída, a lista final (`pnpm --filter @nativcode/precifica-web ls --depth 0`) e qualquer build script pedido além do `sharp` (tratar conforme ADR 0006 antes de seguir)
+- [x] T007 [P] Criar `apps/precifica/web/tsconfig.json` estendendo `@nativcode/typescript-config/base.json`, com `lib` `ES2022`+`DOM`+`DOM.Iterable`, `module` `ESNext`, `moduleResolution` `Bundler`, `jsx` `preserve`, `noEmit`, plugin `next` e `include` de `src`, `e2e`, `next-env.d.ts` e configs
+- [x] T008 [P] Criar `apps/precifica/web/next.config.ts` com `output: 'export'`, `images: { unoptimized: true }` e `reactStrictMode: true`, sem `ignoreBuildErrors` (research.md §1–§2)
+- [x] T009 [P] Criar `apps/precifica/web/eslint.config.mjs` com `@nativcode/eslint-config/base` + `eslint-plugin-react-hooks` (recomendado) e `ignores` para `.next/**`, `out/**`, `next-env.d.ts`, `playwright-report/**`, `test-results/**` (research.md §11)
+- [x] T010 [P] Criar `apps/precifica/web/postcss.config.mjs` com `@tailwindcss/postcss`
+- [x] T011 [P] Criar `apps/precifica/web/vitest.config.ts` (ambiente `node`, `include: ['src/**/*.test.ts']`)
+- [x] T012 [P] Criar `apps/precifica/web/turbo.json` com `extends: ["//"]`, `build.outputs` = `$TURBO_EXTENDS$`, `.next/**`, `!.next/cache/**`, `out/**` e tarefa `test:e2e` (`dependsOn: ["build"]`, `cache: false`) (research.md §14)
+- [x] T013 [P] Conferir que `.gitignore` da raiz cobre `.next/`, `out/`, `next-env.d.ts`, `playwright-report/`, `test-results/` e `*.tsbuildinfo`; acrescentar só o que faltar
+- [x] T014 Criar página mínima (`apps/precifica/web/src/app/layout.tsx` com `<html lang="pt-BR">` e `apps/precifica/web/src/app/page.tsx` com o nome do produto) e `apps/precifica/web/src/app/globals.css` com `@import "tailwindcss"`; rodar `pnpm exec turbo run lint typecheck build --filter=@nativcode/precifica-web` e registrar a saída (inclui o checker por CLI do Next.js com TS 7; se falhar, parar e registrar conforme plan.md "Riscos")
 
 **Checkpoint A**: `out/index.html` gerado; lint, typecheck e build com código 0; `pnpm lint`
 da raiz (fronteiras) passa.
@@ -212,12 +212,12 @@ e evidências
 - [ ] T058 [P] Escrever `apps/precifica/web/e2e/privacidade.spec.ts`: depois de carregar, digitar Cenário 2, copiar e limpar, 0 requisições de rede (`page.on('request')`); URL sem valores; `localStorage`, `sessionStorage`, cookies e IndexedDB vazios; recarregar volta ao estado inicial; limpar mostra a orientação do Cenário 7 com foco no primeiro campo (SC-006, SC-008, SC-009)
 - [ ] T059 Escrever `docs/adr/0005-precifica-architecture.md` (Proposto) com as decisões de plan.md "ADRs planejados" item 1 e o resultado real do checker por CLI do Next.js; atualizar `docs/adr/README.md`
 - [ ] T060 [P] Escrever `apps/precifica/web/README.md`: o que é, como rodar (`dev`, `build`, `test`, `test:e2e`, instalar Chromium), como rodar um único teste do Vitest, opt-out da telemetria do Next.js, onde fica o build (`out/`), limitações e pendências (métricas, CSP, SC-015)
-- [ ] T061 [P] Atualizar `README.md` da raiz (produto existente; ressalva sobre build scripts de dependências e ADR 0006) e `CLAUDE.md` ("Estrutura" com `apps/precifica/web`; como rodar um teste do Vitest; nota de que `test:e2e` não roda no `pnpm test`)
+- [ ] T061 [P] Atualizar `README.md` da raiz (produto existente) e `CLAUDE.md` ("Estrutura" com `apps/precifica/web`; como rodar um teste do Vitest; nota de que `test:e2e` não roda no `pnpm test`)
 - [ ] T062 Rodar quickstart.md §1–§3 e §5 completos e registrar cada saída em `validation.md`; conferir JavaScript da página ≤ 150 KB gzip a partir de `out/` e medir LCP e CLS com Lighthouse em modo celular (plan.md "Performance Goals")
 - [ ] T063 Fazer as verificações manuais de quickstart.md §4 (VoiceOver, Safari/WebKit, zoom 200%, contraste da paleta final, identidade) e registrar data, dispositivo e resultado; o que não puder ser feito fica como pendência com motivo
 - [ ] T064 Rodar `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test` e `pnpm build` na raiz; `pnpm audit --audit-level high`; registrar as saídas
 - [ ] T065 Fechar `validation.md`: tabela FR × evidência e SC × evidência (SC-015 pendente até teste com usuários), DoD da Constitution com itens N/A justificados (publicação, rollback, métricas, smoke test em produção), riscos e pendências (spec 003 de CI antes do merge, spec de métricas antes da publicação, cabeçalhos de segurança na spec de publicação)
-- [ ] T066 Pedir ao responsável o aceite dos ADRs 0005 e 0006; registrar a decisão e atualizar o status deles e o índice
+- [ ] T066 Pedir ao responsável o aceite do ADR 0005; registrar a decisão e atualizar o status dele e o índice
 
 ---
 
@@ -225,7 +225,7 @@ e evidências
 
 ### Phase Dependencies
 
-- **Setup (Phase 1)**: sem dependências. T003 → T004 → T006 (a configuração de build scripts precisa existir antes da instalação). T005 → T006 → T007–T013 → T014.
+- **Setup (Phase 1)**: sem dependências. T005 → T006 → T007–T013 → T014 (T003 e T004 descartadas).
 - **Foundational (Phase 2)**: depende do Checkpoint A. Testes (T015–T017) → T018 → implementação (T019–T022) → T023. Base da página (T024–T033) pode correr em paralelo com o domínio, exceto T028, que importa `evaluate` (T022).
 - **US1 (Phase 3)**: depende do Checkpoint B.
 - **US2 (Phase 4)**: depende de US1 (o preço precisa de custo).

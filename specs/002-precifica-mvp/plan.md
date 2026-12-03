@@ -85,14 +85,15 @@ _GATE: Must pass before Phase 0 research. Re-check after Phase 1 design._
 | VIII. Experimentação comercial           | ⚠️ registrado   | Hipótese definida; métricas em spec posterior; **publicação bloqueada até lá** (spec, conflito 2)                       |
 | Stack: catálogo e necessidade atual      | ✅              | Só itens do catálogo; cada dependência com justificativa (tabela acima)                                                 |
 | Monorepo: fronteiras e diretórios        | ✅              | Profundidade `apps/*/*`; sem `packages/products/precifica` (sem segundo consumidor)                                     |
-| ADRs                                     | ✅              | ADR 0005 (arquitetura do Precifica) e ADR 0006 (build scripts) planejados                                               |
+| ADRs                                     | ✅              | ADR 0005 (arquitetura do Precifica) planejado; ADR 0006 descartado (nenhum build script a negar)                        |
 | DoD                                      | ⏳              | Publicação, rollback, métricas e smoke test: N/A nesta spec, com justificativa (fase final)                             |
 
 **Resultado do gate (antes da Fase 0)**: aprovado. Nenhuma violação sem justificativa.
 
 **Reavaliação após a Fase 1**: aprovado. O design não adicionou servidor, persistência nem
-dependência fora do catálogo. Ponto que pede atenção na revisão: a única alteração na raiz
-(`pnpm-workspace.yaml`, build scripts) segue a regra de exceções do ADR 0003 via ADR 0006.
+dependência fora do catálogo. A alteração em `pnpm-workspace.yaml` prevista para build
+scripts foi descartada na implementação (2026-12-03): nenhuma dependência pede build script
+(research.md §12), então a raiz só muda em `pnpm-lock.yaml` e `.gitignore`.
 
 ## Project Structure
 
@@ -140,10 +141,9 @@ apps/precifica/web/                 # @nativcode/precifica-web
 └── e2e/                            # specs do Playwright
 ```
 
-Fora do app: `docs/adr/0005-*.md`, `docs/adr/0006-*.md`, índice de ADRs,
-`pnpm-workspace.yaml` (build scripts, ADR 0006), `pnpm-lock.yaml`, `README.md` da raiz
-(produto existente e ressalva sobre build scripts) e `CLAUDE.md` ("Estrutura" e comando
-de um teste com Vitest).
+Fora do app: `docs/adr/0005-*.md`, índice de ADRs, `pnpm-lock.yaml`, `.gitignore`,
+`README.md` da raiz (produto existente) e `CLAUDE.md` ("Estrutura" e comando de um teste
+com Vitest).
 
 **Structure Decision**: uma aplicação em `apps/precifica/web`, com o domínio em
 `src/domain/` dentro dela. Não se cria `packages/products/precifica/*`: só há um consumidor
@@ -179,7 +179,7 @@ build e o Chromium instalado.
 
 Resumo de research.md §13: OWASP Top 10:2025 como referência; sem dados pessoais,
 servidor, persistência ou recursos de terceiros; React escapa todo texto; texto copiado
-montado de valores formatados; dependências sob ADR 0003 e ADR 0006; `pnpm audit` sem
+montado de valores formatados; dependências sob ADR 0003; `pnpm audit` sem
 crítica/alta antes de declarar pronto. Cabeçalhos de segurança (CSP, HSTS,
 `X-Content-Type-Options`, `Referrer-Policy`) dependem da hospedagem e ficam para a spec de
 publicação, registrados como pendência.
@@ -196,13 +196,14 @@ métricas define o mínimo necessário, respeitando a privacidade, **antes da pu
    persistência; validação só no dispositivo (Constitution V) e quando revê-la; aritmética
    inteira; shadcn/ui manual sem Radix; Zod sem React Hook Form; Playwright + axe; TS 7 com
    o checker por CLI do Next.js (experimental).
-2. **0006 — Build scripts de dependências**: negar o script do `sharp` (dependência
-   opcional do Next.js, desnecessária com `images.unoptimized`) e o critério para os
-   próximos casos; atualização do README ("Adicionar um produto…").
+2. ~~**0006 — Build scripts de dependências**~~: **descartado** (2026-12-03, decisão do
+   responsável). O `sharp` resolvido (0.35.6) não tem script de instalação e nenhuma
+   dependência pediu build script sob `strictDepBuilds: true` (research.md §12). O número
+   0006 fica livre: nenhum ADR foi escrito.
 
 ## Estratégia de implementação (etapas → tarefas)
 
-1. **Preparação**: ADR 0006 e configuração de build scripts; esqueleto do app
+1. **Preparação**: esqueleto do app
    (`package.json`, configs, `turbo.json`), `pnpm install` e build vazio passando; leitura da
    documentação empacotada do Next.js (`node_modules/next/dist/docs`) e do Turborepo antes
    de configurar.
@@ -221,7 +222,7 @@ métricas define o mínimo necessário, respeitando a privacidade, **antes da pu
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | Checker por CLI do Next.js (experimental) falhar com TS 7       | `typecheck` independente com `tsc`; registrar a saída e decidir em ADR, sem esconder erros |
 | Versão nova bloqueada por `minimumReleaseAge` ou `trustPolicy`  | Usar a versão anterior com mais de 24 h; exceção só com ADR                                |
-| Outros build scripts além do `sharp`                            | Análise caso a caso no ADR 0006                                                            |
+| Dependência nova com build script                               | `strictDepBuilds` falha a instalação; decidir em ADR antes de usar `allowBuilds`           |
 | Diferença de comportamento no Safari/iOS (teclado, clipboard)   | Verificação manual registrada; fallback de cópia manual                                    |
 | Anúncios em excesso no leitor de tela                           | Debounce de 1 s e um único live region por tipo; verificação manual                        |
 | Margem efetiva centésimos abaixo da desejada por arredondamento | Exibida com transparência (RN-008); preço nunca abaixo do necessário                       |
