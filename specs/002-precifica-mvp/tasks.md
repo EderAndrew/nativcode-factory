@@ -144,9 +144,9 @@ o custo.
 **Independent Test**: com custo e margem válidos, variar as taxas: Cenários 2, 4 e 12; Cenário 5
 mostra a mensagem de soma e nenhum preço.
 
-- [ ] T041 [P] [US3] Escrever `apps/precifica/web/e2e/us3-taxas.spec.ts`: Cenários 2, 4, 5 e 12; taxas `99,995` recusadas (E10); soma 99,99% válida
-- [ ] T042 [US3] Acrescentar o campo de data-model.md `RawInputs.taxas` (rótulo e dica de contracts/ui.md) em `apps/precifica/web/src/components/calculator/rates-fieldset.tsx` e a mensagem do estado `percentuais-invalidos` com a soma atual em `apps/precifica/web/src/components/calculator/result-panel.tsx`
-- [ ] T043 [US3] Rodar `us3-taxas.spec.ts` e registrar
+- [x] T041 [P] [US3] Escrever `apps/precifica/web/e2e/us3-taxas.spec.ts`: Cenários 2, 4, 5 e 12; taxas `99,995` recusadas (E10); soma 99,99% válida
+- [x] T042 [US3] Acrescentar o campo de data-model.md `RawInputs.taxas` (rótulo e dica de contracts/ui.md) em `apps/precifica/web/src/components/calculator/rates-fieldset.tsx` e a mensagem do estado `percentuais-invalidos` com a soma atual em `apps/precifica/web/src/components/calculator/result-panel.tsx`
+- [x] T043 [US3] Rodar `us3-taxas.spec.ts` e registrar
 
 **Checkpoint US3**: cálculo completo com taxas e validação da soma.
 

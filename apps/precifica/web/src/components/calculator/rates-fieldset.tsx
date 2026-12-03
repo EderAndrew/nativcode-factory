@@ -5,11 +5,26 @@ import type { FieldHandlers } from "./costs-fieldset";
 import { MoneyField } from "./money-field";
 import type { CalculatorState } from "./use-calculator";
 
-const MARGEM = {
-  id: "margem",
-  rotulo: "Margem de lucro desejada (obrigatório)",
-  dica: "Percentual do preço de venda que fica como lucro. Margem de 20% sobre R$ 100,00 de custo dá R$ 125,00, e não R$ 120,00.",
-};
+/** Campos percentuais (contracts/ui.md, "Campos"), na ordem da página. */
+const PERCENTUAIS = [
+  {
+    campo: "margem",
+    id: "margem",
+    rotulo: "Margem de lucro desejada (obrigatório)",
+    dica: "Percentual do preço de venda que fica como lucro. Margem de 20% sobre R$ 100,00 de custo dá R$ 125,00, e não R$ 120,00.",
+    obrigatorio: true,
+    enterKeyHint: "next",
+  },
+  {
+    campo: "taxas",
+    id: "taxas",
+    rotulo: "Taxas sobre a venda",
+    dica: "Some os percentuais cobrados sobre o preço: cartão, comissões, tributos.",
+    obrigatorio: false,
+    // Último campo do formulário.
+    enterKeyHint: "done",
+  },
+] as const;
 
 interface RatesFieldsetProps extends FieldHandlers {
   campos: CalculatorState["campos"];
@@ -29,20 +44,25 @@ export function RatesFieldset({
       <legend className="mb-2 text-lg font-semibold text-brand-900">
         Margem e taxas sobre a venda
       </legend>
-      <MoneyField
-        id={MARGEM.id}
-        rotulo={MARGEM.rotulo}
-        dica={MARGEM.dica}
-        unidade="%"
-        obrigatorio
-        texto={campos.margem.texto}
-        interpretacao={fields.margem}
-        podeMostrarErro={campos.margem.podeMostrarErro}
-        enterKeyHint="next"
-        onDigitar={(texto) => onDigitar("margem", texto)}
-        onSair={() => onSair("margem", MARGEM.rotulo)}
-        onPausa={() => onPausa("margem")}
-      />
+      {PERCENTUAIS.map(
+        ({ campo, id, rotulo, dica, obrigatorio, enterKeyHint }) => (
+          <MoneyField
+            key={campo}
+            id={id}
+            rotulo={rotulo}
+            dica={dica}
+            unidade="%"
+            obrigatorio={obrigatorio}
+            texto={campos[campo].texto}
+            interpretacao={fields[campo]}
+            podeMostrarErro={campos[campo].podeMostrarErro}
+            enterKeyHint={enterKeyHint}
+            onDigitar={(texto) => onDigitar(campo, texto)}
+            onSair={() => onSair(campo, rotulo)}
+            onPausa={() => onPausa(campo)}
+          />
+        ),
+      )}
     </fieldset>
   );
 }

@@ -547,6 +547,65 @@ Preço sugerido com custo e margem; orientações de margem vazia e de 0%. **Ati
 
 ## Phase 5 — US3
 
+Data: 2026-12-03.
+
+### T041 — `e2e/us3-taxas.spec.ts`
+
+8 testes: rótulo e dica das taxas (descrição acessível), `enterkeyhint="done"` no último
+campo e `next` na margem, taxas não obrigatórias; Cenário 2 (R$ 166,67, com axe); Cenário 4
+(R$ 125,00); Cenário 5 (mensagem "… Hoje ela é de 100,00%.", sem preço e sem campo marcado
+como inválido, com axe); Cenário 9 com taxas de 10% (o caso que ficou pendente na Phase 4);
+Cenário 12 e US3 cenário 3 (taxas vazias e 0%); E10 (`99,995` recusado com a mensagem de
+casas); soma de 99,99% válida (margem 50% + taxas 49,99% sobre R$ 100,00 → R$ 1.000.000,00).
+
+Antes da implementação (build atual, projeto `computador`): `8 failed`.
+
+Divergência de texto registrada: o cenário 2 da US3 pede que a explicação das taxas oriente
+que cobranças de valor fixo por unidade vão em "outros custos". A dica de taxas em
+contracts/ui.md ("Some os percentuais cobrados sobre o preço: cartão, comissões, tributos.")
+não diz isso; a orientação está na dica de "Outros custos" ("… e cobranças de valor fixo
+por venda."). Usei os textos exatos do contrato. Se a revisão de design quiser a orientação
+também junto às taxas, o contrato deve mudar primeiro.
+
+### T042 — Campo de taxas e mensagem da soma
+
+`rates-fieldset.tsx` passou a listar os dois percentuais (margem obrigatória com
+`enterkeyhint="next"`; taxas opcionais com `enterkeyhint="done"`). A mensagem de
+`percentuais-invalidos` com a soma atual já estava em `result-panel.tsx` desde o T039 (o
+`switch` cobre todos os estados); aqui ela foi conferida pelo E2E.
+
+### T043 — Execução
+
+`pnpm exec turbo run lint typecheck test build test:e2e --filter=@nativcode/precifica-web --force`,
+código 0:
+
+```text
+@nativcode/precifica-web:test:       Tests  169 passed (169)
+@nativcode/precifica-web:test:e2e:   60 passed (6.1s)
+ Tasks:    5 successful, 5 total
+```
+
+Os 60 E2E são 4 de fumaça, 8 da US1, 10 da US2 e 8 da US3, cada um em `celular` e
+`computador`. Testes da US3 (2 execuções cada):
+
+```text
+Cenário 12 e US3 cenário 3: taxas vazias ou 0% valem 0%
+Cenário 2: custo R$ 100,00, margem 30% e taxas 10% → R$ 166,67
+Cenário 4: margem 0% e taxas 20% → R$ 125,00
+Cenário 5: margem 80% e taxas 20% explicam a soma e não sugerem preço
+Cenário 9 com taxas de 10%: margem vazia orienta
+E10: taxas 99,995 são recusadas
+soma de 99,99% é válida
+taxas: rótulo, dica e último campo do formulário
+```
+
+Na raiz: `pnpm lint` código 0 (`check-boundaries: 3 pacote(s) verificado(s), nenhuma
+violação.`); `pnpm format:check` código 0.
+
+### Checkpoint US3
+
+Cálculo completo com taxas e validação da soma. **Atingido.**
+
 ## Phase 6 — US4
 
 ## Phase 7 — US6
