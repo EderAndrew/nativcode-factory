@@ -202,6 +202,134 @@ existe.
 
 ## Phase 2 — Foundational
 
+Comandos rodados com Node 24 (`nvm use`); o shell padrão da máquina tem Node 22, e o pnpm
+recusa o pacote (`ERR_PNPM_UNSUPPORTED_ENGINE`, `engines.node` `>=24 <25`).
+
+Guias do modern-web-guidance consultados antes das tarefas de tela (versão de skill
+`2026_11_26-0b45137d`): `dark-mode`, `dark-mode-toggle`, `typography`,
+`visually-stable-font-fallbacks`, `motion`, `accessibility` (skip link, `visually-hidden`,
+`:focus-visible`).
+
+### T013 — Testes de conteúdo (falha esperada)
+
+`src/content/derive.test.ts`: filtragem só de `disponivel` com ordem preservada, lista
+vazia, `secaoProdutos` nos estados `lista` e `vazia`, e o registro real (Precifica
+`nao-publicado`) resultando em `vazia`.
+
+```text
+$ pnpm --filter @nativcode/site-web test
+ FAIL  src/content/derive.test.ts [ src/content/derive.test.ts ]
+Error: Cannot find module './derive' imported from apps/site/web/src/content/derive.test.ts
+ Test Files  1 failed (1)
+      Tests  no tests
+EXIT=1
+```
+
+### T014–T016 — Conteúdo e funções derivadas
+
+`src/content/produtos.ts` (tipo `Produto`, `situacao` como união fechada, `url` como
+`` `https://${string}` ``, registro inicial do data-model.md), `src/content/site.ts` e
+`src/content/derive.ts` (`produtosDisponiveis`, `secaoProdutos`).
+
+```text
+$ pnpm --filter @nativcode/site-web test
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+EXIT=0
+```
+
+- **Divergência com data-model.md** (`Site.descricao`): o campo é um texto só, mas os
+  contratos pedem dois textos diferentes — a `description` de contracts/seo.md ("A
+  NativCode cria produtos digitais simples…") e a descrição do rodapé de contracts/ui.md
+  ("Produtos digitais simples para problemas reais."). O campo virou
+  `descricao: { busca, rodape }`, com os dois textos exatos (ambos **proposta**).
+- `Site.finalidades` guarda os cinco itens do texto de contato de contracts/ui.md
+  ("sugestões", "feedback", "dúvidas institucionais", "propostas de parceria",
+  "oportunidades").
+
+### T017 — Fonte
+
+Obtida por `npm pack @fontsource-variable/inter@5.3.0` numa pasta temporária, fora do
+lockfile e do repositório.
+
+| Item                      | Valor                                                                                                     |
+| ------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Pacote                    | `@fontsource-variable/inter` 5.3.0, publicado em 2026-07-19T03:50Z, licença `OFL-1.1`                     |
+| Integridade do tarball    | `sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA==` (igual ao `dist.integrity` do registro npm) |
+| Arquivo de origem         | `files/inter-latin-wght-normal.woff2` → `src/app/fonts/InterVariable.woff2`                               |
+| Tamanho / SHA-256         | 48 256 bytes / `3100e775e8616cd2611beecfa23a4263d7037586789b43f035236a2e6fbd4c62`                         |
+| Licença                   | `LICENSE` → `src/app/fonts/OFL.txt`, 4 477 bytes / `3b0a5fca3d17942cde889069889dedbbbd075e9b599968c82a95f4d944e9b345` |
+
+### T018–T025 — Tokens, documento, marca, botão, cabeçalho, rodapé, ícones e helpers
+
+| Tarefa | Arquivo(s)                                              | Observação                                                                                                                                                                                                                                                          |
+| ------ | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T018   | `src/app/globals.css`                                   | Valores brutos `--*-light`/`--*-dark`; tokens com `light-dark()` dentro de `@supports`; sem suporte, fallback por `prefers-color-scheme` e pelo `content` do meta; `color-scheme: light dark` na raiz com os seletores `:has(> head > meta…)`; `@theme inline`; base tipográfica; foco 2 px `accent` + 2 px; rolagem suave só com `no-preference` |
+| T019   | `src/app/layout.tsx`, `src/app/page.tsx`                | `next/font/local` (`display: "swap"`, `weight: "100 900"`, `--font-inter`); `<meta name="color-scheme" content="light dark">` no `<head>`; "Pular para o conteúdo" (classe `visually-hidden`, aparece com foco); `<main id="conteudo">` no layout; `page.tsx` ainda vazio |
+| T020   | `src/components/icons.tsx`, `src/components/wordmark.tsx` | Seis SVGs `aria-hidden`, `focusable="false"`                                                                                                                                                                                                                       |
+| T021   | `src/lib/utils.ts`, `src/components/ui/button.tsx`      | `buttonVariants` (`primary`: `btn`/`btn-ink`; `secondary`: `surface`, borda `line`, `ink`), `min-h-11` (44 px)                                                                                                                                                       |
+| T022   | `src/components/site-header.tsx`, `src/components/secoes.ts` | Componente client só por `usePathname` (marca → `#conteudo` na `/`, `/` nas demais). Links `<a>` comuns, sem `next/link`, para não haver pré-carregamento depois do carregamento (SC-013)                                                                            |
+| T023   | `src/components/site-footer.tsx`                        | Registro e `site` por props (padrão: os reais) para os testes de renderização de T030/T048; lista de produtos oculta sem disponíveis; e-mail só quando não `null`; "© {ano do build} NativCode."                                                                     |
+| T024   | `src/app/icon.svg`, `src/app/apple-icon.png`            | "n." branco sobre `#4f46e5` (6,29:1); PNG 180 × 180 gerado a partir do SVG com o Chromium do Playwright (script temporário, fora do repositório)                                                                                                                     |
+| T025   | `e2e/helpers.ts`                                        | `abrir`, `emularTema`, `rolagemHorizontal`, `textoA200`, `verificarAcessibilidade` (WCAG 2.0/2.1/2.2 A/AA)                                                                                                                                                         |
+
+Ajustes feitos durante a verificação:
+
+- **Nome da marca** (contracts/ui.md atualizado): o axe acusou `label-content-name-mismatch`
+  com o nome "NativCode, início", porque o nome acessível não contém o texto visível
+  "nativcode factory." (WCAG 2.5.3, Label in Name). O nome passou a "NativCode factory,
+  início".
+- **`SECOES` em módulo próprio** (`secoes.ts`): importado de um arquivo `"use client"`, o
+  array chegaria ao rodapé (renderizado no servidor) como referência de cliente.
+- **Marca sem `cn()`**: com `cn()`, o `tailwind-merge` entrava no JavaScript da página por
+  causa do cabeçalho client; depois da troca, nenhum chunk de `out/` contém o código dele.
+- **Marca sem `whitespace-nowrap`**: com texto a 200% em 320 px, a página rolava 10 px na
+  horizontal; agora "factory." quebra para a linha de baixo.
+
+Verificação do pacote:
+
+```text
+$ pnpm exec prettier --check 'apps/site/web/**/*.{ts,tsx,md}' specs/003-nativcode-landing/contracts/ui.md
+All files formatted correctly
+
+$ pnpm exec turbo run lint typecheck test build --filter=@nativcode/site-web --force
+@nativcode/site-web:test:  Test Files  1 passed (1)
+@nativcode/site-web:test:       Tests  5 passed (5)
+@nativcode/site-web:build: ✓ Compiled successfully in 3.6s
+@nativcode/site-web:build: Route (app)
+@nativcode/site-web:build: ┌ ○ /
+@nativcode/site-web:build: ├ ○ /_not-found
+@nativcode/site-web:build: ├ ○ /apple-icon.png
+@nativcode/site-web:build: └ ○ /icon.svg
+ Tasks:    4 successful, 4 total
+EXIT=0
+
+$ node scripts/check-boundaries.mjs
+check-boundaries: 4 pacote(s) verificado(s), nenhuma violação.
+EXIT=0
+```
+
+Checkpoint no navegador (script Playwright temporário sobre `out/`, Chromium, servidor
+estático do próprio pacote; os E2E por história começam em US1):
+
+```text
+{"w":320, "tema":"light","bg":"rgb(250, 250, 250)","rolagemH":0,"nomeMarca":"NativCode factory, início","axe":[],"erros":[],"hosts":["127.0.0.1:4179"]}
+{"w":320, "tema":"dark", "bg":"rgb(9, 9, 11)",     "rolagemH":0,"nomeMarca":"NativCode factory, início","axe":[],"erros":[],"hosts":["127.0.0.1:4179"]}
+{"w":1280,"tema":"light","bg":"rgb(250, 250, 250)","rolagemH":0,"rolagemH200":0,"axe":[],"erros":[],"hosts":["127.0.0.1:4179"]}
+{"w":1280,"tema":"dark", "bg":"rgb(9, 9, 11)",     "rolagemH":0,"rolagemH200":0,"axe":[],"erros":[],"hosts":["127.0.0.1:4179"]}
+320 px, texto a 200% (depois do ajuste da marca): light {"h":0} dark {"h":0}
+```
+
+- Marcos: `HEADER NAV[Principal] MAIN FOOTER NAV[Rodapé]`; primeiro `Tab` em "Pular para o
+  conteúdo", visível, contorno `2px` na cor `accent` de cada tema.
+- Fonte: `document.fonts` com a Inter carregada; `<link rel="preload" … as="font"
+  type="font/woff2">` no HTML; um arquivo de fonte.
+- Tamanho (gzip) dos recursos de `out/index.html`: JavaScript 175 233 bytes (171,1 KB;
+  meta ≤ 190 KB), CSS 3 927 bytes (3,8 KB; meta ≤ 20 KB).
+
+**Checkpoint da Phase 2**: página com cabeçalho, `<main>` vazio e rodapé, nos dois temas
+do sistema; testes de conteúdo passando.
+
 ## Phase 3 — US1 Conhecer a NativCode
 
 ## Phase 4 — US2 Conhecer os produtos

@@ -1,1 +1,210 @@
 @import "tailwindcss";
+
+/* Paleta e contrastes: research.md §9. Tema: guias modern-web-guidance `dark-mode` e
+   `dark-mode-toggle` (research.md §5).
+   1. Valores brutos de cada tema (`--*-light`, `--*-dark`).
+   2. Tokens (`--bg`, `--ink`…) com `light-dark()`, que segue o `color-scheme` da raiz.
+   3. Sem `light-dark()` (Baseline 2024, "newly available"): fallback pela mídia
+      `prefers-color-scheme` e pelo `content` do `<meta name="color-scheme">`. */
+:root {
+  --bg-light: #fafafa;
+  --bg-dark: #09090b;
+  --surface-light: #ffffff;
+  --surface-dark: #141416;
+  --subtle-light: #f4f4f5;
+  --subtle-dark: #18181b;
+  --ink-light: #0a0a0a;
+  --ink-dark: #fafafa;
+  --muted-light: #52525b;
+  --muted-dark: #a1a1aa;
+  --line-light: #e4e4e7;
+  --line-dark: #27272a;
+  --control-light: #71717a;
+  --control-dark: #71717a;
+  --accent-light: #4f46e5;
+  --accent-dark: #818cf8;
+  --accent-ink-light: #4338ca;
+  --accent-ink-dark: #a5b4fc;
+  --accent-soft-light: #eef2ff;
+  --accent-soft-dark: #1e1b4b;
+  --btn-light: #0a0a0a;
+  --btn-dark: #4f46e5;
+  --btn-ink-light: #ffffff;
+  --btn-ink-dark: #ffffff;
+  --ok-ink-light: #15803d;
+  --ok-ink-dark: #4ade80;
+  --ok-bg-light: #f0fdf4;
+  --ok-bg-dark: #052e16;
+
+  /* A base é sempre `light dark` (segue o sistema); o meta só a fixa quando há escolha
+     salva. Sem JavaScript o meta fica `light dark` e nada quebra. */
+  color-scheme: light dark;
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --bg: light-dark(var(--bg-light), var(--bg-dark));
+    --surface: light-dark(var(--surface-light), var(--surface-dark));
+    --subtle: light-dark(var(--subtle-light), var(--subtle-dark));
+    --ink: light-dark(var(--ink-light), var(--ink-dark));
+    --muted: light-dark(var(--muted-light), var(--muted-dark));
+    --line: light-dark(var(--line-light), var(--line-dark));
+    --control: light-dark(var(--control-light), var(--control-dark));
+    --accent: light-dark(var(--accent-light), var(--accent-dark));
+    --accent-ink: light-dark(var(--accent-ink-light), var(--accent-ink-dark));
+    --accent-soft: light-dark(
+      var(--accent-soft-light),
+      var(--accent-soft-dark)
+    );
+    --btn: light-dark(var(--btn-light), var(--btn-dark));
+    --btn-ink: light-dark(var(--btn-ink-light), var(--btn-ink-dark));
+    --ok-ink: light-dark(var(--ok-ink-light), var(--ok-ink-dark));
+    --ok-bg: light-dark(var(--ok-bg-light), var(--ok-bg-dark));
+  }
+}
+
+/* Fallback sem `light-dark()`: claro por padrão, escuro pela mídia e, por cima, a escolha
+   salva no meta (mesma especificidade da regra de mídia, declarada depois). */
+@supports not (color: light-dark(white, black)) {
+  :root,
+  :root:has(> head > meta[name="color-scheme"][content="light"]) {
+    --bg: var(--bg-light);
+    --surface: var(--surface-light);
+    --subtle: var(--subtle-light);
+    --ink: var(--ink-light);
+    --muted: var(--muted-light);
+    --line: var(--line-light);
+    --control: var(--control-light);
+    --accent: var(--accent-light);
+    --accent-ink: var(--accent-ink-light);
+    --accent-soft: var(--accent-soft-light);
+    --btn: var(--btn-light);
+    --btn-ink: var(--btn-ink-light);
+    --ok-ink: var(--ok-ink-light);
+    --ok-bg: var(--ok-bg-light);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) {
+      --bg: var(--bg-dark);
+      --surface: var(--surface-dark);
+      --subtle: var(--subtle-dark);
+      --ink: var(--ink-dark);
+      --muted: var(--muted-dark);
+      --line: var(--line-dark);
+      --control: var(--control-dark);
+      --accent: var(--accent-dark);
+      --accent-ink: var(--accent-ink-dark);
+      --accent-soft: var(--accent-soft-dark);
+      --btn: var(--btn-dark);
+      --btn-ink: var(--btn-ink-dark);
+      --ok-ink: var(--ok-ink-dark);
+      --ok-bg: var(--ok-bg-dark);
+    }
+  }
+
+  :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+    --bg: var(--bg-dark);
+    --surface: var(--surface-dark);
+    --subtle: var(--subtle-dark);
+    --ink: var(--ink-dark);
+    --muted: var(--muted-dark);
+    --line: var(--line-dark);
+    --control: var(--control-dark);
+    --accent: var(--accent-dark);
+    --accent-ink: var(--accent-ink-dark);
+    --accent-soft: var(--accent-soft-dark);
+    --btn: var(--btn-dark);
+    --btn-ink: var(--btn-ink-dark);
+    --ok-ink: var(--ok-ink-dark);
+    --ok-bg: var(--ok-bg-dark);
+  }
+}
+
+/* Utilitários do Tailwind apontando para os tokens (`bg-surface`, `text-muted`…).
+   `inline`: as classes usam a variável, que muda com o tema. */
+@theme inline {
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-control: var(--control);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-btn: var(--btn);
+  --color-btn-ink: var(--btn-ink);
+  --color-ok-ink: var(--ok-ink);
+  --color-ok-bg: var(--ok-bg);
+}
+
+/* Sem font-size na raiz: vale o tamanho escolhido pela pessoa no navegador. */
+@layer base {
+  html {
+    accent-color: var(--accent);
+  }
+
+  /* Rolagem suave só para quem não pediu movimento reduzido (NFR-009; guia `motion`). */
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    text-align: start;
+    /* Fallback com a mesma altura-x da Inter enquanto ela carrega
+       (guia `visually-stable-font-fallbacks`). */
+    font-size-adjust: from-font;
+    /* Palavras longas quebram em vez de alargar a página (WCAG 1.4.10). */
+    overflow-wrap: break-word;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Foco visível: contorno de 2 px no acento, afastado 2 px (contracts/ui.md, "Visual";
+     `accent` sobre `bg`: 6,02 e 6,67 ≥ 3:1). */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Oculta visualmente e mantém na árvore de acessibilidade; volta a aparecer com foco
+   (guia `accessibility`, "Visually Hidden Utility"). */
+@utility visually-hidden {
+  &:where(:not(:focus-within, :active)) {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+  }
+}
