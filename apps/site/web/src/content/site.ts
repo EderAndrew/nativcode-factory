@@ -9,7 +9,7 @@ export type Site = {
   url: "https://nativcode.com.br";
   nome: "NativCode";
   slogan: "Problemas reais. Soluções simples.";
-  /** Buscadores (contracts/seo.md) e rodapé (contracts/ui.md). Ambos (proposta). */
+  /** Buscadores (contracts/seo.md) e rodapé (contracts/ui.md). Aprovadas (T059). */
   descricao: { busca: string; rodape: string };
   /** `null` até o responsável informar; `verify:release` falha com `null`. */
   contato: { email: string | null };

@@ -123,7 +123,8 @@ violação.`, sem mudança no script.
   na CSP.
 - **Tamanho**: JavaScript de `out/index.html` 176.304 bytes gzip (meta ≤ 190 KB); CSS
   5.339 bytes gzip.
-- **Lighthouse**: pendente (validation.md, T054).
+- **Lighthouse e verificações manuais**: feitos pelo responsável, resultado satisfatório
+  (validation.md, T054 e T059); números não registrados.
 
 ## Implicações de segurança
 

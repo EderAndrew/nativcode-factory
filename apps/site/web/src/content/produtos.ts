@@ -38,7 +38,7 @@ export const produtos: readonly Produto[] = [
     categoria: "Ferramenta de precificação",
     descricao:
       "Calcule o preço de venda dos seus produtos considerando custos, taxas e margem de lucro. Simples, rápido e gratuito.",
-    // (proposta) aprovar na revisão de conteúdo (SC-012, T059).
+    // Aprovado na revisão de conteúdo (SC-012, T059).
     beneficio: "Saiba o preço certo de venda sem planilhas nem fórmulas.",
     gratuito: true,
     categoriaAplicacao: "BusinessApplication",

@@ -1239,6 +1239,9 @@ negada pelo controle de permissões do agente. Pendência: rodar quickstart.md �
 celular, 3× computador) com autorização, ou o responsável roda e informa os números. O
 plano B da fonte (research.md §8) só se aplica se o resultado pedir.
 
+**Fechamento (2026-12-03)**: o responsável fez as verificações e informou resultado
+satisfatório. Os números (notas, LCP, CLS) e a configuração usada não foram informados.
+
 ### T055 — Precifica sem alterações (SC-010)
 
 ```text
@@ -1256,7 +1259,7 @@ Seção "Evidências da implementação (2026-12-03)" acrescentada em "Forma de 
 sem mudar a decisão: fronteiras, pipeline do site, Precifica intocado, hash do script de
 tema (igual em `/` e `/privacidade/`), o achado dos três scripts inline do Next para a CSP
 (contradiz "um único script inline" das implicações de segurança, a resolver na spec de
-publicação), tamanhos e o Lighthouse pendente.
+publicação), tamanhos e o Lighthouse (informado pelo responsável em T054).
 
 ```text
 $ pnpm exec turbo run lint typecheck test build test:e2e --filter=@nativcode/site-web
@@ -1306,60 +1309,64 @@ $ pnpm exec turbo run test:e2e --filter=@nativcode/precifica-web --filter=@nativ
 Os 11 pulados são os testes de `seo.spec.ts` no projeto `celular` (iguais nos dois) e os
 de US4 que só valem num dos projetos.
 
-### T059 — Verificações manuais (pendentes)
+### T059 — Verificações manuais
 
-Dependem do responsável e de dispositivos reais; nada foi feito nesta sessão:
+Feitas pelo responsável, fora da sessão do agente:
 
-| Verificação                                                      | Situação                                       |
-| ---------------------------------------------------------------- | ---------------------------------------------- |
-| VoiceOver (marcos, títulos, botão de tema, "site externo")       | Pendente: precisa de pessoa com leitor de tela |
-| Safari/WebKit (popover do menu, tema sem piscar, rolagem)        | Pendente: E2E roda só no Chromium              |
-| Zoom real do navegador até 200%                                  | Pendente: E2E cobre texto a 200% via `rem`     |
-| Teste de compreensão de 5 s com ≥ 5 pessoas (SC-001)             | Pendente: precisa do público                   |
-| Revisão dos textos **(proposta)** e da Política (SC-012, FR-018) | Pendente: aprovação do responsável             |
+| Verificação                                                      | Situação                   |
+| ---------------------------------------------------------------- | -------------------------- |
+| VoiceOver (marcos, títulos, botão de tema, "site externo")       | Satisfatória (responsável) |
+| Safari/WebKit (popover do menu, tema sem piscar, rolagem)        | Satisfatória (responsável) |
+| Zoom real do navegador até 200%                                  | Satisfatória (responsável) |
+| Teste de compreensão de 5 s com ≥ 5 pessoas (SC-001)             | Satisfatória (responsável) |
+| Revisão dos textos **(proposta)** e da Política (SC-012, FR-018) | Satisfatória (responsável) |
+
+**Resultado (2026-12-03)**: informado pelo responsável como satisfatório em todas as
+verificações, sem detalhar dispositivos, versões e participantes. Os textos marcados como
+**(proposta)** e a Política de privacidade ficam aprovados.
 
 ### T060 — Requisitos → evidência
 
-| Requisito                                   | Evidência                                                                    | Situação                       |
-| ------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------ |
-| FR-001, FR-002, FR-002a, FR-003             | `us1-conhecer.spec.ts`; capturas contra as referências (Phase 3)             | OK                             |
-| FR-004                                      | `us2-produtos.spec.ts` ("sem avaliações, depoimentos…")                      | OK                             |
-| FR-005–FR-008                               | `us2-produtos.spec.ts`, `derive.test.ts`, `render.test.tsx`                  | OK                             |
-| FR-009                                      | `derive.test.ts` (`linkDeAcesso`), `render.test.tsx`                         | OK                             |
-| FR-010–FR-012                               | `us4-celular.spec.ts`, `us1-conhecer.spec.ts`                                | OK                             |
-| FR-013–FR-015                               | `us5-tema.spec.ts`, `tema.test.ts`                                           | OK                             |
-| FR-016                                      | `us6-contato.spec.ts`, `derive.test.ts`, `render.test.tsx`; `verify:release` | OK; e-mail pendente            |
-| FR-017                                      | `render.test.tsx` (rodapé), `privacidade-e-rede.spec.ts` (links)             | OK                             |
-| FR-018                                      | `/privacidade/`, `seo.spec.ts`                                               | Redação pendente de aprovação  |
-| FR-019                                      | Sem rota de termos; `us3-acessar.spec.ts`                                    | OK                             |
-| FR-020, SC-003                              | `privacidade-e-rede.spec.ts` (links internos), `us3-acessar.spec.ts`         | OK                             |
-| FR-021                                      | `seo.spec.ts`                                                                | OK                             |
-| NFR-001, NFR-002, SC-005                    | T054                                                                         | **Pendente (Lighthouse)**      |
-| NFR-003, NFR-019, NFR-020, SC-013           | `privacidade-e-rede.spec.ts`                                                 | OK                             |
-| NFR-004, NFR-006, NFR-008, SC-006           | axe em todas as specs E2E, nos dois temas e projetos                         | OK                             |
-| NFR-005, NFR-007, NFR-009, NFR-010, NFR-012 | `us4-celular.spec.ts`                                                        | OK; zoom real em T059          |
-| NFR-011                                     | Automatizado OK; revisão manual em T059                                      | Parcial                        |
-| NFR-013, NFR-014                            | plan.md (riscos); sem segredos no código                                     | OK                             |
-| NFR-015                                     | `us3-acessar.spec.ts` (sem `target`), `privacidade-e-rede.spec.ts`           | OK                             |
-| NFR-016                                     | `pnpm audit --prod`: nenhuma vulnerabilidade                                 | OK                             |
-| NFR-017                                     | Hash do tema e scripts do Next registrados (ADR 0006)                        | Spec de publicação             |
-| NFR-018                                     | `us3-acessar.spec.ts`                                                        | OK                             |
-| NFR-021, SC-007, SC-009                     | Pipeline isolado por `--filter`; exportação estática; `check-boundaries`     | OK; publicação fora do escopo  |
-| NFR-022, SC-008                             | Conteúdo em `src/content/`; Phase 9 (só o registro muda)                     | OK                             |
-| SC-001                                      | T059                                                                         | **Pendente**                   |
-| SC-002                                      | `render.test.tsx`, `us1-conhecer.spec.ts`                                    | OK                             |
-| SC-004                                      | E2E nos projetos `celular` e `computador`                                    | OK no Chromium; Safari em T059 |
-| SC-010                                      | T055                                                                         | OK                             |
-| SC-011                                      | Capturas nos dois temas (Phases 3, 7, 8)                                     | OK                             |
-| SC-012                                      | T059                                                                         | **Pendente**                   |
+| Requisito                                   | Evidência                                                                    | Situação                      |
+| ------------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------- |
+| FR-001, FR-002, FR-002a, FR-003             | `us1-conhecer.spec.ts`; capturas contra as referências (Phase 3)             | OK                            |
+| FR-004                                      | `us2-produtos.spec.ts` ("sem avaliações, depoimentos…")                      | OK                            |
+| FR-005–FR-008                               | `us2-produtos.spec.ts`, `derive.test.ts`, `render.test.tsx`                  | OK                            |
+| FR-009                                      | `derive.test.ts` (`linkDeAcesso`), `render.test.tsx`                         | OK                            |
+| FR-010–FR-012                               | `us4-celular.spec.ts`, `us1-conhecer.spec.ts`                                | OK                            |
+| FR-013–FR-015                               | `us5-tema.spec.ts`, `tema.test.ts`                                           | OK                            |
+| FR-016                                      | `us6-contato.spec.ts`, `derive.test.ts`, `render.test.tsx`; `verify:release` | OK; e-mail pendente           |
+| FR-017                                      | `render.test.tsx` (rodapé), `privacidade-e-rede.spec.ts` (links)             | OK                            |
+| FR-018                                      | `/privacidade/`, `seo.spec.ts`                                               | Aprovada (T059)               |
+| FR-019                                      | Sem rota de termos; `us3-acessar.spec.ts`                                    | OK                            |
+| FR-020, SC-003                              | `privacidade-e-rede.spec.ts` (links internos), `us3-acessar.spec.ts`         | OK                            |
+| FR-021                                      | `seo.spec.ts`                                                                | OK                            |
+| NFR-001, NFR-002, SC-005                    | T054                                                                         | OK (responsável)              |
+| NFR-003, NFR-019, NFR-020, SC-013           | `privacidade-e-rede.spec.ts`                                                 | OK                            |
+| NFR-004, NFR-006, NFR-008, SC-006           | axe em todas as specs E2E, nos dois temas e projetos                         | OK                            |
+| NFR-005, NFR-007, NFR-009, NFR-010, NFR-012 | `us4-celular.spec.ts`                                                        | OK; zoom real OK (T059)       |
+| NFR-011                                     | Automatizado; revisão manual em T059                                         | OK                            |
+| NFR-013, NFR-014                            | plan.md (riscos); sem segredos no código                                     | OK                            |
+| NFR-015                                     | `us3-acessar.spec.ts` (sem `target`), `privacidade-e-rede.spec.ts`           | OK                            |
+| NFR-016                                     | `pnpm audit --prod`: nenhuma vulnerabilidade                                 | OK                            |
+| NFR-017                                     | Hash do tema e scripts do Next registrados (ADR 0006)                        | Spec de publicação            |
+| NFR-018                                     | `us3-acessar.spec.ts`                                                        | OK                            |
+| NFR-021, SC-007, SC-009                     | Pipeline isolado por `--filter`; exportação estática; `check-boundaries`     | OK; publicação fora do escopo |
+| NFR-022, SC-008                             | Conteúdo em `src/content/`; Phase 9 (só o registro muda)                     | OK                            |
+| SC-001                                      | T059                                                                         | OK (responsável)              |
+| SC-002                                      | `render.test.tsx`, `us1-conhecer.spec.ts`                                    | OK                            |
+| SC-004                                      | E2E nos projetos `celular` e `computador`                                    | OK (Chromium; Safari em T059) |
+| SC-010                                      | T055                                                                         | OK                            |
+| SC-011                                      | Capturas nos dois temas (Phases 3, 7, 8)                                     | OK                            |
+| SC-012                                      | T059                                                                         | OK (responsável)              |
 
 #### Definition of Done (Constitution)
 
 | Item                                          | Situação                                                                         |
 | --------------------------------------------- | -------------------------------------------------------------------------------- |
-| Dor principal resolvida e critérios atendidos | Sim, exceto SC-001, SC-005 e SC-012 (pendentes acima)                            |
+| Dor principal resolvida e critérios atendidos | Sim (SC-001, SC-005 e SC-012 informados pelo responsável)                        |
 | Escopo mínimo e dependências justificadas     | Sim (plan.md; uma dependência de produção nova, ADR 0006)                        |
-| Identidade própria, responsivo e acessível    | Sim no Chromium (axe, 320 e 1280 px, dois temas); VoiceOver e Safari em T059     |
+| Identidade própria, responsivo e acessível    | Sim (axe no Chromium em 320 e 1280 px e dois temas; VoiceOver e Safari, T059)    |
 | Regras críticas e casos limite testados       | Sim (41 Vitest, 111 E2E)                                                         |
 | Lint, typecheck, testes e build               | Sim (T058)                                                                       |
 | Controles de segurança aplicáveis             | Sim (audit, sem requisições externas, sem dados); CSP/HSTS na spec de publicação |
@@ -1372,11 +1379,8 @@ Dependem do responsável e de dispositivos reais; nada foi feito nesta sessão:
 #### Pendências
 
 1. **E-mail de contato** em `src/content/site.ts`; até lá `verify:release` bloqueia.
-2. **Lighthouse** (T054, NFR-001/002, SC-005): rodar com autorização.
-3. **Verificações manuais** (T059): VoiceOver, Safari, zoom real, teste de 5 s, revisão
-   dos textos (proposta) e da Política de privacidade.
-4. **Publicação do Precifica**: o site só o lista quando ele estiver `disponivel`.
-5. **Spec de CI** (merge na `main`, ADR 0002).
-6. **Spec de métricas** que respeite a privacidade (Constitution, DoD).
-7. **Spec de publicação**: domínio, HTTPS, cabeçalhos (CSP com os hashes dos scripts
+2. **Publicação do Precifica**: o site só o lista quando ele estiver `disponivel`.
+3. **Spec de CI** (merge na `main`, ADR 0002).
+4. **Spec de métricas** que respeite a privacidade (Constitution, DoD).
+5. **Spec de publicação**: domínio, HTTPS, cabeçalhos (CSP com os hashes dos scripts
    inline do Next, além do de tema), rollback e smoke test.

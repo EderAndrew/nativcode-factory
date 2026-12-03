@@ -20,8 +20,8 @@ const H2 = "mt-10 text-xl font-semibold tracking-tight";
 
 /**
  * Política de privacidade (FR-018; contracts/ui.md, "Política de privacidade").
- * **(proposta)** Redação pendente de aprovação do responsável (T059, SC-012): não publicar
- * antes disso. O e-mail para dúvidas só aparece quando `site.contato.email` existe; sem
+ * Redação aprovada pelo responsável (2026-12-03, T059). Ao mudar o texto, atualize
+ * `ATUALIZADA_EM`. O e-mail para dúvidas só aparece quando `site.contato.email` existe; sem
  * ele, `verify:release` bloqueia a publicação.
  */
 export default function Privacidade() {
