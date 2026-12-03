@@ -159,7 +159,7 @@ apps/site/web/                       # @nativcode/site-web
         └── icons.tsx                # SVGs inline aria-hidden
 ```
 
-Também mudam: `pnpm-lock.yaml`, `docs/adr/0006-site-institucional.md` (novo) e o índice de
+Também mudam: `pnpm-lock.yaml`, `docs/adr/0006-institutional-site.md` (novo) e o índice de
 ADRs, `README.md` e `CLAUDE.md` da raiz (estrutura e comandos). Nada em `apps/precifica/`
 nem em `packages/`.
 
