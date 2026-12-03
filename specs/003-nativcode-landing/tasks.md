@@ -228,6 +228,17 @@ seção, no rodapé e nos dados estruturados, e some quando marcado como indispo
 
 ---
 
+## Ajustes pós-encerramento: auditoria de SEO (2026-12-03)
+
+**Purpose**: corrigir o que a auditoria local de SEO encontrou depois do merge (PR #3)
+
+- [x] T061 Estender `apps/site/web/e2e/seo.spec.ts`: `og:image` e `twitter:image` em `/privacidade/` iguais aos de `/`; página 404 com status 404, título `Página não encontrada — NativCode`, um único `<title>`, `noindex`, sem canônica e descrição própria (contracts/seo.md); rodar e registrar a falha
+- [x] T062 Fazer `/privacidade/` herdar as imagens de Open Graph do layout (`generateMetadata` com `parent`, como na documentação do Next instalado) até T061 passar na parte da Política
+- [x] T063 Criar `apps/site/web/src/app/not-found.tsx` com o conteúdo de contracts/ui.md, "Página não encontrada (404)", e `metadata` própria, até T061 passar; axe nos dois temas
+- [x] T064 Verificação completa do site (format, lint, typecheck, test, build, E2E) e registro em `validation.md`
+
+---
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies

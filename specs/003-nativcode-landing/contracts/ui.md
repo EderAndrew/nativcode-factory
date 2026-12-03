@@ -94,6 +94,16 @@ usa cookies, analytics nem rastreamento e não recebe dados; que guarda só a es
 tema no próprio navegador, com como apagá-la; que os produtos têm páginas próprias; canal
 para dúvidas (o e-mail); data da última atualização.
 
+## Página não encontrada (404)
+
+Ajuste pós-encerramento (2026-12-03, auditoria de SEO): substitui a página padrão do Next,
+em inglês. Usa o cabeçalho e o rodapé de todas as rotas.
+
+- `<h1>`: "Página não encontrada".
+- Texto: "O endereço pode ter mudado ou não existir mais." **(proposta)**
+- Link "Voltar para o início" → `/`, com aparência de botão principal.
+- Sem outros links, busca ou sugestões.
+
 ## Estados e preferências
 
 | Situação                   | Resultado esperado                                                                        |

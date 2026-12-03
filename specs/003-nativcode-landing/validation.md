@@ -1384,3 +1384,83 @@ verificações, sem detalhar dispositivos, versões e participantes. Os textos m
 4. **Spec de métricas** que respeite a privacidade (Constitution, DoD).
 5. **Spec de publicação**: domínio, HTTPS, cabeçalhos (CSP com os hashes dos scripts
    inline do Next, além do de tema), rollback e smoke test.
+
+## Ajustes pós-encerramento: auditoria de SEO (2026-12-03)
+
+Auditoria local depois do merge (PR #3), no build de produção: script temporário com o
+Chromium do Playwright em `/`, `/privacidade/` e um endereço inexistente (título,
+descrição, canônica, `robots`, Open Graph, cartão do Twitter, `h1` e hierarquia, `alt`,
+texto dos links, JSON-LD). A página inicial estava completa. Dois problemas:
+
+1. `/privacidade/` sem `og:image` e `twitter:image`: o `openGraph` da rota substitui o do
+   layout inteiro (merge raso, documentação do Next instalado), e a imagem do arquivo
+   `src/app/opengraph-image.png` se perdia. O contrato pede "mesmos OG de site".
+2. Página 404 padrão do Next, em inglês (`404: This page could not be found.`), com três
+   `<title>` e a descrição da página inicial.
+
+Contratos atualizados antes do código: contracts/ui.md, "Página não encontrada (404)", e
+contracts/seo.md (imagens da Política e `<head>` da 404). Tarefas T061–T064 em tasks.md.
+
+### T061 — Testes (falha esperada)
+
+`seo.spec.ts`: imagem da Política igual à de `/` (`og:image`, `og:image:alt`,
+`twitter:image`); 404 com status 404, um único `<title>` "Página não encontrada —
+NativCode", `noindex`, sem canônica, descrição própria, `<h1>` e link "Voltar para o
+início". `privacidade-e-rede.spec.ts`: axe na 404 nos dois temas.
+
+```text
+$ rtk proxy pnpm exec playwright test e2e/seo.spec.ts e2e/privacidade-e-rede.spec.ts -g "404|mesma imagem" --reporter=list
+  ✓ [computador] página 404: axe sem violações nos dois temas
+  ✓ [celular]    página 404: axe sem violações nos dois temas
+  ✘ [computador] /privacidade/ usa a mesma imagem de compartilhamento de /   (meta ausente)
+  ✘ [computador] página 404 em português, sem indexação
+    Expected: 1
+    Received: 3
+  2 failed
+  2 passed
+```
+
+### T062 — Imagem de compartilhamento na Política
+
+`privacidade/page.tsx` passou a `generateMetadata(_, parent)` e repassa
+`(await parent).openGraph.images` a `metadadosDaRota` (novo parâmetro `imagens`), como na
+documentação do Next. O cartão do Twitter herdou a imagem junto:
+
+```text
+$ grep -oE '<meta (property|name)="(og|twitter):image"[^>]*>' out/privacidade/index.html
+<meta property="og:image" content="https://nativcode.com.br/opengraph-image.png?opengraph-image.1b91o3ix695fo.png"/>
+<meta name="twitter:image" content="https://nativcode.com.br/opengraph-image.png?opengraph-image.1b91o3ix695fo.png"/>
+```
+
+### T063 — Página 404
+
+`src/app/not-found.tsx`: `<h1>` "Página não encontrada", texto "O endereço pode ter mudado
+ou não existir mais." **(proposta)** e link "Voltar para o início" com aparência de botão
+principal; `metadata` com título e descrição próprios. Cabeçalho e rodapé vêm do layout.
+Conferida por captura em 1280 px (claro) e 320 px (escuro).
+
+```text
+$ grep -oE '<title>[^<]*</title>|<meta name="(robots|description)"[^>]*>|<link rel="canonical"[^>]*>' out/404.html
+<meta name="robots" content="noindex"/>
+<title>Página não encontrada — NativCode</title>
+<meta name="description" content="O endereço procurado não existe no site da NativCode."/>
+
+$ rtk proxy pnpm exec playwright test e2e/seo.spec.ts e2e/privacidade-e-rede.spec.ts -g "404|mesma imagem" --reporter=list
+  4 passed (1.5s)
+```
+
+### T064 — Verificação completa
+
+```text
+$ pnpm format:check → 0    $ pnpm lint → 0    $ pnpm typecheck → 0    $ pnpm test → 0
+$ pnpm exec turbo run test build test:e2e --filter=@nativcode/site-web
+@nativcode/site-web:test:       Tests  41 passed (41)
+@nativcode/site-web:test:e2e:   13 skipped
+@nativcode/site-web:test:e2e:   115 passed (10.8s)
+ Tasks:    3 successful, 3 total
+$ node scripts/check-boundaries.mjs
+check-boundaries: 4 pacote(s) verificado(s), nenhuma violação.
+```
+
+Fica para depois de publicar: indexação, Search Console, HTTPS e redirecionamentos,
+Lighthouse no domínio e prévias reais de compartilhamento (spec de publicação).
