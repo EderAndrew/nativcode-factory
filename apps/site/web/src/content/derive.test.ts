@@ -65,3 +65,35 @@ describe("secaoProdutos", () => {
     expect(secaoProdutos(produtos)).toEqual({ estado: "vazia" });
   });
 });
+
+// US2 (T030): o registro real com o Precifica marcado como disponível, mais produtos
+// fictícios nas situações que nunca aparecem. Só nos testes; nada disso é publicado.
+describe("registro de teste com o Precifica disponível", () => {
+  const precifica = produtos.find((p) => p.id === "precifica");
+  if (!precifica) throw new Error("Precifica ausente do registro");
+  const registro: readonly Produto[] = [
+    { ...precifica, situacao: "disponivel" },
+    produtoDeTeste("fora-do-ar", "indisponivel"),
+    produtoDeTeste("encerrado", "descontinuado"),
+  ];
+
+  it("secaoProdutos devolve lista com só o Precifica", () => {
+    const secao = secaoProdutos(registro);
+    expect(secao.estado).toBe("lista");
+    expect(secao.estado === "lista" && secao.produtos.map((p) => p.id)).toEqual(
+      ["precifica"],
+    );
+  });
+
+  it("indisponivel e descontinuado nunca aparecem", () => {
+    const ids = produtosDisponiveis(registro).map((p) => p.id);
+    expect(ids).not.toContain("fora-do-ar");
+    expect(ids).not.toContain("encerrado");
+    expect(
+      secaoProdutos([
+        produtoDeTeste("fora-do-ar", "indisponivel"),
+        produtoDeTeste("encerrado", "descontinuado"),
+      ]),
+    ).toEqual({ estado: "vazia" });
+  });
+});

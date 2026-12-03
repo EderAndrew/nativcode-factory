@@ -1,0 +1,60 @@
+import type { IconeProduto, Produto } from "../content/produtos";
+import { EtiquetaPrecoIcon, SetaExternaIcon } from "./icons";
+import { buttonVariants } from "./ui/button";
+
+/** Conjunto fechado de ícones (data-model.md `Produto.identidade`). */
+const ICONES: Record<IconeProduto, typeof EtiquetaPrecoIcon> = {
+  "etiqueta-preco": EtiquetaPrecoIcon,
+};
+
+/**
+ * Card de produto disponível (FR-005; contracts/ui.md, "Produtos"; referência `01`).
+ * Card de conteúdo do guia `card`: `<article>` com mídia, cabeçalho, conteúdo e rodapé,
+ * nessa ordem. A cor do produto aparece só no ícone (FR-001).
+ */
+export function ProductCard({ produto }: { produto: Produto }) {
+  const Icone = ICONES[produto.identidade.icone];
+
+  return (
+    <article
+      id={produto.id}
+      className="flex h-full flex-col gap-4 rounded-xl border border-line bg-surface p-5 sm:p-6"
+    >
+      <div
+        aria-hidden="true"
+        className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-white"
+        style={{ backgroundColor: produto.identidade.cor }}
+      >
+        <Icone width={22} height={22} />
+      </div>
+
+      <header>
+        <h3 className="text-xl font-semibold">{produto.nome}</h3>
+        <p className="text-sm text-muted">{produto.categoria}</p>
+        {produto.gratuito && (
+          <p className="mt-3 inline-block rounded-full bg-ok-bg px-2.5 py-0.5 text-xs font-semibold text-ok-ink">
+            Gratuito
+          </p>
+        )}
+      </header>
+
+      <div className="space-y-2">
+        <p className="text-muted">{produto.descricao}</p>
+        <p className="font-medium">{produto.beneficio}</p>
+      </div>
+
+      <footer className="mt-auto border-t border-line pt-4">
+        <a
+          href={produto.url}
+          className={buttonVariants({
+            variant: "secondary",
+            className: "w-full justify-between",
+          })}
+        >
+          Acessar {produto.nome}
+          <SetaExternaIcon width={18} height={18} />
+        </a>
+      </footer>
+    </article>
+  );
+}

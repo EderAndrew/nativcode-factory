@@ -1,0 +1,84 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import { produtos, type Produto } from "../content/produtos";
+import { Products } from "./products";
+import { SiteFooter } from "./site-footer";
+
+// Renderização no Node com registros de teste, sem segundo build (research.md §14).
+// Os registros existem só aqui; a página publicada usa o registro real.
+
+const precificaReal = produtos.find((p) => p.id === "precifica");
+if (!precificaReal) throw new Error("Precifica ausente do registro");
+const precifica: Produto = { ...precificaReal, situacao: "disponivel" };
+
+/** HTML → texto com espaços normalizados, para procurar os textos do contrato. */
+function texto(html: string): string {
+  return html
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+describe("Products com o Precifica disponível (US2)", () => {
+  const html = renderToStaticMarkup(<Products registro={[precifica]} />);
+
+  it("mostra o card completo (contracts/ui.md, Produtos)", () => {
+    expect(html).toContain('id="produtos"');
+    expect(html).toMatch(/<h3[^>]*>Precifica<\/h3>/);
+    const t = texto(html);
+    expect(t).toContain("Ferramenta de precificação");
+    expect(t).toContain("Gratuito");
+    expect(t).toContain(precifica.descricao);
+    expect(t).toContain(precifica.beneficio);
+    expect(t).toContain("Acessar Precifica");
+    expect(html).toContain('href="https://precifica.nativcode.com.br"');
+    // Ícone na cor do produto, decorativo.
+    expect(html).toContain("background-color:#1e3b30");
+  });
+
+  it("não mostra o estado vazio", () => {
+    expect(texto(html)).not.toContain(
+      "Nosso primeiro produto está quase pronto",
+    );
+    expect(html).not.toContain('href="#contato"');
+  });
+
+  it("sem o selo Gratuito quando o produto não é gratuito", () => {
+    const pago = renderToStaticMarkup(
+      <Products registro={[{ ...precifica, gratuito: false }]} />,
+    );
+    expect(texto(pago)).not.toContain("Gratuito");
+  });
+});
+
+describe("Products sem produto disponível (US2)", () => {
+  const html = renderToStaticMarkup(<Products registro={produtos} />);
+
+  it("mostra a mensagem de estado vazio com o convite ao contato", () => {
+    expect(texto(html)).toContain(
+      "Nosso primeiro produto está quase pronto. Enquanto isso, fale com a gente.",
+    );
+    expect(html).toMatch(/<a[^>]*href="#contato"[^>]*>Fale com a gente<\/a>/);
+  });
+
+  it("não tem card nem link de produto", () => {
+    expect(html).not.toContain("<h3");
+    expect(html).not.toContain("precifica.nativcode.com.br");
+  });
+});
+
+describe("SiteFooter (US2)", () => {
+  it("lista o Precifica disponível", () => {
+    const html = renderToStaticMarkup(<SiteFooter registro={[precifica]} />);
+    expect(html).toMatch(
+      /<a[^>]*href="https:\/\/precifica\.nativcode\.com\.br"[^>]*>Precifica<\/a>/,
+    );
+  });
+
+  it("sem disponíveis, não tem a lista de produtos", () => {
+    const html = renderToStaticMarkup(<SiteFooter registro={produtos} />);
+    expect(html).not.toContain("precifica.nativcode.com.br");
+    expect(html).not.toContain('id="rodape-produtos"');
+  });
+});

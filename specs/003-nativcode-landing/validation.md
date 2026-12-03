@@ -454,6 +454,126 @@ cabeçalho); vitrine com o Precifica e "Exemplo" (FR-002a); seção de produtos 
 
 ## Phase 4 — US2 Conhecer os produtos
 
+Guia do modern-web-guidance consultado antes do card: `card` (card de conteúdo:
+`<article>` com mídia, `<header>`, conteúdo e `<footer>` com a ação, nessa ordem).
+
+### T030 — Testes de conteúdo e de renderização (falha esperada)
+
+- `src/content/derive.test.ts`: registro de teste com o Precifica `disponivel` mais dois
+  fictícios `indisponivel` e `descontinuado`; `secaoProdutos` devolve `lista` só com o
+  Precifica; os outros dois nunca aparecem.
+- `src/components/render.test.tsx` (novo, `renderToStaticMarkup`): `Products` com o
+  Precifica disponível (`<h3>`, categoria, "Gratuito", descrição, benefício, "Acessar
+  Precifica", `href`, cor do ícone; sem o estado vazio; sem o selo quando não gratuito),
+  `Products` com o registro real (mensagem, link "Fale com a gente" → `#contato`, nenhum
+  card nem link de produto) e `SiteFooter` com e sem disponíveis.
+
+Primeira execução: o Vite 8 (Oxc) não transformou o JSX, porque o `tsconfig.json` usa
+`jsx: "preserve"` (quem transforma é o Next.js):
+
+```text
+ FAIL  src/components/render.test.tsx [ src/components/render.test.tsx ]
+RolldownError: Parse failure: Parse failed with 1 error:
+```
+
+`vitest.config.ts` ganhou `oxc: { jsx: { runtime: "automatic" } }` (opção `OxcOptions` de
+`vite/dist/node/index.d.ts`, conferida no pacote instalado). Falha esperada a seguir:
+
+```text
+$ pnpm --filter @nativcode/site-web test
+ FAIL  src/components/render.test.tsx [ src/components/render.test.tsx ]
+Error: Cannot find module './products' imported from apps/site/web/src/components/render.test.tsx
+ Test Files  1 failed | 1 passed (2)
+      Tests  7 passed (7)
+EXIT=1
+```
+
+Os dois casos novos de `derive.test.ts` já passam: `secaoProdutos` existe desde a T016 e
+eles fixam o comportamento para o registro de teste.
+
+### T031 — E2E de US2 no estado real (falha esperada)
+
+`e2e/us2-produtos.spec.ts`: `<h2>` "Nossos produtos", apoio e mensagem do estado vazio com
+"Fale com a gente" → `#contato`, sem `<h3>`; nenhum link para `precifica.nativcode.com.br`
+e "Precifica" ausente do rodapé; nenhum termo de avaliação, depoimento, números de
+usuários ou métricas (FR-004); axe.
+
+```text
+$ pnpm exec playwright test e2e/us2-produtos.spec.ts --reporter=list
+  ✘  1 [computador] › seção de produtos com título, apoio e estado vazio
+  ✘  2 [celular] › seção de produtos com título, apoio e estado vazio
+  ✓  3 [celular] › nenhum link para o Precifica na página nem no rodapé
+  ✓  4 [computador] › nenhum link para o Precifica na página nem no rodapé
+  ✓  5 [computador] › sem avaliações, depoimentos, números de usuários ou métricas (FR-004)
+  ✓  6 [celular] › sem avaliações, depoimentos, números de usuários ou métricas (FR-004)
+  ✓  7 [celular] › acessibilidade (axe)
+  ✓  8 [computador] › acessibilidade (axe)
+  2 failed
+  6 passed
+EXIT=1
+```
+
+Os testes de "ausência" (links, FR-004) passam já: são guardas contra regressão, não
+dependem de código novo.
+
+### T032–T033 — Card, seção e montagem
+
+| Tarefa | Arquivo(s)                                        | Observação                                                                                                                                                                                                                                                           |
+| ------ | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T032   | `src/components/product-card.tsx`                 | `<article id={produto.id}>`: ícone `aria-hidden` na cor do produto; `<header>` com `<h3>`, categoria e selo "Gratuito" (`ok-bg`/`ok-ink`); descrição e benefício; `<footer>` com "Acessar {nome}" em `buttonVariants({ variant: "secondary" })` e seta `aria-hidden` |
+| T033   | `src/components/products.tsx`, `src/app/page.tsx` | Estados de `secaoProdutos`; lista em `flex-wrap` com cards de 18rem a 28rem (sem trilhas vazias); estado vazio em painel com a mensagem e "Fale com a gente" como botão secundário                                                                                   |
+
+- **Texto do estado vazio**: o contrato tem a frase "… Enquanto isso, fale com a gente."
+  (minúsculo) e o link "Fale com a gente" (maiúsculo). A frase fica inteira, como texto, e
+  o link vem logo abaixo, como botão secundário; os dois textos são os do contrato.
+- **Destino `#contato`**: a seção de contato entra em US6 (T046); até lá o link aponta
+  para um destino que ainda não existe. A verificação de links internos é a T053, depois
+  de US6.
+- **Precifica**: a ação de acesso ainda não tem o nome acessível "Acessar Precifica, site
+  externo"; isso é US3 (T034–T035).
+
+```text
+$ pnpm --filter @nativcode/site-web test
+ Test Files  2 passed (2)
+      Tests  14 passed (14)
+
+$ pnpm exec playwright test --reporter=list
+  20 passed (2.6s)
+EXIT=0
+
+$ pnpm exec turbo run lint typecheck test build --filter=@nativcode/site-web --force
+@nativcode/site-web:test:  Test Files  2 passed (2)
+@nativcode/site-web:test:       Tests  14 passed (14)
+@nativcode/site-web:build: ✓ Compiled successfully in 3.9s
+ Tasks:    4 successful, 4 total
+EXIT=0
+
+$ node scripts/check-boundaries.mjs
+check-boundaries: 4 pacote(s) verificado(s), nenhuma violação.
+```
+
+**Os dois estados no navegador**: o estado `lista` não é publicado, então foi conferido num
+build local com `situacao: "disponivel"` no registro (desfeito em seguida com
+`git checkout src/content/produtos.ts` e novo build com o registro real). Script
+Playwright temporário, seção `#produtos`:
+
+```text
+{"tag":"lista","w":320, "tema":"light","axe":[],"rolagemH200":0}
+{"tag":"lista","w":320, "tema":"dark", "axe":[],"rolagemH200":0}
+{"tag":"lista","w":1280,"tema":"light","axe":[],"rolagemH200":0}
+{"tag":"lista","w":1280,"tema":"dark", "axe":[],"rolagemH200":0}
+{"tag":"vazia","w":320, "tema":"light","axe":[],"rolagemH200":0}
+{"tag":"vazia","w":320, "tema":"dark", "axe":[],"rolagemH200":0}
+{"tag":"vazia","w":1280,"tema":"light","axe":[],"rolagemH200":0}
+{"tag":"vazia","w":1280,"tema":"dark", "axe":[],"rolagemH200":0}
+```
+
+Capturas: com um produto, o card ocupa ~28rem alinhado ao título, sem colunas vazias
+(US2, cenário 2; referência `01`, cards); no celular, largura total. No estado vazio, o
+painel com a mensagem e o botão.
+
+**Checkpoint da Phase 4**: US1 + US2 funcionando.
+
 ## Phase 5 — US3 Acessar um produto
 
 ## Phase 6 — US4 Navegar pelo celular
