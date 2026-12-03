@@ -101,6 +101,30 @@ polyfill sob demanda não custa nada nos navegadores com suporte nativo.
 - Evidências (hash da CSP, Lighthouse, fronteiras) acrescentadas abaixo ao fim da
   implementação, sem reescrever a decisão.
 
+### Evidências da implementação (2026-12-03)
+
+Detalhes e saídas completas em
+[validation.md](../../specs/003-nativcode-landing/validation.md) (T043, T054–T058).
+
+- **Fronteiras**: `node scripts/check-boundaries.mjs` → `4 pacote(s) verificado(s), nenhuma
+violação.`, sem mudança no script.
+- **Pipeline do site**: `pnpm exec turbo run lint typecheck test build test:e2e
+--filter=@nativcode/site-web` → `Tasks: 5 successful, 5 total` (41 testes Vitest; 111
+  E2E passando, 11 pulados por projeto).
+- **Precifica sem alterações** (SC-010): `git diff --stat 1731bb9 -- apps/precifica`
+  vazio; o pipeline completo dele passa (177 Vitest, 118 E2E).
+- **Hash do script de tema** (`script-src`), igual em `/` e `/privacidade/`:
+  `'sha256-Qwcfkb1i+N4seE6fYjqTBbZDzSJgD0MCUN1Z1F25Zuk='`.
+- **Achado para a spec de publicação**: além do script de tema, o build do Next tem três
+  scripts inline executáveis (bootstrap do Turbopack e payload RSC em `self.__next_f`),
+  cujo conteúdo muda por página e por build. "Um único script inline" (Implicações de
+  segurança) não se confirmou: a CSP por hash precisa incluir os hashes gerados no build,
+  ou outra solução, decidida na spec de publicação. O JSON-LD não é executável e não entra
+  na CSP.
+- **Tamanho**: JavaScript de `out/index.html` 176.304 bytes gzip (meta ≤ 190 KB); CSS
+  5.339 bytes gzip.
+- **Lighthouse**: pendente (validation.md, T054).
+
 ## Implicações de segurança
 
 - **CSP**: um único script inline executável, liberado por hash; nenhum `unsafe-inline`.

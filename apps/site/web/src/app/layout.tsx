@@ -5,6 +5,8 @@ import type { ReactNode } from "react";
 import { SiteFooter } from "../components/site-footer";
 import { SiteHeader } from "../components/site-header";
 import { SCRIPT_TEMA } from "../components/theme-script";
+import { site } from "../content/site";
+import { TITULO } from "./metadados";
 import "./globals.css";
 
 // Inter Variable auto-hospedada (research.md §8; origem e SHA-256 em validation.md, T017).
@@ -16,9 +18,21 @@ const inter = localFont({
   variable: "--font-inter",
 });
 
-// Metadados completos na Final Phase (T051, contracts/seo.md).
+// contracts/seo.md, "<head> de /". Cada rota define a própria canônica e o `og:url`
+// (`metadadosDaRota`). A imagem `opengraph-image.png` e o texto alternativo vêm dos
+// arquivos de mesmo nome nesta pasta.
 export const metadata: Metadata = {
-  title: "NativCode",
+  metadataBase: new URL(site.url),
+  title: { default: TITULO, template: `%s — ${site.nome}` },
+  description: site.descricao.busca,
+  openGraph: {
+    type: "website",
+    locale: "pt_BR",
+    siteName: site.nome,
+    title: TITULO,
+    description: site.descricao.busca,
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

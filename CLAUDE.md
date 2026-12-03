@@ -75,6 +75,7 @@ Criada incrementalmente, conforme os produtos avançam. Hoje existe:
 
 ```text
 apps/precifica/web                 # @nativcode/precifica-web (Next.js, exportação estática; ADR 0005)
+apps/site/web                      # @nativcode/site-web (site institucional; exceção de nome, ADR 0006)
 packages/shared/eslint-config      # @nativcode/eslint-config
 packages/shared/typescript-config  # @nativcode/typescript-config
 ```
@@ -113,9 +114,9 @@ pnpm clean                                               # artefatos e .turbo/
 
 Tasks do Turborepo (`turbo.json`): `build` (depende de `^build`, outputs `dist/**`),
 `lint`, `typecheck` e `test` (sem dependências entre pacotes), `dev` (sem cache,
-persistente) e `clean` (sem cache). Hoje só `@nativcode/precifica-web` declara essas
-tarefas; o `turbo.json` dele acrescenta os outputs `.next/**` e `out/**` e a tarefa
-`test:e2e` (depende de `build`, sem cache).
+persistente) e `clean` (sem cache). Hoje `@nativcode/precifica-web` e
+`@nativcode/site-web` declaram essas tarefas; o `turbo.json` de cada um acrescenta os
+outputs `.next/**` e `out/**` e a tarefa `test:e2e` (depende de `build`, sem cache).
 
 `pnpm lint` roda antes `scripts/check-boundaries.mjs` (fronteiras entre produtos; regras
 no README, seção "Fronteiras entre produtos"). `pnpm test` roda antes os testes dele com
@@ -128,6 +129,17 @@ pnpm --filter @nativcode/precifica-web exec vitest run src/domain/copy-text.test
 pnpm exec turbo run test:e2e --filter=@nativcode/precifica-web   # build + E2E (Chromium)
 pnpm --filter @nativcode/precifica-web exec playwright test e2e/us5-copiar.spec.ts --project=celular
 ```
+
+Site institucional (Vitest no conteúdo e na renderização, Playwright + axe nos E2E; porta
+4174). Antes de publicar, `verify:release` falha enquanto `contato.email` for `null`:
+
+```sh
+pnpm --filter @nativcode/site-web exec vitest run src/content/derive.test.ts -t "linkDeContato"
+pnpm exec turbo run test:e2e --filter=@nativcode/site-web        # build + E2E (Chromium)
+pnpm --filter @nativcode/site-web verify:release
+```
+
+Produtos entram no site só pelo registro `apps/site/web/src/content/produtos.ts`.
 
 `test:e2e` **não** roda no `pnpm test` da raiz (exige build e navegador). Antes do primeiro
 E2E: `pnpm --filter @nativcode/precifica-web exec playwright install chromium`.

@@ -7,8 +7,7 @@ import { abrir } from "./helpers";
 // `src/content/derive.test.ts` e `src/components/render.test.tsx`: no estado real não há
 // produto disponível.
 
-// `/privacidade/` entra nesta lista quando a rota existir (T052).
-for (const rota of ["/"]) {
+for (const rota of ["/", "/privacidade/"]) {
   test.describe(`rota ${rota}`, () => {
     test.beforeEach(async ({ page }) => {
       await abrir(page, rota);
@@ -19,6 +18,9 @@ for (const rota of ["/"]) {
     }) => {
       await expect(page.locator("form")).toHaveCount(0);
       await expect(page.locator("input, textarea, select")).toHaveCount(0);
+      // A Política de privacidade cita "cadastro" para dizer que não há (FR-018); lá
+      // basta a ausência de formulário e campos.
+      if (rota !== "/") return;
       const texto = (await page.locator("body").innerText()).toLowerCase();
       for (const pedido of [
         "cadastre-se",

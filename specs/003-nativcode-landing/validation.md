@@ -1125,3 +1125,258 @@ check-boundaries: 4 pacote(s) verificado(s), nenhuma violação.
 **Checkpoint da Phase 9**: todas as histórias completas.
 
 ## Final Phase — Busca, privacidade, documentação e encerramento
+
+### T050 — E2E de SEO (falha esperada)
+
+`e2e/seo.spec.ts` (contracts/seo.md), só no projeto `computador` (arquivos e `<head>` não
+dependem da largura), no build da Phase 9:
+
+```text
+$ rtk proxy pnpm exec playwright test e2e/seo.spec.ts --reporter=list --timeout=10000
+  ✘ [computador] <head> de / › título, descrição, idioma e canônica
+  ✘ [computador] <head> de / › Open Graph e cartão
+  ✘ [computador] <head> de / › a imagem de compartilhamento existe e é PNG
+  ✘ [computador] <head> de / › JSON-LD válido, sem email nem makesOffer no estado atual
+  ✘ [computador] sitemap.xml só com as rotas da landing
+  ✘ [computador] robots.txt exato
+  6 failed
+  6 skipped
+```
+
+### T051 — Metadados, JSON-LD, sitemap, robots e imagem
+
+- `layout.tsx`: `metadataBase`, título com modelo `%s — NativCode`, descrição, Open Graph
+  do site e `twitter:card`. `src/app/metadados.ts`: `TITULO` e `metadadosDaRota` (canônica
+  e `og:url` por rota; o Next troca `openGraph` inteiro quando a rota o define).
+- `page.tsx`: `<script type="application/ld+json">` com
+  `serializarJsonLd(dadosEstruturados(site, produtos))`.
+- `sitemap.ts` e `robots.ts` com `dynamic = "force-static"`.
+- `opengraph-image.png` (1200 × 630, 37.820 bytes): wordmark e slogan em Inter sobre
+  `#fafafa`, com uma barra no acento; renderizada com a fonte do próprio repositório no
+  Chromium do Playwright (script temporário no scratchpad). Texto alternativo em
+  `opengraph-image.alt.txt`.
+
+**Desvio registrado em contracts/seo.md**: o Next acrescenta ao `og:image` um parâmetro de
+versão (`https://nativcode.com.br/opengraph-image.png?opengraph-image.1b91o3ix695fo.png`).
+O arquivo continua em `/opengraph-image.png`, e o parâmetro muda quando a imagem muda, o
+que ajuda as redes a não usar uma cópia velha. O teste compara origem e caminho.
+
+Saídas do build:
+
+```text
+$ cat out/robots.txt
+User-Agent: *
+Allow: /
+
+Sitemap: https://nativcode.com.br/sitemap.xml
+$ cat out/sitemap.xml   (resumo)
+<loc>https://nativcode.com.br/</loc>              <lastmod>2026-12-03T19:44:28.045Z</lastmod>
+<loc>https://nativcode.com.br/privacidade/</loc>  <lastmod>2026-12-03T19:44:28.045Z</lastmod>
+JSON-LD em out/index.html:
+{"@context":"https://schema.org","@type":"Organization","name":"NativCode","url":"https://nativcode.com.br/","slogan":"Problemas reais. Soluções simples."}
+
+$ rtk proxy pnpm exec playwright test e2e/seo.spec.ts --reporter=list
+  6 passed (1.2s)
+```
+
+### T052 — Política de privacidade
+
+`src/app/privacidade/page.tsx`, com o conteúdo de contracts/ui.md: a quem se aplica; o que
+o site não faz (cadastro, cookies, analytics, rastreamento, conteúdo de outros sites,
+recebimento de dados); a escolha de tema guardada no navegador e como apagá-la; produtos
+com páginas próprias; dúvidas pelo e-mail (só quando `contato.email` existir); data da
+última atualização em `<time>`. Largura de ~65ch (guia `typography`). **Redação
+(proposta), pendente de aprovação do responsável (FR-018, T059).**
+
+`seo.spec.ts` ganhou o teste de `/privacidade/` (título `Política de privacidade —
+NativCode`, canônica, descrição própria, `og:url`, sem JSON-LD).
+`us3-acessar.spec.ts` passou a cobrir `/privacidade/`; a busca por palavras como
+"cadastro" ficou só em `/`, porque a política precisa dizer que não há cadastro (a
+ausência de `form` e campos vale nas duas rotas).
+
+```text
+$ rtk proxy pnpm exec playwright test e2e/seo.spec.ts e2e/us3-acessar.spec.ts --reporter=list
+  23 passed (1.5s)
+```
+
+### T053 — Privacidade e rede
+
+`e2e/privacidade-e-rede.spec.ts`, em `/` e `/privacidade/`, nos dois projetos: nenhuma
+requisição a outra origem; nenhuma requisição depois do carregamento ao rolar, abrir o
+menu e trocar o tema; nenhum cookie, `sessionStorage` ou banco IndexedDB, e no
+`localStorage` só `color-scheme` depois da troca de tema; todo link da mesma origem
+responde 200 e, quando tem `#id`, o HTML do destino tem esse `id`; axe nos dois temas.
+
+```text
+$ rtk proxy pnpm exec playwright test e2e/privacidade-e-rede.spec.ts --reporter=list
+  20 passed (6.9s)
+```
+
+### T054 — Tamanho e Lighthouse (parcial)
+
+Soma dos arquivos referenciados por `out/index.html` (`gzip -9`):
+
+```text
+JavaScript
+  171848    46814 /_next/static/chunks/05wzilem4pv4y.js
+  112594    39390 /_next/static/chunks/0cz1d0mv5g_q7.js
+  229284    71589 /_next/static/chunks/15z9l3jqith92.js
+   32620     8991 /_next/static/chunks/1gt9h_t21czlo.js
+    4926     2051 /_next/static/chunks/31ha_t-_td55a.js
+   13990     3533 /_next/static/chunks/382d2w1pt28ni.js
+    9974     3936 /_next/static/chunks/turbopack-2u1d16houkiyo.js
+TOTAL raw=575236 gzip=176304
+CSS
+   20581     5339 /_next/static/chunks/1uiwmsi_as-um.css
+```
+
+**JavaScript 176.304 bytes gzip: meta ≤ 190 KB (194.560 bytes) atingida.** CSS 5.339
+bytes. A fonte (`InterVariable.woff2`, 48.256 bytes, já comprimida) não entra na soma.
+
+**Lighthouse: não executado nesta sessão.** O servidor com gzip (descartável, no
+scratchpad, como na spec 002) foi preparado, mas a execução de `npx -y lighthouse@12` foi
+negada pelo controle de permissões do agente. Pendência: rodar quickstart.md §5 (3×
+celular, 3× computador) com autorização, ou o responsável roda e informa os números. O
+plano B da fonte (research.md §8) só se aplica se o resultado pedir.
+
+### T055 — Precifica sem alterações (SC-010)
+
+```text
+$ git diff --stat 1731bb9 -- apps/precifica | wc -l
+       0
+$ rtk proxy pnpm exec turbo run lint typecheck test build test:e2e --filter=@nativcode/precifica-web
+@nativcode/precifica-web:test:       Tests  177 passed (177)
+@nativcode/precifica-web:test:e2e:   118 passed (10.6s)
+ Tasks:    5 successful, 5 total
+```
+
+### T056 — ADR 0006
+
+Seção "Evidências da implementação (2026-12-03)" acrescentada em "Forma de verificação",
+sem mudar a decisão: fronteiras, pipeline do site, Precifica intocado, hash do script de
+tema (igual em `/` e `/privacidade/`), o achado dos três scripts inline do Next para a CSP
+(contradiz "um único script inline" das implicações de segurança, a resolver na spec de
+publicação), tamanhos e o Lighthouse pendente.
+
+```text
+$ pnpm exec turbo run lint typecheck test build test:e2e --filter=@nativcode/site-web
+@nativcode/site-web:test:       Tests  41 passed (41)
+@nativcode/site-web:test:e2e:   11 skipped
+@nativcode/site-web:test:e2e:   111 passed (9.5s)
+ Tasks:    5 successful, 5 total
+Scripts inline executáveis em out/index.html:
+  sha256-Qwcfkb1i+N4seE6fYjqTBbZDzSJgD0MCUN1Z1F25Zuk=  tema (o mesmo de T043)
+  sha256-aY0VoD7zHiOZW/DuH1DlroPsQDJfRRBh1P6zIzT5IaM=  bootstrap do Turbopack
+  sha256-OBTN3RiyCV4Bq7dFqZ5a2pAXjnCcCYeTJMO2I/LYKeo=  self.__next_f (início)
+  sha256-676NoRTybTxErlnHwmjTe620VwkFVPCuZvaQHYp2c6U=  payload RSC (muda por página)
+```
+
+### T057 — Documentação
+
+- `apps/site/web/README.md`: como rodar e testar, um único teste, conteúdo em
+  `src/content/`, como incluir/publicar/retirar um produto, `verify:release`, publicação
+  anual por causa do ano no rodapé e build.
+- `README.md` da raiz: tabela de aplicações com o site, tarefas do Turborepo, comando de
+  E2E do site e estrutura.
+- `CLAUDE.md`: estrutura com `apps/site/web`, tarefas declaradas pelos dois pacotes e
+  comandos do site.
+
+### T058 — Verificação completa na raiz
+
+```text
+$ pnpm format:check → format:check=0
+$ pnpm lint         → lint=0
+  check-boundaries: 4 pacote(s) verificado(s), nenhuma violação.
+  Tasks:    2 successful, 2 total
+$ pnpm typecheck    → typecheck=0
+$ pnpm test         → test=0
+  ℹ tests 12  ℹ pass 12            (scripts/check-boundaries.test.mjs)
+  @nativcode/precifica-web:test:       Tests  177 passed (177)
+  @nativcode/site-web:test:       Tests  41 passed (41)
+$ pnpm build        → build=0  (Tasks:    2 successful, 2 total)
+$ pnpm audit --prod
+  No known vulnerabilities found
+$ pnpm exec turbo run test:e2e --filter=@nativcode/precifica-web --filter=@nativcode/site-web
+  @nativcode/precifica-web:test:e2e:   118 passed (18.9s)
+  @nativcode/site-web:test:e2e:   11 skipped
+  @nativcode/site-web:test:e2e:   111 passed (19.7s)
+   Tasks:    4 successful, 4 total
+```
+
+Os 11 pulados são os testes de `seo.spec.ts` no projeto `celular` (iguais nos dois) e os
+de US4 que só valem num dos projetos.
+
+### T059 — Verificações manuais (pendentes)
+
+Dependem do responsável e de dispositivos reais; nada foi feito nesta sessão:
+
+| Verificação                                                      | Situação                                       |
+| ---------------------------------------------------------------- | ---------------------------------------------- |
+| VoiceOver (marcos, títulos, botão de tema, "site externo")       | Pendente: precisa de pessoa com leitor de tela |
+| Safari/WebKit (popover do menu, tema sem piscar, rolagem)        | Pendente: E2E roda só no Chromium              |
+| Zoom real do navegador até 200%                                  | Pendente: E2E cobre texto a 200% via `rem`     |
+| Teste de compreensão de 5 s com ≥ 5 pessoas (SC-001)             | Pendente: precisa do público                   |
+| Revisão dos textos **(proposta)** e da Política (SC-012, FR-018) | Pendente: aprovação do responsável             |
+
+### T060 — Requisitos → evidência
+
+| Requisito                                   | Evidência                                                                    | Situação                       |
+| ------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------ |
+| FR-001, FR-002, FR-002a, FR-003             | `us1-conhecer.spec.ts`; capturas contra as referências (Phase 3)             | OK                             |
+| FR-004                                      | `us2-produtos.spec.ts` ("sem avaliações, depoimentos…")                      | OK                             |
+| FR-005–FR-008                               | `us2-produtos.spec.ts`, `derive.test.ts`, `render.test.tsx`                  | OK                             |
+| FR-009                                      | `derive.test.ts` (`linkDeAcesso`), `render.test.tsx`                         | OK                             |
+| FR-010–FR-012                               | `us4-celular.spec.ts`, `us1-conhecer.spec.ts`                                | OK                             |
+| FR-013–FR-015                               | `us5-tema.spec.ts`, `tema.test.ts`                                           | OK                             |
+| FR-016                                      | `us6-contato.spec.ts`, `derive.test.ts`, `render.test.tsx`; `verify:release` | OK; e-mail pendente            |
+| FR-017                                      | `render.test.tsx` (rodapé), `privacidade-e-rede.spec.ts` (links)             | OK                             |
+| FR-018                                      | `/privacidade/`, `seo.spec.ts`                                               | Redação pendente de aprovação  |
+| FR-019                                      | Sem rota de termos; `us3-acessar.spec.ts`                                    | OK                             |
+| FR-020, SC-003                              | `privacidade-e-rede.spec.ts` (links internos), `us3-acessar.spec.ts`         | OK                             |
+| FR-021                                      | `seo.spec.ts`                                                                | OK                             |
+| NFR-001, NFR-002, SC-005                    | T054                                                                         | **Pendente (Lighthouse)**      |
+| NFR-003, NFR-019, NFR-020, SC-013           | `privacidade-e-rede.spec.ts`                                                 | OK                             |
+| NFR-004, NFR-006, NFR-008, SC-006           | axe em todas as specs E2E, nos dois temas e projetos                         | OK                             |
+| NFR-005, NFR-007, NFR-009, NFR-010, NFR-012 | `us4-celular.spec.ts`                                                        | OK; zoom real em T059          |
+| NFR-011                                     | Automatizado OK; revisão manual em T059                                      | Parcial                        |
+| NFR-013, NFR-014                            | plan.md (riscos); sem segredos no código                                     | OK                             |
+| NFR-015                                     | `us3-acessar.spec.ts` (sem `target`), `privacidade-e-rede.spec.ts`           | OK                             |
+| NFR-016                                     | `pnpm audit --prod`: nenhuma vulnerabilidade                                 | OK                             |
+| NFR-017                                     | Hash do tema e scripts do Next registrados (ADR 0006)                        | Spec de publicação             |
+| NFR-018                                     | `us3-acessar.spec.ts`                                                        | OK                             |
+| NFR-021, SC-007, SC-009                     | Pipeline isolado por `--filter`; exportação estática; `check-boundaries`     | OK; publicação fora do escopo  |
+| NFR-022, SC-008                             | Conteúdo em `src/content/`; Phase 9 (só o registro muda)                     | OK                             |
+| SC-001                                      | T059                                                                         | **Pendente**                   |
+| SC-002                                      | `render.test.tsx`, `us1-conhecer.spec.ts`                                    | OK                             |
+| SC-004                                      | E2E nos projetos `celular` e `computador`                                    | OK no Chromium; Safari em T059 |
+| SC-010                                      | T055                                                                         | OK                             |
+| SC-011                                      | Capturas nos dois temas (Phases 3, 7, 8)                                     | OK                             |
+| SC-012                                      | T059                                                                         | **Pendente**                   |
+
+#### Definition of Done (Constitution)
+
+| Item                                          | Situação                                                                         |
+| --------------------------------------------- | -------------------------------------------------------------------------------- |
+| Dor principal resolvida e critérios atendidos | Sim, exceto SC-001, SC-005 e SC-012 (pendentes acima)                            |
+| Escopo mínimo e dependências justificadas     | Sim (plan.md; uma dependência de produção nova, ADR 0006)                        |
+| Identidade própria, responsivo e acessível    | Sim no Chromium (axe, 320 e 1280 px, dois temas); VoiceOver e Safari em T059     |
+| Regras críticas e casos limite testados       | Sim (41 Vitest, 111 E2E)                                                         |
+| Lint, typecheck, testes e build               | Sim (T058)                                                                       |
+| Controles de segurança aplicáveis             | Sim (audit, sem requisições externas, sem dados); CSP/HSTS na spec de publicação |
+| Dados, credenciais e dependências isolados    | Sim: sem dados nem credenciais; pacote isolado (`check-boundaries`)              |
+| ADRs e instruções de execução                 | Sim (ADR 0006 com evidências; READMEs; CLAUDE.md)                                |
+| Publicação e rollback independentes           | **N/A nesta spec**: publicar está fora do escopo; fica para a spec de publicação |
+| Métricas mínimas e hipótese comercial         | Hipótese na spec; **métricas N/A** aqui; spec de métricas antes da publicação    |
+| Smoke test em produção                        | **N/A**: não há publicação nesta spec                                            |
+
+#### Pendências
+
+1. **E-mail de contato** em `src/content/site.ts`; até lá `verify:release` bloqueia.
+2. **Lighthouse** (T054, NFR-001/002, SC-005): rodar com autorização.
+3. **Verificações manuais** (T059): VoiceOver, Safari, zoom real, teste de 5 s, revisão
+   dos textos (proposta) e da Política de privacidade.
+4. **Publicação do Precifica**: o site só o lista quando ele estiver `disponivel`.
+5. **Spec de CI** (merge na `main`, ADR 0002).
+6. **Spec de métricas** que respeite a privacidade (Constitution, DoD).
+7. **Spec de publicação**: domínio, HTTPS, cabeçalhos (CSP com os hashes dos scripts
+   inline do Next, além do de tema), rollback e smoke test.

@@ -23,6 +23,10 @@ A `description` e o `og:image:alt` são **propostas** e entram na revisão de co
 | `color-scheme`              | `<meta name="color-scheme" content="light dark">`, seguido do script de tema (os demais scripts inline são do Next; validation.md, T043) |
 | Ícones                      | `icon.svg` e `apple-icon.png`                                                                                                            |
 
+O Next acrescenta ao `og:image` um parâmetro de versão (`?opengraph-image.<hash>.png`)
+que muda quando a imagem muda; o arquivo continua em `/opengraph-image.png`
+(validation.md, T051).
+
 `/privacidade/`: título `Política de privacidade — NativCode`, descrição própria, canônica
 `https://nativcode.com.br/privacidade/`, mesmos OG de site.
 
