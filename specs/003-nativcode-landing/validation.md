@@ -1059,4 +1059,69 @@ check-boundaries: 4 pacote(s) verificado(s), nenhuma violação.
 
 ## Phase 9 — US7 Incluir novos produtos
 
+Sem mudança de tela nesta fase: os componentes já leem o registro (Phases 4 e 5).
+
+### T048 — Registro de teste com dois produtos (falha esperada)
+
+`src/content/derive.test.ts`, bloco "registro de teste com dois produtos (US7)": o
+Precifica `disponivel` e um produto fictício (`ficticio.exemplo.test`, cor `#7c2d12`,
+não gratuito), nunca publicado. Ordem do registro na seção e no rodapé; fictício
+`indisponivel` some de todas as saídas; `dadosEstruturados` igual ao contrato, `price` só
+no gratuito; estado real sem `email` nem `makesOffer`; `email` com contato definido;
+`serializarJsonLd` sem `<` e com `JSON.parse` de volta ao mesmo objeto.
+`src/components/render.test.tsx`, bloco "Dois produtos (US7)": o fictício renderizado na
+seção (com a cor própria) e no rodapé, e ausente dos dois quando `indisponivel`.
+
+```text
+$ rtk proxy pnpm exec vitest run
+     × indisponivel: some da seção, do rodapé e dos dados estruturados
+     × dadosEstruturados segue contracts/seo.md, com price só quando gratuito
+     × estado real: sem email nem makesOffer
+     × email só quando contato.email existe
+     × serializarJsonLd escapa < (nada fecha o <script>) e continua JSON válido
+TypeError: dadosEstruturados is not a function
+      Tests  5 failed | 36 passed (41)
+```
+
+Os testes de renderização já passavam antes de qualquer código novo: os componentes não
+precisaram mudar para o segundo produto.
+
+### T049 — `dadosEstruturados`
+
+- `dadosEstruturados(site, registro)` e `serializarJsonLd(dados)` em `src/content/derive.ts`
+  (`<` → `\u003c`). A inclusão na página fica para T051.
+- **Lacuna do contrato resolvida no registro**: contracts/seo.md fixa
+  `applicationCategory: "BusinessApplication"` para o Precifica, mas o `Produto` não tinha
+  esse dado. Entrou o campo `categoriaAplicacao` em `src/content/produtos.ts`
+  (Precifica: `BusinessApplication`), documentado em data-model.md. Assim um produto novo
+  informa a própria categoria sem mudar código.
+
+**SC-008**: para o produto de teste nenhum arquivo fora de `src/content/` mudou além dos
+testes:
+
+```text
+$ git diff --stat
+ apps/site/web/src/components/render.test.tsx | 36 ++++++++++
+ apps/site/web/src/content/derive.test.ts     | 99 ++++++++++++++++++++++++++++
+ apps/site/web/src/content/derive.ts          | 68 +++++++++++++++++++
+ apps/site/web/src/content/produtos.ts        |  5 +-
+```
+
+Verificação final:
+
+```text
+$ pnpm lint        → lint=0
+$ pnpm typecheck   → tc=0
+$ pnpm test        → site-web: Tests  41 passed (41); precifica-web: 177 passed (177)
+$ pnpm format:check → All matched files use Prettier code style!
+$ pnpm build       → build=0
+$ rtk proxy pnpm exec playwright test --reporter=list
+  4 skipped
+  76 passed (7.7s)
+$ node scripts/check-boundaries.mjs
+check-boundaries: 4 pacote(s) verificado(s), nenhuma violação.
+```
+
+**Checkpoint da Phase 9**: todas as histórias completas.
+
 ## Final Phase — Busca, privacidade, documentação e encerramento

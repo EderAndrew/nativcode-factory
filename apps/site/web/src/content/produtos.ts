@@ -19,8 +19,10 @@ export type Produto = {
   descricao: string;
   /** Benefício principal, uma frase. */
   beneficio: string;
-  /** `true` mostra o selo "Gratuito". */
+  /** `true` mostra o selo "Gratuito" e o preço 0 nos dados estruturados. */
   gratuito: boolean;
+  /** `applicationCategory` do Schema.org nos dados estruturados (contracts/seo.md). */
+  categoriaAplicacao: string;
   /** HTTPS obrigatório; só usado quando `situacao` é `disponivel`. */
   url: `https://${string}`;
   /** Só `disponivel` aparece na página (FR-006). */
@@ -39,6 +41,7 @@ export const produtos: readonly Produto[] = [
     // (proposta) aprovar na revisão de conteúdo (SC-012, T059).
     beneficio: "Saiba o preço certo de venda sem planilhas nem fórmulas.",
     gratuito: true,
+    categoriaAplicacao: "BusinessApplication",
     url: "https://precifica.nativcode.com.br",
     // Passa a "disponivel" quando o Precifica for publicado e verificado.
     situacao: "nao-publicado",

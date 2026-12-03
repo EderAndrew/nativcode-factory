@@ -7,31 +7,33 @@ uma única preferência guardada no navegador.
 
 ## Produto (`src/content/produtos.ts`)
 
-| Campo        | Tipo                                                                   | Regra                                                                                                         |
-| ------------ | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `id`         | `string`                                                               | Único, minúsculas e hífens; usado como chave e `id` do card                                                   |
-| `nome`       | `string`                                                               | Não vazio                                                                                                     |
-| `categoria`  | `string`                                                               | Não vazio                                                                                                     |
-| `descricao`  | `string`                                                               | Uma ou duas frases                                                                                            |
-| `beneficio`  | `string`                                                               | Benefício principal, uma frase                                                                                |
-| `gratuito`   | `boolean`                                                              | `true` mostra o selo "Gratuito"                                                                               |
-| `url`        | `` `https://${string}` ``                                              | HTTPS obrigatório; só usado quando `situacao = "disponivel"`                                                  |
-| `situacao`   | `"disponivel" \| "nao-publicado" \| "indisponivel" \| "descontinuado"` | Só `disponivel` é exibido (FR-006)                                                                            |
-| `identidade` | `{ cor: string; icone: "etiqueta-preco" }`                             | Cor hexadecimal do produto; ícone de um conjunto fechado de SVGs inline, ampliado quando houver outro produto |
+| Campo                | Tipo                                                                   | Regra                                                                                                         |
+| -------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `id`                 | `string`                                                               | Único, minúsculas e hífens; usado como chave e `id` do card                                                   |
+| `nome`               | `string`                                                               | Não vazio                                                                                                     |
+| `categoria`          | `string`                                                               | Não vazio                                                                                                     |
+| `descricao`          | `string`                                                               | Uma ou duas frases                                                                                            |
+| `beneficio`          | `string`                                                               | Benefício principal, uma frase                                                                                |
+| `gratuito`           | `boolean`                                                              | `true` mostra o selo "Gratuito"                                                                               |
+| `categoriaAplicacao` | `string`                                                               | `applicationCategory` do Schema.org no JSON-LD ([contracts/seo.md](contracts/seo.md))                         |
+| `url`                | `` `https://${string}` ``                                              | HTTPS obrigatório; só usado quando `situacao = "disponivel"`                                                  |
+| `situacao`           | `"disponivel" \| "nao-publicado" \| "indisponivel" \| "descontinuado"` | Só `disponivel` é exibido (FR-006)                                                                            |
+| `identidade`         | `{ cor: string; icone: "etiqueta-preco" }`                             | Cor hexadecimal do produto; ícone de um conjunto fechado de SVGs inline, ampliado quando houver outro produto |
 
 Registro inicial (único item):
 
-| Campo        | Valor                                                                                                                |
-| ------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `id`         | `precifica`                                                                                                          |
-| `nome`       | Precifica                                                                                                            |
-| `categoria`  | Ferramenta de precificação                                                                                           |
-| `descricao`  | Calcule o preço de venda dos seus produtos considerando custos, taxas e margem de lucro. Simples, rápido e gratuito. |
-| `beneficio`  | Saiba o preço certo de venda sem planilhas nem fórmulas. _(proposta; aprovar na revisão de conteúdo, SC-012)_        |
-| `gratuito`   | `true`                                                                                                               |
-| `url`        | `https://precifica.nativcode.com.br`                                                                                 |
-| `situacao`   | `nao-publicado` (passa a `disponivel` quando publicado e verificado)                                                 |
-| `identidade` | `{ cor: "#1e3b30", icone: "etiqueta-preco" }`                                                                        |
+| Campo                | Valor                                                                                                                |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `id`                 | `precifica`                                                                                                          |
+| `nome`               | Precifica                                                                                                            |
+| `categoria`          | Ferramenta de precificação                                                                                           |
+| `descricao`          | Calcule o preço de venda dos seus produtos considerando custos, taxas e margem de lucro. Simples, rápido e gratuito. |
+| `beneficio`          | Saiba o preço certo de venda sem planilhas nem fórmulas. _(proposta; aprovar na revisão de conteúdo, SC-012)_        |
+| `gratuito`           | `true`                                                                                                               |
+| `categoriaAplicacao` | `BusinessApplication`                                                                                                |
+| `url`                | `https://precifica.nativcode.com.br`                                                                                 |
+| `situacao`           | `nao-publicado` (passa a `disponivel` quando publicado e verificado)                                                 |
+| `identidade`         | `{ cor: "#1e3b30", icone: "etiqueta-preco" }`                                                                        |
 
 Os identificadores de `situacao` correspondem aos termos da spec (Key Entities): `disponivel` = disponível, `nao-publicado` = não publicado, `indisponivel` = indisponível, `descontinuado` = descontinuado.
 
@@ -47,7 +49,7 @@ Funções derivadas (puras, testadas no Vitest):
 
 - `produtosDisponiveis(registro)`: filtra `disponivel`, preservando a ordem do registro.
 - `secaoProdutos(registro)`: `{ estado: "lista", produtos }` ou `{ estado: "vazia" }`.
-- `dadosEstruturados(site, registro)`: objeto JSON-LD (contrato em
+- `dadosEstruturados(site, registro)` e `serializarJsonLd(dados)` (escapa `<`): objeto JSON-LD (contrato em
   [contracts/seo.md](contracts/seo.md)).
 - `entradasSitemap(site)`: rotas da própria landing (`/`, `/privacidade/`); produtos não
   entram no sitemap da landing, pois cada produto publica o seu (FR-006 vale para o

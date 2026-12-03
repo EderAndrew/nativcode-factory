@@ -203,8 +203,8 @@ bloqueada sem e-mail.
 **Independent Test**: com um produto fictício de teste (nunca publicado), ele aparece na
 seção, no rodapé e nos dados estruturados, e some quando marcado como indisponível.
 
-- [ ] T048 [US7] Ampliar `apps/site/web/src/content/derive.test.ts` com um registro de teste de dois produtos (o fictício com `Produto.identidade` própria; data-model.md `Produto.identidade`, `Produto.situacao`): ambos na seção e no rodapé, na ordem do registro; com o fictício `indisponivel`, ele some de todas as saídas; `dadosEstruturados` (contracts/seo.md, "JSON-LD") inclui só os disponíveis, com `price` só quando `Produto.gratuito`; em `apps/site/web/src/components/render.test.tsx`, o produto fictício aparece renderizado na seção e no rodapé e some quando `indisponivel` (SC-008); rodar e registrar a falha
-- [ ] T049 [US7] Implementar `dadosEstruturados` em `apps/site/web/src/content/derive.ts` (serialização com escape de `<`) até T048 passar e registrar em `validation.md` que nenhum arquivo fora de `src/content/` precisou mudar para o produto de teste (SC-008)
+- [x] T048 [US7] Ampliar `apps/site/web/src/content/derive.test.ts` com um registro de teste de dois produtos (o fictício com `Produto.identidade` própria; data-model.md `Produto.identidade`, `Produto.situacao`): ambos na seção e no rodapé, na ordem do registro; com o fictício `indisponivel`, ele some de todas as saídas; `dadosEstruturados` (contracts/seo.md, "JSON-LD") inclui só os disponíveis, com `price` só quando `Produto.gratuito`; em `apps/site/web/src/components/render.test.tsx`, o produto fictício aparece renderizado na seção e no rodapé e some quando `indisponivel` (SC-008); rodar e registrar a falha
+- [x] T049 [US7] Implementar `dadosEstruturados` em `apps/site/web/src/content/derive.ts` (serialização com escape de `<`) até T048 passar e registrar em `validation.md` que nenhum arquivo fora de `src/content/` precisou mudar para o produto de teste (SC-008)
 
 **Checkpoint**: todas as histórias completas.
 

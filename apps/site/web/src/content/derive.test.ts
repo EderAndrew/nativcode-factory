@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  dadosEstruturados,
   linkDeAcesso,
   linkDeContato,
   produtosDisponiveis,
   secaoProdutos,
+  serializarJsonLd,
 } from "./derive";
 import { produtos, type Produto } from "./produtos";
 import { site } from "./site";
@@ -18,6 +20,7 @@ function produtoDeTeste(id: string, situacao: Produto["situacao"]): Produto {
     descricao: "Descrição de teste.",
     beneficio: "Benefício de teste.",
     gratuito: true,
+    categoriaAplicacao: "UtilitiesApplication",
     url: `https://${id}.exemplo.test`,
     situacao,
     identidade: { cor: "#123456", icone: "etiqueta-preco" },
@@ -163,5 +166,102 @@ describe("linkDeContato", () => {
   it("com o conteúdo real (e-mail ainda não informado), não há contato", () => {
     expect(site.contato.email).toBeNull();
     expect(linkDeContato(site.contato)).toBeNull();
+  });
+});
+
+// US7 (T048): registro de teste com dois produtos (SC-008). O fictício tem identidade
+// própria e nunca é publicado: existe só aqui e em `render.test.tsx`.
+describe("registro de teste com dois produtos (US7)", () => {
+  const precificaReal = produtos.find((p) => p.id === "precifica");
+  if (!precificaReal) throw new Error("Precifica ausente do registro");
+  const precifica: Produto = { ...precificaReal, situacao: "disponivel" };
+  const ficticio: Produto = {
+    ...produtoDeTeste("ficticio", "disponivel"),
+    nome: "Fictício",
+    gratuito: false,
+    identidade: { cor: "#7c2d12", icone: "etiqueta-preco" },
+  };
+  const registro = [precifica, ficticio];
+  const ficticioIndisponivel: readonly Produto[] = [
+    precifica,
+    { ...ficticio, situacao: "indisponivel" },
+  ];
+
+  it("ambos na seção e no rodapé, na ordem do registro", () => {
+    const secao = secaoProdutos(registro);
+    expect(secao.estado === "lista" && secao.produtos.map((p) => p.id)).toEqual(
+      ["precifica", "ficticio"],
+    );
+    expect(produtosDisponiveis(registro).map((p) => p.id)).toEqual([
+      "precifica",
+      "ficticio",
+    ]);
+  });
+
+  it("indisponivel: some da seção, do rodapé e dos dados estruturados", () => {
+    expect(produtosDisponiveis(ficticioIndisponivel).map((p) => p.id)).toEqual([
+      "precifica",
+    ]);
+    const nomes = (
+      dadosEstruturados(site, ficticioIndisponivel).makesOffer ?? []
+    ).map((o) => o.itemOffered.name);
+    expect(nomes).toEqual(["Precifica"]);
+  });
+
+  it("dadosEstruturados segue contracts/seo.md, com price só quando gratuito", () => {
+    expect(dadosEstruturados(site, registro)).toEqual({
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: "NativCode",
+      url: "https://nativcode.com.br/",
+      slogan: "Problemas reais. Soluções simples.",
+      makesOffer: [
+        {
+          "@type": "Offer",
+          price: "0",
+          priceCurrency: "BRL",
+          itemOffered: {
+            "@type": "WebApplication",
+            name: "Precifica",
+            url: "https://precifica.nativcode.com.br",
+            applicationCategory: "BusinessApplication",
+            description: precifica.descricao,
+          },
+        },
+        {
+          "@type": "Offer",
+          itemOffered: {
+            "@type": "WebApplication",
+            name: "Fictício",
+            url: "https://ficticio.exemplo.test",
+            applicationCategory: "UtilitiesApplication",
+            description: "Descrição de teste.",
+          },
+        },
+      ],
+    });
+  });
+
+  it("estado real: sem email nem makesOffer", () => {
+    const dados = dadosEstruturados(site, produtos);
+    expect(dados).not.toHaveProperty("email");
+    expect(dados).not.toHaveProperty("makesOffer");
+  });
+
+  it("email só quando contato.email existe", () => {
+    const dados = dadosEstruturados(
+      { ...site, contato: { email: "contato@exemplo.test" } },
+      [],
+    );
+    expect(dados.email).toBe("contato@exemplo.test");
+  });
+
+  it("serializarJsonLd escapa < (nada fecha o <script>) e continua JSON válido", () => {
+    const dados = dadosEstruturados(site, [
+      { ...ficticio, descricao: "</script><script>alert(1)</script>" },
+    ]);
+    const json = serializarJsonLd(dados);
+    expect(json).not.toContain("<");
+    expect(JSON.parse(json)).toEqual(dados);
   });
 });

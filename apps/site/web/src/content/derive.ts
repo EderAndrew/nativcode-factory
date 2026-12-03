@@ -61,3 +61,71 @@ export function linkDeContato(contato: Site["contato"]): LinkDeContato | null {
   if (endereco === "") return null;
   return { href: `mailto:${endereco}`, texto: "Enviar e-mail", endereco };
 }
+
+export type OfertaJsonLd = {
+  "@type": "Offer";
+  price?: "0";
+  priceCurrency?: "BRL";
+  itemOffered: {
+    "@type": "WebApplication";
+    name: string;
+    url: Produto["url"];
+    applicationCategory: string;
+    description: string;
+  };
+};
+
+export type DadosEstruturados = {
+  "@context": "https://schema.org";
+  "@type": "Organization";
+  name: string;
+  url: string;
+  slogan: string;
+  email?: string;
+  makesOffer?: OfertaJsonLd[];
+};
+
+/**
+ * JSON-LD `Organization` da página inicial (contracts/seo.md, "JSON-LD"). Só produtos
+ * `disponivel`, na ordem do registro (FR-006); `email` e `makesOffer` só quando existem;
+ * `price` só para produto gratuito.
+ */
+export function dadosEstruturados(
+  site: Site,
+  registro: readonly Produto[],
+): DadosEstruturados {
+  const contato = linkDeContato(site.contato);
+  const ofertas = produtosDisponiveis(registro).map(
+    (produto): OfertaJsonLd => ({
+      "@type": "Offer",
+      ...(produto.gratuito
+        ? { price: "0" as const, priceCurrency: "BRL" as const }
+        : {}),
+      itemOffered: {
+        "@type": "WebApplication",
+        name: produto.nome,
+        url: produto.url,
+        applicationCategory: produto.categoriaAplicacao,
+        description: produto.descricao,
+      },
+    }),
+  );
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: site.nome,
+    url: `${site.url}/`,
+    slogan: site.slogan,
+    ...(contato !== null ? { email: contato.endereco } : {}),
+    ...(ofertas.length > 0 ? { makesOffer: ofertas } : {}),
+  };
+}
+
+/**
+ * Texto para `<script type="application/ld+json">`. `<` vira `<`, que o JSON lê como
+ * o mesmo caractere: nenhum conteúdo do registro consegue fechar o `<script>`.
+ */
+export function serializarJsonLd(dados: DadosEstruturados): string {
+  return JSON.stringify(dados).replace(/</g, "\\u003c");
+}

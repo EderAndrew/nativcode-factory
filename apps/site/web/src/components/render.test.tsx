@@ -142,3 +142,46 @@ describe("Contato (US6)", () => {
     );
   });
 });
+
+// US7 (T048): produto fictício de teste (nunca publicado) ao lado do Precifica (SC-008).
+describe("Dois produtos (US7)", () => {
+  const ficticio: Produto = {
+    ...precifica,
+    id: "ficticio",
+    nome: "Fictício",
+    url: "https://ficticio.exemplo.test",
+    identidade: { cor: "#7c2d12", icone: "etiqueta-preco" },
+  };
+
+  it("o fictício aparece na seção e no rodapé, com a cor própria", () => {
+    const secao = renderToStaticMarkup(
+      <Products registro={[precifica, ficticio]} />,
+    );
+    expect(secao).toMatch(
+      /<h3[^>]*>Precifica<\/h3>[\s\S]*<h3[^>]*>Fictício<\/h3>/,
+    );
+    expect(secao).toContain("background-color:#7c2d12");
+    expect(secao).toContain('href="https://ficticio.exemplo.test"');
+    const rodape = renderToStaticMarkup(
+      <SiteFooter registro={[precifica, ficticio]} />,
+    );
+    expect(rodape).toMatch(
+      /href="https:\/\/ficticio\.exemplo\.test"[^>]*>Fictício<\/a>/,
+    );
+  });
+
+  it("marcado indisponivel, some da seção e do rodapé", () => {
+    const registro = [
+      precifica,
+      { ...ficticio, situacao: "indisponivel" as const },
+    ];
+    for (const html of [
+      renderToStaticMarkup(<Products registro={registro} />),
+      renderToStaticMarkup(<SiteFooter registro={registro} />),
+    ]) {
+      expect(html).not.toContain("Fictício");
+      expect(html).not.toContain("ficticio.exemplo.test");
+      expect(html).toContain("precifica.nativcode.com.br");
+    }
+  });
+});
