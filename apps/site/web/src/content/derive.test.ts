@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { linkDeAcesso, produtosDisponiveis, secaoProdutos } from "./derive";
+import {
+  linkDeAcesso,
+  linkDeContato,
+  produtosDisponiveis,
+  secaoProdutos,
+} from "./derive";
 import { produtos, type Produto } from "./produtos";
+import { site } from "./site";
 
 // Registros de teste (data-model.md, "Funções derivadas"). Nunca publicados: só aqui.
 function produtoDeTeste(id: string, situacao: Produto["situacao"]): Produto {
@@ -128,5 +134,34 @@ describe("linkDeAcesso", () => {
       texto: "Acessar Produto outro",
       nomeAcessivel: "Acessar Produto outro, site externo",
     });
+  });
+});
+
+// US6 (T044): canal de contato (FR-016; data-model.md, `Site.contato`; contracts/ui.md,
+// "Contato"). O endereço de teste usa o domínio reservado `.test`: nunca é publicado.
+describe("linkDeContato", () => {
+  it("com e-mail: link mailto, texto visível e o endereço em texto", () => {
+    expect(linkDeContato({ email: "contato@exemplo.test" })).toEqual({
+      href: "mailto:contato@exemplo.test",
+      texto: "Enviar e-mail",
+      endereco: "contato@exemplo.test",
+    });
+  });
+
+  it("ignora espaços em volta do endereço", () => {
+    expect(linkDeContato({ email: "  contato@exemplo.test " })?.href).toBe(
+      "mailto:contato@exemplo.test",
+    );
+  });
+
+  it("sem e-mail (null ou vazio): nada, nem link nem endereço", () => {
+    expect(linkDeContato({ email: null })).toBeNull();
+    expect(linkDeContato({ email: "" })).toBeNull();
+    expect(linkDeContato({ email: "   " })).toBeNull();
+  });
+
+  it("com o conteúdo real (e-mail ainda não informado), não há contato", () => {
+    expect(site.contato.email).toBeNull();
+    expect(linkDeContato(site.contato)).toBeNull();
   });
 });

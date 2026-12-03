@@ -949,6 +949,114 @@ check-boundaries: 4 pacote(s) verificado(s), nenhuma violação.
 
 ## Phase 8 — US6 Entrar em contato
 
+Antes da UI: guia `component-specific-light-dark-theme` do Modern Web Guidance
+(`color-scheme: dark` só num elemento com fundo próprio; redefinir as cores herdadas que
+usam `light-dark()`; usar uma propriedade `<color>` registrada para "congelar" uma cor
+resolvida no ancestral). Referências `01` e `02`: faixa final centralizada, quase preta no
+tema claro e um pouco mais clara que o fundo no escuro.
+
+### T044 — Função de contato (falha esperada)
+
+`src/content/derive.test.ts`, bloco `linkDeContato` (4 testes: com e-mail, espaços em
+volta, `null`/vazio, conteúdo real com `null`), antes da função existir:
+
+```text
+$ rtk proxy pnpm exec vitest run src/content/derive.test.ts
+     × com e-mail: link mailto, texto visível e o endereço em texto
+     × ignora espaços em volta do endereço
+     × sem e-mail (null ou vazio): nada, nem link nem endereço
+     × com o conteúdo real (e-mail ainda não informado), não há contato
+TypeError: linkDeContato is not a function
+      Tests  4 failed | 11 passed (15)
+```
+
+### T045 — E2E de US6 (falha esperada)
+
+`e2e/us6-contato.spec.ts` no build da Phase 7 (sem a seção):
+
+```text
+$ rtk proxy pnpm exec playwright test e2e/us6-contato.spec.ts --reporter=list --timeout=10000
+  ✘ [computador|celular] "Contato" na navegação leva à seção (cenário 1)
+  ✘ [computador|celular] a seção diz para que serve o canal (cenário 1)
+  ✘ [computador|celular] sem e-mail informado: nenhum link mailto e nenhum endereço (cenário 3)
+  ✘ [computador|celular] faixa escura nos dois temas › tema light
+  ✘ [computador|celular] faixa escura nos dois temas › tema dark
+  10 failed
+```
+
+### T046 — Seção "Vamos conversar?"
+
+- `linkDeContato(contato)` em `src/content/derive.ts`: `{ href: "mailto:…", texto:
+"Enviar e-mail", endereco }`, ou `null` sem endereço (também vazio ou só espaços). O
+  rodapé passou a usar a mesma função.
+- `src/components/contact.tsx`: `<section id="contato" aria-labelledby>` com `<h2>`, o
+  texto de finalidades do contrato e, só com e-mail, o link (`buttonVariants`
+  `secondary`) e o endereço em texto. Sem formulário.
+- `globals.css`: `.faixa-escura` com `color-scheme: dark`, `color` e `accent-color`
+  redefinidos; fundo `--faixa-fundo` = `light-dark(#0a0a0a, #18181b)`, registrado com
+  `@property` (`<color>`) para resolver com o tema da página e não de novo dentro da
+  faixa. Sem `light-dark()`, o fallback define `--faixa-fundo` na raiz e os tokens escuros
+  na faixa. Sem `@property`, a faixa fica `#18181b` nos dois temas (ainda escura).
+- `render.test.tsx`: com e-mail de teste (`contato@exemplo.test`, domínio reservado, nunca
+  publicado) aparece `mailto:` e o endereço; sem e-mail, nenhum `mailto:` nem `@`; rodapé
+  idem.
+
+Cores medidas no build (Chromium, script temporário; fundo da faixa, texto, texto
+secundário, fundo da página):
+
+```text
+1280 sistema light escolha —     ["rgb(10, 10, 10)","rgb(250, 250, 250)","rgb(161, 161, 170)","rgb(250, 250, 250)"]
+1280 sistema dark  escolha —     ["rgb(24, 24, 27)","rgb(250, 250, 250)","rgb(161, 161, 170)","rgb(9, 9, 11)"]
+1280 sistema light escolha dark  ["rgb(24, 24, 27)","rgb(250, 250, 250)","rgb(161, 161, 170)","rgb(9, 9, 11)"]
+1280 sistema dark  escolha light ["rgb(10, 10, 10)","rgb(250, 250, 250)","rgb(161, 161, 170)","rgb(250, 250, 250)"]
+320  sistema light escolha —     ["rgb(10, 10, 10)","rgb(250, 250, 250)","rgb(161, 161, 170)","rgb(250, 250, 250)"]
+```
+
+Contrastes: `#fafafa`/`#0a0a0a` 18,97 e `#a1a1aa`/`#0a0a0a` 7,72 (research.md §9);
+`#fafafa`/`#18181b` 16,12 e `#a1a1aa`/`#18181b` 6,63.
+
+```text
+$ rtk proxy pnpm test                → Tests  33 passed (33)
+$ rtk proxy pnpm exec playwright test e2e/us6-contato.spec.ts --reporter=list
+  10 passed (2.6s)
+```
+
+### T047 — `verify:release`
+
+`scripts/verify-release.mjs` lê `src/content/` direto (Node 24 remove os tipos), lista as
+URLs dos produtos `disponivel` a conferir por HTTPS e as verificações manuais
+(quickstart.md §6–7), e falha sem `contato.email` (ou com valor que não parece e-mail).
+Sem rede: a resposta HTTPS fica na conferência manual e na spec de publicação.
+
+```text
+$ rtk proxy pnpm verify:release
+Produtos disponíveis: conferir que cada URL responde por HTTPS:
+  (nenhum produto disponível)
+...
+Publicação bloqueada:
+  ✗ contato.email não informado em src/content/site.ts. A publicação fica bloqueada até o responsável informar o e-mail institucional (FR-016; US6, cenário 3). Nenhum endereço deve ser inventado.
+[ELIFECYCLE] Command failed with exit code 1.
+```
+
+Com o e-mail de teste posto por um instante em `site.ts` (revertido com `git checkout`):
+`Nenhum bloqueio automático. Faça as verificações manuais acima.`, `EXIT=0`.
+
+Verificação final:
+
+```text
+$ pnpm lint        → lint=0
+$ pnpm typecheck   → tc=0
+$ pnpm test        → site-web: Tests  33 passed (33); precifica-web: 177 passed (177)
+$ pnpm format:check → All matched files use Prettier code style!
+$ rtk proxy pnpm exec playwright test --reporter=list
+  4 skipped
+  76 passed (7.5s)
+$ node scripts/check-boundaries.mjs
+check-boundaries: 4 pacote(s) verificado(s), nenhuma violação.
+```
+
+**Checkpoint da Phase 8**: P2 de tema e contato completas.
+
 ## Phase 9 — US7 Incluir novos produtos
 
 ## Final Phase — Busca, privacidade, documentação e encerramento

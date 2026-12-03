@@ -35,6 +35,11 @@
   --ok-ink-dark: #4ade80;
   --ok-bg-light: #f0fdf4;
   --ok-bg-dark: #052e16;
+  /* Fundo da faixa de contato conforme o tema da página (referências 01 e 02): quase
+     preto no claro, um pouco mais claro que o fundo no escuro. Texto em `ink-dark`:
+     18,97 e 16,12; `muted-dark`: 7,72 e 6,63. */
+  --faixa-light: #0a0a0a;
+  --faixa-dark: #18181b;
 
   /* A base é sempre `light dark` (segue o sistema); o atributo `data-color-scheme` do
      `<html>`, posto pelo script de tema, só a fixa quando há escolha salva. Sem
@@ -69,6 +74,7 @@
     --btn-ink: light-dark(var(--btn-ink-light), var(--btn-ink-dark));
     --ok-ink: light-dark(var(--ok-ink-light), var(--ok-ink-dark));
     --ok-bg: light-dark(var(--ok-bg-light), var(--ok-bg-dark));
+    --faixa-fundo: light-dark(var(--faixa-light), var(--faixa-dark));
   }
 }
 
@@ -91,6 +97,7 @@
     --btn-ink: var(--btn-ink-light);
     --ok-ink: var(--ok-ink-light);
     --ok-bg: var(--ok-bg-light);
+    --faixa-fundo: var(--faixa-light);
   }
 
   @media (prefers-color-scheme: dark) {
@@ -109,10 +116,18 @@
       --btn-ink: var(--btn-ink-dark);
       --ok-ink: var(--ok-ink-dark);
       --ok-bg: var(--ok-bg-dark);
+      --faixa-fundo: var(--faixa-dark);
     }
   }
 
   :root[data-color-scheme="dark"] {
+    --faixa-fundo: var(--faixa-dark);
+  }
+
+  /* Escolha salva escura e faixa de contato: tokens do tema escuro. Na faixa, o
+     `--faixa-fundo` herdado da raiz não é redefinido aqui. */
+  :root[data-color-scheme="dark"],
+  .faixa-escura {
     --bg: var(--bg-dark);
     --surface: var(--surface-dark);
     --subtle: var(--subtle-dark);
@@ -128,6 +143,24 @@
     --ok-ink: var(--ok-ink-dark);
     --ok-bg: var(--ok-bg-dark);
   }
+}
+
+/* Faixa de contato escura nos dois temas (contracts/ui.md, "Contato"; guia
+   `component-specific-light-dark-theme`). `--faixa-fundo` é registrado como `<color>`
+   para ser resolvido na raiz, com o tema da página, e não de novo dentro da faixa; sem
+   `@property`, a faixa usa o fundo do escuro nos dois temas, ainda escura. */
+@property --faixa-fundo {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0a0a0a;
+}
+
+.faixa-escura {
+  color-scheme: dark;
+  background-color: var(--faixa-fundo);
+  /* Cores herdadas com `light-dark()` são redefinidas para resolver no escuro. */
+  color: var(--ink);
+  accent-color: var(--accent);
 }
 
 /* Utilitários do Tailwind apontando para os tokens (`bg-surface`, `text-muted`…).

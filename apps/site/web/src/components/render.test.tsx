@@ -2,6 +2,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { produtos, type Produto } from "../content/produtos";
+import { site } from "../content/site";
+import { Contact } from "./contact";
 import { Hero } from "./hero";
 import { Products } from "./products";
 import { SiteFooter } from "./site-footer";
@@ -105,5 +107,38 @@ describe("Acesso ao produto (US3)", () => {
       /<a[^>]*href="#produtos"[^>]*>Conheça nossos produtos/,
     );
     expect(html).toContain('id="produtos"');
+  });
+});
+
+// US6 (T046): com um e-mail de teste (domínio reservado `.test`, nunca publicado) o canal
+// aparece como link `mailto:` com o endereço visível; sem e-mail, nada.
+describe("Contato (US6)", () => {
+  const comEmail = { ...site, contato: { email: "contato@exemplo.test" } };
+
+  it("com e-mail: link 'Enviar e-mail' e o endereço em texto", () => {
+    const html = renderToStaticMarkup(<Contact site={comEmail} />);
+    expect(html).toContain('id="contato"');
+    expect(html).toMatch(
+      /<a[^>]*href="mailto:contato@exemplo\.test"[^>]*>Enviar e-mail<\/a>/,
+    );
+    expect(texto(html)).toContain("contato@exemplo.test");
+    expect(html).not.toContain("<form");
+  });
+
+  it("sem e-mail: título e finalidades, sem link nem endereço", () => {
+    const html = renderToStaticMarkup(<Contact />);
+    expect(html).toMatch(/<h2[^>]*>Vamos conversar\?<\/h2>/);
+    expect(texto(html)).toContain("propostas de parceria ou oportunidades.");
+    expect(html).not.toContain("mailto:");
+    expect(html).not.toContain("@");
+  });
+
+  it("o rodapé mostra o e-mail só quando definido", () => {
+    expect(
+      renderToStaticMarkup(<SiteFooter registro={[]} site={comEmail} />),
+    ).toContain('href="mailto:contato@exemplo.test"');
+    expect(renderToStaticMarkup(<SiteFooter registro={[]} />)).not.toContain(
+      "mailto:",
+    );
   });
 });

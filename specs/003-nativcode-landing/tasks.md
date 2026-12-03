@@ -187,10 +187,10 @@ bloqueada sem e-mail.
 **Independent Test**: "Contato" leva à seção; sem e-mail não há link nem endereço e
 `verify:release` falha; com e-mail de teste, o link `mailto:` aparece.
 
-- [ ] T044 [US6] Ampliar `apps/site/web/src/content/derive.test.ts` com a função que monta o contato (`mailto:` e texto visível quando `Site.contato.email` existe; nada quando é `null`; data-model.md `Site.contato`); rodar e registrar a falha
-- [ ] T045 [US6] Escrever `apps/site/web/e2e/us6-contato.spec.ts` para o estado real: "Contato" na navegação leva a `#contato`; `<h2>` "Vamos conversar?" e o texto de finalidades; nenhum link `mailto:` e nenhum endereço de e-mail na página; axe com a faixa escura nos dois temas; rodar e registrar a falha
-- [ ] T046 [US6] Implementar a função em `apps/site/web/src/content/derive.ts` e criar `apps/site/web/src/components/contact.tsx` (faixa escura nos dois temas, referência `01`, faixa final; o link de e-mail usa `buttonVariants`) até T044 e T045 passarem
-- [ ] T047 [US6] Criar `apps/site/web/scripts/verify-release.mjs`: falha com mensagem clara quando `contato.email` é `null` e, para cada produto `disponivel` (data-model.md `Produto.situacao`), lista a `Produto.url` a conferir por HTTPS antes da publicação, além das verificações manuais restantes (quickstart.md §7); rodar e registrar a falha esperada
+- [x] T044 [US6] Ampliar `apps/site/web/src/content/derive.test.ts` com a função que monta o contato (`mailto:` e texto visível quando `Site.contato.email` existe; nada quando é `null`; data-model.md `Site.contato`); rodar e registrar a falha
+- [x] T045 [US6] Escrever `apps/site/web/e2e/us6-contato.spec.ts` para o estado real: "Contato" na navegação leva a `#contato`; `<h2>` "Vamos conversar?" e o texto de finalidades; nenhum link `mailto:` e nenhum endereço de e-mail na página; axe com a faixa escura nos dois temas; rodar e registrar a falha
+- [x] T046 [US6] Implementar a função em `apps/site/web/src/content/derive.ts` e criar `apps/site/web/src/components/contact.tsx` (faixa escura nos dois temas, referência `01`, faixa final; o link de e-mail usa `buttonVariants`) até T044 e T045 passarem
+- [x] T047 [US6] Criar `apps/site/web/scripts/verify-release.mjs`: falha com mensagem clara quando `contato.email` é `null` e, para cada produto `disponivel` (data-model.md `Produto.situacao`), lista a `Produto.url` a conferir por HTTPS antes da publicação, além das verificações manuais restantes (quickstart.md §7); rodar e registrar a falha esperada
 
 **Checkpoint**: P2 de tema e contato completas.
 
