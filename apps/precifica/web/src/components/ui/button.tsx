@@ -3,7 +3,7 @@ import type { ComponentProps } from "react";
 
 import { cn } from "../../lib/utils";
 
-const buttonVariants = cva(
+export const buttonVariants = cva(
   "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-5 py-2 font-semibold transition-colors",
   {
     variants: {
