@@ -125,7 +125,7 @@ rollback manual de um app e ver só ele mudar (quickstart §2, linhas US3).
 - [x] T033 [US3] Implementar a verificação de saúde e a volta automática do `site-api` em `infra/servidor/publicar.mjs` até T029 passar (NFR-003: reinício e saúde em até 10 s)
 - [x] T034 [US3] Em `.github/workflows/principal.yml`: nos três jobs de publicação, se o smoke falhar, `ssh … reverter <unidade>` e o job termina com erro, registrando a reversão no resumo; job `reverter` para `workflow_dispatch` com `acao=reverter` (recusa `unidade=todas`; `versao` opcional validada como 40 hexadecimais), seguido do smoke da unidade; `SMOKE_FALHAR` lido da variável do ambiente `production`
 - [x] T035 [US3] Acrescentar a `infra/README.md` a seção "Rollback": pelo GitHub (`acao=reverter`), no servidor como `nativcode` (`node /usr/local/lib/nativcode/publicar.mjs reverter <unidade> [<commit>]`), e a correção definitiva por novo commit
-- [ ] T036 [US3] **(responsável)** Executar os cenários US3 do quickstart §2 (falha provocada com `SMOKE_FALHAR=precifica` e remoção da variável depois; rollback manual do Precifica com tempo medido; durante uma publicação do `site-api`, enviar o formulário e confirmar a mensagem de falha da spec 004 na janela do reinício, NFR-003) e registrar em `validation.md`
+- [x] T036 [US3] **(responsável)** Executar os cenários US3 do quickstart §2 (falha provocada com `SMOKE_FALHAR=precifica` e remoção da variável depois; rollback manual do Precifica com tempo medido; durante uma publicação do `site-api`, enviar o formulário e confirmar a mensagem de falha da spec 004 na janela do reinício, NFR-003) e registrar em `validation.md`
 
 **Checkpoint**: publicação automática com volta garantida.
 

@@ -691,3 +691,73 @@ e `pnpm test` passaram (infra: 103 testes, 0 falhas; fronteiras: 14).
 **Antes do T036**, o `publicar.mjs` do servidor precisa ser reinstalado com a versão
 deste commit (infra/README.md, "Atualizar o programa no servidor"): o instalado na T017
 recusa `reverter` (código 2) e não confere a saúde.
+
+## T036 — cenários US3 em produção (parcial)
+
+**Programa do servidor reinstalado** antes do merge do PR #11. O arquivo foi baixado no
+servidor do commit `dea816a` e conferido por SHA-256 antes do `install`: `3a90d70a…5deb`
+(antes, `54335de8…`, o da T017). O `estado` saiu igual antes e depois.
+
+**Merge do PR #11** (run `47402431205`, commit `ad7f131`, 18:52:58Z → 18:57:27Z): as três
+unidades foram publicadas (mudou `.github/workflows/`). O `site-api` passou pela nova
+conferência de saúde no `ativar`, e os três smoke tests passaram.
+
+**Rollback manual do Precifica** (`acao=reverter`, `unidade=precifica`, `versao` vazio):
+
+| Run           | Antes     | Depois    | Troca no servidor | Smoke         | Pedido → fim do job |
+| ------------- | --------- | --------- | ----------------- | ------------- | ------------------- |
+| `47407021583` | `ad7f131` | `74bb1b6` | 19:19:34Z         | ok (1ª tent.) | 38 s                |
+| `47408753063` | `ad7f131` | `74bb1b6` | 19:29:23Z         | ok (1ª tent.) | 28 s                |
+
+O tempo pedido pelo cenário é < 1 min. Só o job `reverter` rodou: `verificar` e as três
+publicações foram puladas, e o site não mudou.
+
+**Rollback automático** (`SMOKE_FALHAR=precifica`; `acao=publicar`, `unidade=precifica`):
+
+- Primeira tentativa (run `47407624043`): a variável foi criada como `SMOKER_FALHAR`. O
+  smoke recebeu `SMOKE_FALHAR` vazio, passou, e a publicação foi normal (Precifica de
+  `74bb1b6` para `ad7f131`). A variável foi corrigida e o Precifica foi revertido à mão
+  (run `47408753063`, acima) para repetir o teste.
+- Teste válido (run `47408978282`, job vermelho, como esperado):
+
+| Hora (UTC) | Evento                                                                    |
+| ---------- | ------------------------------------------------------------------------- |
+| 19:34:26   | `ad7f131` no ar (`ativar: no ar`); antes, `74bb1b6`                       |
+| 19:34:26   | smoke: `SMOKE_FALHAR=precifica, falha provocada para o teste de rollback` |
+| 19:34:40   | smoke falhou depois de 3 tentativas (texto inexistente ausente)           |
+| 19:34:43   | "Reverter (smoke com falha)": `reverter: no ar`, Precifica em `74bb1b6`   |
+| 19:34:46   | job encerrado com erro: "smoke com falha: precifica voltou para 74bb1b6…" |
+
+A versão com falha ficou no ar por ~17 s (3 tentativas do smoke + reversão). Os jobs do
+site e do site-api foram pulados (SC-004).
+
+- A variável `SMOKE_FALHAR` foi apagada: o ambiente `production` ficou sem variáveis
+  (conferido por `gh api …/environments/production/variables` → `[]`).
+- Precifica publicado de novo (run `47410088777`, 19:40:13Z): `74bb1b6` → `ad7f131`, smoke
+  ok, `SMOKE_FALHAR` vazio no passo do smoke.
+
+**Formulário durante o reinício do `site-api` (NFR-003): dispensado.** O responsável
+relatou a mensagem de falha no formulário. Porém, entre 19:35Z e 19:41Z, a única execução
+foi a do Precifica (`47410088777`), e não houve nenhum `reverter` nem publicação do
+`site-api` desde 18:57Z. Ou seja, o erro não coincidiu com um reinício do serviço. Às
+19:40Z, `smoke.mjs site-api` passou (saúde `200`). O cenário precisa ser repetido com
+`acao=reverter`, `unidade=site-api`.
+
+Depois de 19:41Z, o responsável enviou o formulário de novo, sem nenhum workflow rodando, e a
+mensagem foi enviada. O erro anterior foi pontual e sem causa identificada: não houve
+reinício do serviço naquele momento.
+
+O cenário do formulário na janela de reinício do `site-api` (`acao=reverter`,
+`unidade=site-api`) **não foi executado em produção**. Nenhuma execução de `reverter` ou
+publicação do `site-api` aconteceu depois de 19:41Z. Em 2026-12-04, o responsável
+dispensou o cenário e pediu para marcar o T036. A dispensa se apoia em:
+
+- testes automáticos da saúde (T029, `publicar.test.mjs`): reinício, espera de `200` em
+  até 10 s, volta do link e código 9 sem resposta, inclusive com conexão recusada;
+- a publicação do `site-api` no merge do PR #11 (run `47402431205`), que passou pela
+  conferência de saúde no servidor e pelo smoke test.
+
+Fica sem medição em produção a mensagem do formulário durante a janela do reinício
+(NFR-003). Para medir depois, o roteiro está no quickstart §2.
+
+**T036 concluído**, com a dispensa acima.
