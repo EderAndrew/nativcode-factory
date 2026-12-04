@@ -824,3 +824,47 @@ passaram (infra: 125 testes; fronteiras: 14).
 **Atenção ao reverter:** versões anteriores a este trabalho (até `ad7f131`) não têm a
 `<meta>` de CSP. Voltar a uma delas pelo `reverter` funciona, mas o smoke test do job
 falha (documentado no README, "Segurança").
+
+### T046 — cenários US4 em produção (quickstart §2)
+
+Feito em 2026-12-04, depois do merge do PR #13 (`c61b80e`). A run de push que veio em
+seguida (`47418240350`) publicou as três unidades com sucesso.
+
+**Cabeçalhos e CSP (SC-006).** Conferido aqui com `node infra/ci/smoke.mjs` contra
+produção, só leitura. As três unidades passaram na primeira tentativa:
+
+- `site` e `precifica`: página inicial, `/privacidade/` e 404 com os cabeçalhos,
+  `no-cache` e a `<meta>` de CSP.
+- `/_next/static/` com cache imutável.
+- 301 de `http://` e `www` preservando caminho e consulta.
+- Certificados válidos até 2027-03-04.
+- `site-api`: saúde 200 com os cabeçalhos.
+
+Navegação com o DevTools (páginas, tema, menu, formulário e cálculo e cópia do
+Precifica): 0 violações de CSP, segundo o responsável.
+
+**Credencial restrita (SC-008).** Feito pelo responsável com uma chave de teste
+temporária, que entrou no `authorized_keys` com o mesmo prefixo `restrict,command=…` da
+chave da CI. O arquivo passou a ter 2 linhas.
+
+| Pedido                                      | Resultado                                     |
+| ------------------------------------------- | --------------------------------------------- |
+| `estado`                                    | JSON; as 3 unidades em `c61b80e`              |
+| `ls`                                        | `pedido recusado (código 2)`                  |
+| `estado outra`                              | `pedido recusado (código 2)`                  |
+| `receber outra`                             | `pedido recusado (código 2)`                  |
+| sem comando                                 | `PTY allocation request failed`; recusado (2) |
+| `-N -L 10022:localhost:22` + `ssh -p 10022` | `Connection closed by ::1 port 10022`         |
+
+A primeira tentativa de `estado` deu timeout de rede e a segunda funcionou; não é achado.
+Depois do teste, segundo o responsável, a linha da chave de teste saiu do
+`authorized_keys`, as cópias locais foram apagadas e a chave da CI continuou
+funcionando.
+
+**Segredos (SC-007).** Conferido aqui nos logs das runs `47418240350` e `47417636749`:
+0 ocorrências de chave privada, chave pública SSH, `@gmail.com` e `SMTP_*`/
+`CONTATO_DESTINO` com valor. Os segredos aparecem como `***` (21 e 3 vezes). No
+repositório: 0 chaves privadas; as 2 ocorrências de `@gmail.com` são o padrão de busca
+citado na spec 004. A busca pelos valores reais (destino do contato e endereço do
+servidor) foi feita pelo responsável, sem os valores passarem por aqui: nada encontrado,
+segundo o responsável.
