@@ -761,3 +761,66 @@ Fica sem medição em produção a mensagem do formulário durante a janela do r
 (NFR-003). Para medir depois, o roteiro está no quickstart §2.
 
 **T036 concluído**, com a dispensa acima.
+
+## US4 — proteções de segurança (T037–T045)
+
+Testes escritos antes do código; primeira execução, sem a implementação:
+
+| Teste                                           | Resultado sem a implementação                                          |
+| ----------------------------------------------- | ---------------------------------------------------------------------- |
+| `packages/shared/csp-estatica/src/csp.test.mjs` | falhou: módulo `csp.mjs` inexistente                                   |
+| `apps/precifica/web/e2e/csp.spec.ts`            | 4 falharam (sem `<meta>` de CSP); 2 passaram (o fluxo, sem CSP ativa)  |
+| `infra/ci/smoke.test.mjs`                       | 16 falharam (cabeçalhos, cache, `<meta>`, estático, redirecionamentos) |
+
+Depois da implementação:
+
+- **`@nativcode/shared-csp-estatica`** (T037, T041): 18/18 testes (hash por script
+  inline executável, JSON-LD e `src` de fora, posição da `<meta>`, política exata,
+  idempotência, erros de `on…=`, charset ausente e CSP fora da posição; CLI com resumo,
+  sem gravar nada em caso de erro, código 2 para argumentos inválidos). `pnpm install` e
+  `check-boundaries`: 6 pacotes, nenhuma violação.
+- **Build** (T042): `next build && csp-estatica out --form-action self|none`. Log da
+  ferramenta (build com `--force`):
+
+  ```text
+  @nativcode/site-web:build: csp-estatica: 8 páginas, 9 hashes
+  @nativcode/precifica-web:build: csp-estatica: 3 páginas, 4 hashes
+  ```
+
+  Mesmos números medidos no research §8. Os hashes bastaram: nada de `'unsafe-inline'` em
+  scripts (risco 2 da spec não se confirmou). O cache do Turborepo invalida o build dos
+  apps quando a ferramenta muda (hash de `@nativcode/precifica-web#build` de
+  `4fcfbb1d…` para `bbc67802…` ao editar `csp.mjs`, `--dry=json`), então o `turbo.json`
+  não mudou.
+
+- **E2E com a CSP ativa** (T038, T039): `csp.spec.ts` do site 14/14 (páginas, 404, tema,
+  menu com e sem o polyfill do Popover, formulário com e sem JavaScript) e do Precifica
+  6/6 (páginas, 404, cálculo e cópia). Todos os E2E: Precifica 130 passaram; site 203
+  passaram e 13 pulados (os mesmos de antes).
+- **Smoke** (T040, T043): 32/32. Confere os 7 cabeçalhos de "Cabeçalhos em toda resposta"
+  (valor repetido, como `nosniff, nosniff`, conta como um só), `Cache-Control` `no-cache`
+  no HTML e `public, max-age=31536000, immutable` num arquivo de `/_next/static/` citado
+  pela página inicial, a `<meta>` de CSP com scripts só por hash e os 301 com caminho e
+  consulta de `http://nativcode`, `http://www` e `https://www` (site) e
+  `http://precifica`.
+- **Smoke contra produção antes do merge** (somente leitura): `site-api` ok (cabeçalhos
+  de segurança na resposta do serviço); site e Precifica com cabeçalhos, redirecionamentos
+  e certificados ok e **sem `<meta>` de CSP**, que chega com o merge deste trabalho.
+  Achado: a saúde do serviço responde `X-Content-Type-Options: nosniff, nosniff` (o
+  serviço e o Nginx põem o cabeçalho); inofensivo, aceito pelo smoke.
+- **Workflow** (T044): passo "Nenhuma chave privada versionada" no `verificar` (`git grep`
+  sem resultados hoje); `infra/ci/workflow.test.mjs` (5 testes) garante segredos só em
+  jobs do ambiente `production` (nunca no `verificar`), nenhum `set -x`, nenhum
+  `pull_request_target` e permissões só de leitura. Conferido por mutação: tirar
+  `environment: production` do `publicar-precifica` faz o teste falhar ("usa segredos
+  fora de production"). `.env` nos pacotes: já recusado pelo `empacotar.mjs`.
+  `actionlint` sem erros.
+- **README** (T045): seção "Segurança" (o que a chave pode e não pode, como testar,
+  revogar e trocar; segredos; CSP e cabeçalhos).
+
+Verificação completa no Mac (Node 24): `pnpm format:check`, `lint`, `typecheck` e `test`
+passaram (infra: 125 testes; fronteiras: 14).
+
+**Atenção ao reverter:** versões anteriores a este trabalho (até `ad7f131`) não têm a
+`<meta>` de CSP. Voltar a uma delas pelo `reverter` funciona, mas o smoke test do job
+falha (documentado no README, "Segurança").

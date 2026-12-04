@@ -48,6 +48,9 @@ importers:
       '@nativcode/eslint-config':
         specifier: workspace:*
         version: link:../../../packages/shared/eslint-config
+      '@nativcode/shared-csp-estatica':
+        specifier: workspace:*
+        version: link:../../../packages/shared/csp-estatica
       '@nativcode/typescript-config':
         specifier: workspace:*
         version: link:../../../packages/shared/typescript-config
@@ -140,6 +143,9 @@ importers:
       '@nativcode/eslint-config':
         specifier: workspace:*
         version: link:../../../packages/shared/eslint-config
+      '@nativcode/shared-csp-estatica':
+        specifier: workspace:*
+        version: link:../../../packages/shared/csp-estatica
       '@nativcode/site-api':
         specifier: workspace:*
         version: link:../api
@@ -170,6 +176,27 @@ importers:
       tailwindcss:
         specifier: 4.3.5
         version: 4.3.5
+      vite:
+        specifier: 8.4.1
+        version: 8.4.1(@types/node@24.19.4)(jiti@2.7.0)
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@24.19.4)(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0))
+
+  packages/shared/csp-estatica:
+    devDependencies:
+      '@nativcode/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@nativcode/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@types/node':
+        specifier: 24.19.4
+        version: 24.19.4
+      eslint:
+        specifier: 10.16.0
+        version: 10.16.0(jiti@2.7.0)
       vite:
         specifier: 8.4.1
         version: 8.4.1(@types/node@24.19.4)(jiti@2.7.0)

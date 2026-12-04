@@ -77,6 +77,7 @@ Criada incrementalmente, conforme os produtos avançam. Hoje existe:
 apps/precifica/web                 # @nativcode/precifica-web (Next.js, exportação estática; ADR 0005)
 apps/site/web                      # @nativcode/site-web (site institucional; exceção de nome, ADR 0006)
 apps/site/api                      # @nativcode/site-api (envio do formulário de contato; ADR 0007)
+packages/shared/csp-estatica       # @nativcode/shared-csp-estatica (CSP por página no build; spec 005)
 packages/shared/eslint-config      # @nativcode/eslint-config
 packages/shared/typescript-config  # @nativcode/typescript-config
 ```

@@ -241,13 +241,14 @@ sem alterar a de outros produtos:
 
 ## Bibliotecas compartilhadas
 
-`packages/shared/` tem hoje apenas as configurações base de qualidade, sem presets de
-framework:
+`packages/shared/` tem hoje as configurações base de qualidade, sem presets de
+framework, e uma ferramenta de build:
 
-| Pacote                         | Uso                                                                                   |
-| ------------------------------ | ------------------------------------------------------------------------------------- |
-| `@nativcode/typescript-config` | `base.json`: `strict` e verificações extras, `ES2022` sem `DOM`, `NodeNext`.          |
-| `@nativcode/eslint-config`     | `./base`: JS recomendado, Prettier, parser Babel com TypeScript e variáveis do Turbo. |
+| Pacote                           | Uso                                                                                                      |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `@nativcode/typescript-config`   | `base.json`: `strict` e verificações extras, `ES2022` sem `DOM`, `NodeNext`.                             |
+| `@nativcode/eslint-config`       | `./base`: JS recomendado, Prettier, parser Babel com TypeScript e variáveis do Turbo.                    |
+| `@nativcode/shared-csp-estatica` | `csp-estatica out --form-action self\|none`: CSP por página (hashes dos scripts) depois do `next build`. |
 
 Adicione como dependência de desenvolvimento com `workspace:*` no `package.json` do pacote
 e estenda as configurações:
