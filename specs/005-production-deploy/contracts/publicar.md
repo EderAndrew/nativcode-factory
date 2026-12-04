@@ -58,9 +58,12 @@ gravar.
    `ativar: já no ar`, não reinicia nada e termina com 0.
 2. Guarda o alvo atual de `current` como "anterior".
 3. Cria `current.novo` → `releases/<commit>` e faz `rename(current.novo, current)`.
-4. Só `site-api`: `pm2 restart nativcode-site-api` (pm2 da própria conta) e espera `200`
-   de `http://127.0.0.1:4310/api/contato/saude` por até 10 s. Sem `200` → volta o link à
-   anterior, reinicia de novo, registra `ativar … falha` e termina com código 9.
+4. Só `site-api`: `pm2 startOrRestart ~/ecosystem.config.cjs --only nativcode-site-api`
+   (pm2 da própria conta; inicia o processo na primeira publicação e reinicia nas
+   seguintes) e `pm2 save` (o `pm2-nativcode` restaura a lista depois de reiniciar o
+   servidor); espera `200` de `http://127.0.0.1:4310/api/contato/saude` por até 10 s.
+   Sem `200` → volta o link à anterior, reinicia de novo, registra `ativar … falha` e
+   termina com código 9.
 5. Registra `ativar <unidade> <commit> anterior=<…> ok`.
 6. Retenção: mantém as 5 versões mais recentes por data de ativação, nunca a no ar nem a
    anterior.

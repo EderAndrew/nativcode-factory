@@ -100,6 +100,7 @@ function ambiente(t) {
     PATH: process.env.PATH,
     NATIVCODE_RAIZ: raiz,
     NATIVCODE_PM2: pm2,
+    NATIVCODE_ECOSYSTEM: path.join(base, "ecosystem.config.cjs"),
     NATIVCODE_TRAVA_INTERVALO_MS: "50",
     NATIVCODE_TRAVA_ESPERA_MS: "5000",
     NATIVCODE_TESTE_SEGREDO: SEGREDO,
@@ -171,7 +172,7 @@ function ambiente(t) {
     return lista.sort();
   };
 
-  return { raiz, rodar, rodarAssincrono, receber, publicar, historico, noAr, guardadas, chamadasPm2, fotografia };
+  return { raiz, ecosystem: env.NATIVCODE_ECOSYSTEM, rodar, rodarAssincrono, receber, publicar, historico, noAr, guardadas, chamadasPm2, fotografia };
 }
 
 const DATA = String.raw`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z`;
@@ -383,6 +384,20 @@ test("ativar: versão já no ar → 0 sem reiniciar o serviço", (t) => {
   assert.match(r.stdout, /ativar: já no ar/);
   assert.equal(amb.chamadasPm2().length, chamadas);
   assert.equal(amb.historico("site-api").length, linhas);
+});
+
+test("ativar site-api: inicia ou reinicia pelo ecosystem e salva a lista do pm2", (t) => {
+  const amb = ambiente(t);
+  amb.publicar("site-api", commit(1));
+  // Na primeira publicação ainda não há processo: `restart` falharia; `startOrRestart`
+  // inicia. `save` mantém o serviço depois de reiniciar o servidor.
+  assert.deepEqual(amb.chamadasPm2(), [
+    `startOrRestart ${amb.ecosystem} --only nativcode-site-api`,
+    "save",
+  ]);
+  // Outras unidades não mexem no pm2.
+  amb.publicar("site", commit(1));
+  assert.equal(amb.chamadasPm2().length, 2);
 });
 
 test("ativar: a troca nunca deixa `current` ausente (rename atômico)", { timeout: 30_000 }, async (t) => {

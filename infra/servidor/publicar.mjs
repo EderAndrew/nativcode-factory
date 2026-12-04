@@ -17,6 +17,7 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { setTimeout as esperar } from "node:timers/promises";
 import { gunzipSync } from "node:zlib";
@@ -32,6 +33,7 @@ const TRAVA_ABANDONADA_MS = 15 * 60 * 1000;
 
 const RAIZ = process.env.NATIVCODE_RAIZ || "/srv/nativcode";
 const PM2 = process.env.NATIVCODE_PM2 || "/opt/nativcode/pm2/bin/pm2";
+const ECOSYSTEM = process.env.NATIVCODE_ECOSYSTEM || path.join(os.homedir(), "ecosystem.config.cjs");
 const TRAVA_ESPERA_MS = numero(process.env.NATIVCODE_TRAVA_ESPERA_MS, 120_000);
 const TRAVA_INTERVALO_MS = numero(process.env.NATIVCODE_TRAVA_INTERVALO_MS, 2_000);
 
@@ -425,14 +427,23 @@ function apontar(unidade, commit) {
   fs.renameSync(novo, linkAtual(unidade));
 }
 
-function reiniciarServico() {
-  const resultado = spawnSync(PM2, ["restart", "nativcode-site-api"], {
+function pm2(...argumentos) {
+  const resultado = spawnSync(PM2, argumentos, {
     // O pm2 roda com o Node da própria conta (o do outro sistema nunca é usado).
     env: { ...process.env, PATH: `${path.dirname(process.execPath)}:${process.env.PATH ?? "/usr/bin:/bin"}` },
     stdio: "ignore",
     timeout: 30_000,
   });
   return resultado.status === 0;
+}
+
+/**
+ * `startOrRestart` inicia o serviço na primeira publicação (não há processo para
+ * `restart`) e reinicia nas seguintes; `save` guarda a lista para o pm2-nativcode
+ * restaurar depois de reiniciar o servidor.
+ */
+function reiniciarServico() {
+  return pm2("startOrRestart", ECOSYSTEM, "--only", "nativcode-site-api") && pm2("save");
 }
 
 function aplicarRetencao(unidade) {

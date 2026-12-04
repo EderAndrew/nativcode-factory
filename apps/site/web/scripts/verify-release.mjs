@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Verificação antes de publicar o site (spec 003, research.md §11; alterada pela spec 004,
- * FR-020). Não publica nada nem acessa a rede. Falha enquanto quem publica não confirmar,
+ * FR-020, e pela spec 005, T016). Não publica nada nem acessa a rede. Falha enquanto quem publica não confirmar,
  * com `--envio-confirmado`, que o envio do formulário de contato está configurado e
  * testado no servidor; lista o que ainda precisa ser conferido à mão. Nunca imprime
  * endereços de e-mail.
@@ -20,9 +20,9 @@ const envioConfirmado = process.argv.includes("--envio-confirmado");
 if (!envioConfirmado) {
   erros.push(
     "Envio do formulário de contato não confirmado. No servidor, rode " +
-      "`pnpm --filter @nativcode/site-api verificar` e " +
-      "`pnpm --filter @nativcode/site-api enviar-teste`, confira que a mensagem de " +
-      "teste chegou e rode esta verificação de novo com --envio-confirmado " +
+      "`scripts/verificar.ts` e `scripts/enviar-teste.ts` do serviço publicado " +
+      '(infra/README.md, "Verificar o envio"), confira que a mensagem de teste ' +
+      "chegou e rode esta verificação de novo com --envio-confirmado " +
       "(spec 004, FR-020).",
   );
 }
@@ -41,15 +41,16 @@ for (const produto of disponiveis)
   console.log(`  - ${produto.nome}: ${produto.url}`);
 
 console.log(`
-Formulário de contato (spec 004, quickstart.md §5 e §6), no servidor:
-  1. pnpm --filter @nativcode/site-api verificar      → ok
-  2. pnpm --filter @nativcode/site-api enviar-teste   → enviado
+Formulário de contato (spec 004, FR-020), no servidor, em /srv/nativcode/site-api/current
+(infra/README.md, "Verificar o envio"):
+  1. node --env-file=/etc/nativcode/site-api.env scripts/verificar.ts      → ok
+  2. node --env-file=/etc/nativcode/site-api.env scripts/enviar-teste.ts   → enviado
   3. A mensagem "[Site NativCode] Mensagem de teste" chegou à caixa de entrada.
 
 Verificações manuais restantes:
   - Textos do formulário e a Política de privacidade aprovados (spec 004, FR-018).
   - Domínio, HTTPS, Nginx, pm2, cabeçalhos (CSP com os hashes dos scripts inline,
-    form-action 'self' e connect-src 'self') e smoke test: spec de publicação.
+    form-action 'self' e connect-src 'self') e smoke test: spec 005 (infra/README.md).
 `);
 
 if (erros.length > 0) {

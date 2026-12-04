@@ -184,3 +184,74 @@ $ pnpm lint                                   (exit 0)
 check-boundaries: 5 pacote(s) verificado(s), nenhuma violação.
  Tasks:    3 successful, 3 total
 ```
+
+## Phase 3 — US1 (parte do agente: T010–T016)
+
+### Achado antes de T013: primeira ativação do `site-api`
+
+Com `pm2 restart nativcode-site-api`, a primeira publicação do serviço falharia (código
+9): ainda não há processo para reiniciar. O `ativar` passou a rodar
+`pm2 startOrRestart ~/ecosystem.config.cjs --only nativcode-site-api` (inicia na primeira
+vez, reinicia nas seguintes) e `pm2 save` (o `pm2-nativcode` restaura o serviço depois
+de reiniciar o servidor, também quando a primeira publicação vem da CI). Teste escrito
+antes e visto falhando:
+
+```text
+✖ ativar site-api: inicia ou reinicia pelo ecosystem e salva a lista do pm2
+ℹ tests 33   ℹ pass 32   ℹ fail 1
+# depois da mudança
+ℹ tests 33   ℹ pass 33   ℹ fail 0
+```
+
+Atualizados: contracts/publicar.md (`ativar`, passo 4), research §5 e §7, T029.
+
+### T010–T013 — Nginx e pm2
+
+- `infra/nginx/nativcode-cabecalhos.conf`, `nativcode.com.br.conf`,
+  `precifica.nativcode.com.br.conf`; `infra/servidor/ecosystem.config.cjs`.
+- `ecosystem.config.cjs` carregado com Node: `nativcode-site-api`, `cwd`
+  `/srv/nativcode/site-api/current`, `interpreter` `/opt/nativcode/node/bin/node`,
+  `node_args` `--env-file=/etc/nativcode/site-api.env`, fork, 1 instância, 200M.
+- **Sem conferência local do Nginx**: não há `nginx` nesta máquina e o Docker não estava
+  rodando. A sintaxe é conferida com `nginx -t` no servidor antes de recarregar
+  (`infra/README.md`, passos 5 e 6), e o comportamento (redirecionamentos, 404,
+  cabeçalhos) pelas conferências do passo 6 e pelo smoke test (US2).
+
+### T014, T015 — `infra/README.md`
+
+"Preparação do servidor" (DNS, conta e pastas, Node e pm2, programa e chave,
+certificados, Nginx, arquivo de ambiente; cada passo com fazer, conferir e desfazer) e
+"Publicação manual" (verificação obrigatória, pacotes, servidor, "Verificar o envio",
+site, limpeza). Ordem ajustada em relação à T014: certificados antes do Nginx final,
+com um `server` 80 temporário só para o desafio do Let's Encrypt, porque os `server` 443
+apontam para arquivos de certificado que ainda não existiriam (`nginx -t` falharia).
+O `authorized_keys` fica com dono `root` (644): a conta `nativcode` não consegue
+alterá-lo.
+
+### T016 — `verify:release`
+
+Teste primeiro (`apps/site/web/scripts/verify-release.test.mjs`):
+
+```text
+× sem --envio-confirmado: falha e explica o que rodar no servidor
+× aponta a spec 005 para domínio, HTTPS, cabeçalhos e smoke test
+Tests  2 failed | 2 passed (4)
+# depois da mudança
+Tests  4 passed (4)
+```
+
+### Verificação
+
+```text
+$ pnpm lint        (exit 0)   check-boundaries: nenhuma violação; Tasks: 3 successful
+$ pnpm typecheck   (exit 0)   Tasks: 3 successful
+$ pnpm test        (exit 0)
+ℹ tests 14   ℹ pass 14   ℹ fail 0      # check-boundaries
+ℹ tests 49   ℹ pass 49   ℹ fail 0      # infra
+@nativcode/precifica-web:test:  Tests  177 passed (177)
+@nativcode/site-api:test:       Tests  83 passed (83)
+@nativcode/site-web:test:       Tests  45 passed (45)
+$ prettier --check "**/*.{ts,tsx,md}"   All matched files use Prettier code style!
+```
+
+Pendentes: T017 (responsável, no servidor) e T018 (depois do Precifica no ar).

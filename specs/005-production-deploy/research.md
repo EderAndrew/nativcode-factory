@@ -95,7 +95,7 @@ foram vistos ficam para o levantamento da preparação (quickstart §1) e estão
   (daemon próprio). Partida automática com `pm2 startup systemd -u nativcode`
   (unidade `pm2-nativcode`) e `pm2 save`.
 - **Motivo**: FR-026 e premissa 3 da spec: o Node e o pm2 do outro sistema não mudam de
-  versão nem de configuração; `pm2 restart nativcode-site-api` só enxerga o daemon da
+  versão nem de configuração; o pm2 da conta `nativcode` só enxerga o daemon da
   conta `nativcode`, então a publicação não tem como reiniciar o outro sistema. pm2
   **7.1.3** (publicada em 2026-12-02): a 7.1.4 saiu em 2026-12-04, dentro das 24 h do ADR
   0003 **(medido, registro npm)**. Licença AGPL-3.0: usada só como ferramenta no
@@ -129,7 +129,9 @@ foram vistos ficam para o levantamento da preparação (quickstart §1) e estão
 ## 7. Reinício do serviço e verificação de saúde
 
 - **Decisão**: `ativar site-api <commit>` troca o link e roda
-  `pm2 restart nativcode-site-api` (modo fork); espera até 10 s por `200` em
+  `pm2 startOrRestart ~/ecosystem.config.cjs --only nativcode-site-api` e `pm2 save` (modo fork; o `startOrRestart` inicia o processo na
+  primeira publicação, quando `restart` falharia por não haver processo — achado da
+  US1); espera até 10 s por `200` em
   `http://127.0.0.1:4310/api/contato/saude`. Se não vier, volta o link à versão anterior,
   reinicia de novo e termina com erro (US3, cenário 3). O `ecosystem.config.cjs` aponta
   `cwd` e `script` para `/srv/nativcode/site-api/current/…`, com
