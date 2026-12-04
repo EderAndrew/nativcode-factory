@@ -1,6 +1,7 @@
 # 0008 — Publicação em produção e deploy contínuo
 
-- **Status**: Proposto
+- **Status**: Aceito (2026-12-04, aprovado pelo responsável pela NativCode antes da
+  implementação da spec 005)
 - **Data**: 2026-12-04
 - **Spec**: [005-production-deploy](../../specs/005-production-deploy/spec.md);
   [plan.md](../../specs/005-production-deploy/plan.md);

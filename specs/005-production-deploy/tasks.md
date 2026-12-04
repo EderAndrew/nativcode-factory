@@ -36,9 +36,9 @@ código, testes, specs, commits ou `validation.md`.
 
 **Purpose**: aprovação estrutural e registro de evidências.
 
-- [ ] T001 Obter a aceitação do responsável para o ADR 0008 e atualizar o status para "Aceito (data)" em `docs/adr/0008-production-deploy.md` e no índice `docs/adr/README.md`; sem aceitação, parar aqui
-- [ ] T002 Criar `specs/005-production-deploy/validation.md` (cabeçalho, ambiente: versões de Node, pnpm e turbo, commit base) no formato de `specs/004-site-contact-form/validation.md`
-- [ ] T003 Acrescentar ao `package.json` da raiz, no script `test`, `node --test "infra/**/*.test.mjs"` depois do teste do verificador de fronteiras; confirmar com `pnpm test` que roda (zero testes por enquanto) e registrar em `validation.md`
+- [x] T001 Obter a aceitação do responsável para o ADR 0008 e atualizar o status para "Aceito (data)" em `docs/adr/0008-production-deploy.md` e no índice `docs/adr/README.md`; sem aceitação, parar aqui
+- [x] T002 Criar `specs/005-production-deploy/validation.md` (cabeçalho, ambiente: versões de Node, pnpm e turbo, commit base) no formato de `specs/004-site-contact-form/validation.md`
+- [x] T003 Acrescentar ao `package.json` da raiz, no script `test`, `node --test "infra/**/*.test.mjs"` depois do teste do verificador de fronteiras; confirmar com `pnpm test` que roda (zero testes por enquanto) e registrar em `validation.md`
 
 ---
 
@@ -54,7 +54,7 @@ Nenhuma história começa antes.
 
 ### Implementação
 
-- [ ] T006 Acrescentar `"files": ["src", "scripts", "!**/*.test.ts"]` em `apps/site/api/package.json`; rodar `pnpm --filter @nativcode/site-api deploy --prod --legacy <tmp>` (scratchpad) e registrar em `validation.md` a lista de arquivos do resultado, sem `.env`, `.turbo`, testes nem dependências de desenvolvimento; apagar a pasta temporária (research §6)
+- [ ] T006 Acrescentar `"files": ["src", "scripts", "!**/*.test.ts"]` em `apps/site/api/package.json`; rodar `pnpm --filter @nativcode/site-api deploy --prod --legacy <tmp>` (scratchpad) e registrar em `validation.md` a lista de arquivos do resultado, sem `.env`, `.turbo`, testes nem dependências de desenvolvimento; apagar a pasta temporária (research §6); depois, `pnpm install --frozen-lockfile` para restaurar o estado do workspace (achado de T003)
 - [ ] T007 Implementar `infra/ci/empacotar.mjs` (`node infra/ci/empacotar.mjs <unidade> <pasta> <destino>`: `tar.gz` com `tar -czf` e `<destino>.sha256`; recusas de T004) até T004 passar
 - [ ] T008 Implementar `infra/servidor/publicar.mjs` (Node 24, só `node:`; pedido de `SSH_ORIGINAL_COMMAND` ou de `process.argv`; raiz `NATIVCODE_RAIZ` ou `/srv/nativcode`) com `receber`, `ativar` (sem a verificação de saúde do `site-api`, que entra em T033), `estado`, trava, retenção e `historico.log` exatamente como contracts/publicar.md e `data-model.md` Versão (Versão.commit, Versão.conteúdo, Versão.dono), Versão no ar e Histórico, até T005 passar; nunca imprimir `process.env`
 - [ ] T009 Rodar `pnpm test` e `node --test "infra/**/*.test.mjs"`; registrar a saída em `validation.md`
