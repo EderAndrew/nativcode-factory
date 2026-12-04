@@ -80,7 +80,23 @@ apps/site/api                      # @nativcode/site-api (envio do formulário d
 packages/shared/csp-estatica       # @nativcode/shared-csp-estatica (CSP por página no build; spec 005)
 packages/shared/eslint-config      # @nativcode/eslint-config
 packages/shared/typescript-config  # @nativcode/typescript-config
+infra/                             # publicação em produção (não é pacote do workspace; ADR 0008)
+.github/workflows/principal.yml    # única workflow: verificar + publicar/reverter por unidade
 ```
+
+O `build` dos dois apps web roda `next build` e depois `csp-estatica out --form-action …`,
+que grava a CSP de cada página exportada (hashes dos scripts inline). Por isso a CSP vale
+só para o `out/` gerado pelo build completo, não para o `next dev`.
+
+Publicação (spec 005, ADR 0008, `infra/README.md`): em PR para `main` roda só o job
+`verificar`, que nunca lê segredos. Em push na `main`, cada unidade (`site`, `site-api`,
+`precifica`) é empacotada (`infra/ci/empacotar.mjs`) e publicada apenas se mudou desde a
+versão no ar (`infra/ci/precisa-publicar.mjs`); depois roda o smoke test
+(`infra/ci/smoke.mjs`), e uma falha reverte a unidade. O `workflow_dispatch` aceita
+`publicar` ou `reverter`. No servidor, a chave da CI só executa
+`infra/servidor/publicar.mjs` (comando forçado). Nginx, pm2 e a conta são configurados à
+mão: a CI nunca aplica `infra/` no servidor. As actions ficam fixadas pelo SHA (regra das
+24 h, ADR 0003).
 
 Destino de cada coisa nova:
 
@@ -123,8 +139,10 @@ outputs `.next/**` e `out/**` e a tarefa `test:e2e` (depende de `build`, sem cac
 executado direto pelo Node, sem build).
 
 `pnpm lint` roda antes `scripts/check-boundaries.mjs` (fronteiras entre produtos; regras
-no README, seção "Fronteiras entre produtos"). `pnpm test` roda antes os testes dele com
-`node:test`; para rodar só eles: `node --test scripts/check-boundaries.test.mjs`.
+no README, seção "Fronteiras entre produtos"). `pnpm test` roda antes, com `node:test`, os testes dele
+e os de `infra/**/*.test.mjs`; para rodar só um deles:
+`node --test scripts/check-boundaries.test.mjs` ou
+`node --test infra/ci/precisa-publicar.test.mjs`.
 
 Precifica (Vitest no domínio, Playwright + axe nos E2E):
 
