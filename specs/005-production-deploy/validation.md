@@ -624,3 +624,20 @@ $ nginx -T 2>/dev/null | sha256sum      # referência para as próximas publica�
 
 Nenhum processo de outra conta foi reiniciado pelas publicações; a publicação não recarrega
 o Nginx (FR-019, FR-026).
+
+### Merge só em `specs/` — PR #9 (run 47391321157, commit `b38c97f`)
+
+Merge às 17:50:28Z; run concluído com sucesso às 17:54:09Z. Nenhuma unidade publicada:
+download do pacote, `receber`/`ativar` e smoke pulados nos três jobs.
+
+```text
+publicar-precifica  success  não: precifica: sem mudança desde 74bb1b6…
+publicar-site-api   success  não: site-api: sem mudança desde 65a7340…
+publicar-site       success  não: site: sem mudança desde 65a7340…
+```
+
+**T027 concluído**: GitHub configurado (T025); merge só no Precifica publicou só o Precifica
+em 4 min 6 s (os outros dois "sem mudança"); `estado` antes e depois mostra só o Precifica
+mudando; outros sistemas do servidor sem reinício; merge só em `specs/` sem nenhuma
+publicação. Pendências fora da US2: volta automática quando o smoke falha (T034) e
+exigência de `SITE_ENVIO_CONFIRMADO` no `publicar-site` (T049).
