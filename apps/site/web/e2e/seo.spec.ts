@@ -2,8 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { abrir } from "./helpers";
 
-// Busca e compartilhamento (contracts/seo.md; FR-021). Estado real: e-mail não informado
-// e nenhum produto disponível, então o JSON-LD não tem `email` nem `makesOffer`.
+// Busca e compartilhamento (contracts/seo.md; FR-021). O JSON-LD nunca tem `email` (spec
+// 004: o destino do contato fica só no servidor) e, sem produto disponível, não tem
+// `makesOffer`.
 
 const BASE = "https://nativcode.com.br";
 const TITULO = "NativCode — Problemas reais. Soluções simples.";

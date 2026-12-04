@@ -35,6 +35,9 @@
   --ok-ink-dark: #4ade80;
   --ok-bg-light: #f0fdf4;
   --ok-bg-dark: #052e16;
+  /* Erros do formulário de contato (spec 004): texto e borda de campo inválido. */
+  --erro-light: #b91c1c;
+  --erro-dark: #fca5a5;
   /* Fundo da faixa de contato conforme o tema da página (referências 01 e 02): quase
      preto no claro, um pouco mais claro que o fundo no escuro. Texto em `ink-dark`:
      18,97 e 16,12; `muted-dark`: 7,72 e 6,63. */
@@ -74,6 +77,7 @@
     --btn-ink: light-dark(var(--btn-ink-light), var(--btn-ink-dark));
     --ok-ink: light-dark(var(--ok-ink-light), var(--ok-ink-dark));
     --ok-bg: light-dark(var(--ok-bg-light), var(--ok-bg-dark));
+    --erro: light-dark(var(--erro-light), var(--erro-dark));
     --faixa-fundo: light-dark(var(--faixa-light), var(--faixa-dark));
   }
 }
@@ -97,6 +101,7 @@
     --btn-ink: var(--btn-ink-light);
     --ok-ink: var(--ok-ink-light);
     --ok-bg: var(--ok-bg-light);
+    --erro: var(--erro-light);
     --faixa-fundo: var(--faixa-light);
   }
 
@@ -116,6 +121,7 @@
       --btn-ink: var(--btn-ink-dark);
       --ok-ink: var(--ok-ink-dark);
       --ok-bg: var(--ok-bg-dark);
+      --erro: var(--erro-dark);
       --faixa-fundo: var(--faixa-dark);
     }
   }
@@ -142,6 +148,7 @@
     --btn-ink: var(--btn-ink-dark);
     --ok-ink: var(--ok-ink-dark);
     --ok-bg: var(--ok-bg-dark);
+    --erro: var(--erro-dark);
   }
 }
 
@@ -182,6 +189,7 @@
   --color-btn-ink: var(--btn-ink);
   --color-ok-ink: var(--ok-ink);
   --color-ok-bg: var(--ok-bg);
+  --color-erro: var(--erro);
 }
 
 /* Sem font-size na raiz: vale o tamanho escolhido pela pessoa no navegador. */
@@ -369,4 +377,24 @@
 
 .site-header.is-wide .tema-item {
   margin-inline-start: 0.5rem;
+}
+
+/* Campo do formulário de contato com erro (spec 004; guia `accessible-error-announcement`):
+   `aria-invalid` é posto pelo componente no mesmo momento de `:user-invalid`; a borda
+   fica mais grossa e vermelha, junto do texto do erro (não só cor). `:is()` mantém a
+   regra num navegador sem `:user-invalid`. */
+.campo-contato:is(:user-invalid, [aria-invalid="true"]) {
+  border-color: var(--erro);
+  border-width: 2px;
+}
+
+/* Campo isca do formulário de contato (spec 004, FR-012a): fora da tela, sem
+   `display: none` (que robôs reconhecem); `aria-hidden` no HTML o tira da árvore de
+   acessibilidade e `tabindex="-1"` do teclado. */
+.isca {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
 }

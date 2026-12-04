@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   dadosEstruturados,
   linkDeAcesso,
-  linkDeContato,
   produtosDisponiveis,
   secaoProdutos,
   serializarJsonLd,
@@ -140,35 +139,6 @@ describe("linkDeAcesso", () => {
   });
 });
 
-// US6 (T044): canal de contato (FR-016; data-model.md, `Site.contato`; contracts/ui.md,
-// "Contato"). O endereço de teste usa o domínio reservado `.test`: nunca é publicado.
-describe("linkDeContato", () => {
-  it("com e-mail: link mailto, texto visível e o endereço em texto", () => {
-    expect(linkDeContato({ email: "contato@exemplo.test" })).toEqual({
-      href: "mailto:contato@exemplo.test",
-      texto: "Enviar e-mail",
-      endereco: "contato@exemplo.test",
-    });
-  });
-
-  it("ignora espaços em volta do endereço", () => {
-    expect(linkDeContato({ email: "  contato@exemplo.test " })?.href).toBe(
-      "mailto:contato@exemplo.test",
-    );
-  });
-
-  it("sem e-mail (null ou vazio): nada, nem link nem endereço", () => {
-    expect(linkDeContato({ email: null })).toBeNull();
-    expect(linkDeContato({ email: "" })).toBeNull();
-    expect(linkDeContato({ email: "   " })).toBeNull();
-  });
-
-  it("com o conteúdo real (e-mail ainda não informado), não há contato", () => {
-    expect(site.contato.email).toBeNull();
-    expect(linkDeContato(site.contato)).toBeNull();
-  });
-});
-
 // US7 (T048): registro de teste com dois produtos (SC-008). O fictício tem identidade
 // própria e nunca é publicado: existe só aqui e em `render.test.tsx`.
 describe("registro de teste com dois produtos (US7)", () => {
@@ -242,18 +212,10 @@ describe("registro de teste com dois produtos (US7)", () => {
     });
   });
 
-  it("estado real: sem email nem makesOffer", () => {
+  it("estado real: sem makesOffer e nunca com email (spec 004)", () => {
     const dados = dadosEstruturados(site, produtos);
     expect(dados).not.toHaveProperty("email");
     expect(dados).not.toHaveProperty("makesOffer");
-  });
-
-  it("email só quando contato.email existe", () => {
-    const dados = dadosEstruturados(
-      { ...site, contato: { email: "contato@exemplo.test" } },
-      [],
-    );
-    expect(dados.email).toBe("contato@exemplo.test");
   });
 
   it("serializarJsonLd escapa < (nada fecha o <script>) e continua JSON válido", () => {

@@ -3,9 +3,14 @@ import { expect, test, type Page } from "@playwright/test";
 import { abrir, verificarAcessibilidade } from "./helpers";
 
 // Privacidade e rede (SC-003, SC-013; FR-015, FR-018, FR-020; NFR-015). O site não chama
-// outros domínios, não faz requisições depois de carregar e só guarda a escolha de tema.
+// outros domínios, não faz requisições depois de carregar (a única exceção, da spec 004,
+// é o envio do formulário de contato pelo próprio visitante, coberto em
+// `us6-contato.spec.ts`) e só guarda a escolha de tema.
 
 const ROTAS = ["/", "/privacidade/"] as const;
+
+/** Data da Política com a seção do formulário de contato (spec 004, T039). */
+const ATUALIZADA_EM = "2026-12-03";
 
 /** Registra as requisições da página a partir de agora. */
 function gravarRequisicoes(page: Page): URL[] {
@@ -104,6 +109,69 @@ for (const rota of ROTAS) {
     });
   });
 }
+
+// Spec 004, US4 (FR-018; contracts/ui.md, "Política de privacidade"): a Política descreve
+// exatamente o que o formulário de contato faz.
+test.describe("Política: formulário de contato", () => {
+  test.beforeEach(async ({ page }) => {
+    await abrir(page, "/privacidade/");
+  });
+
+  test("seção própria com dados, finalidade, destino, guarda, origem e exclusão", async ({
+    page,
+  }) => {
+    const titulo = page.getByRole("heading", {
+      level: 2,
+      name: "Formulário de contato",
+    });
+    await expect(titulo).toBeVisible();
+    const secao = page.locator("section", { has: titulo });
+    for (const trecho of [
+      "seu e-mail, o título e a mensagem",
+      "só para responder",
+      "caixa de e-mail da NativCode",
+      "O site não guarda",
+      "até 1 hora",
+      "não é registrado",
+      "pedir a exclusão",
+      "responda ao e-mail que recebeu da NativCode",
+    ]) {
+      await expect(secao).toContainText(trecho);
+    }
+    await expect(
+      secao.getByRole("link", { name: "formulário de contato" }),
+    ).toHaveAttribute("href", "/#contato");
+  });
+
+  test('"O que o site não faz" não diz mais que não recebe informações', async ({
+    page,
+  }) => {
+    const texto = await page.getByRole("main").innerText();
+    expect(texto).not.toMatch(/não recebe/i);
+    const lista = page.locator("section", {
+      has: page.getByRole("heading", { name: "O que o site não faz" }),
+    });
+    await expect(lista).toContainText("Não usa cookies.");
+    await expect(lista).toContainText("analytics");
+    await expect(lista).toContainText("rastreamento");
+  });
+
+  test("data de atualização do texto novo", async ({ page }) => {
+    await expect(page.locator("main time")).toHaveAttribute(
+      "datetime",
+      ATUALIZADA_EM,
+    );
+  });
+
+  test("descrição da página não diz mais que não há coleta de dados", async ({
+    page,
+  }) => {
+    const descricao = await page
+      .locator('meta[name="description"]')
+      .getAttribute("content");
+    expect(descricao).not.toMatch(/sem coleta de dados/i);
+  });
+});
 
 test("página 404: axe sem violações nos dois temas", async ({ page }) => {
   for (const tema of ["light", "dark"] as const) {

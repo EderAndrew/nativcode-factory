@@ -60,6 +60,7 @@ mudam a decisão e podem ser feitas diretamente.
 | [0004](0004-initial-security-baseline.md)           | Baseline de segurança inicial          | Aceito | 2026-12-02 |
 | [0005](0005-precifica-architecture.md)              | Arquitetura do Precifica               | Aceito | 2026-12-03 |
 | [0006](0006-institutional-site.md)                  | Site institucional da NativCode        | Aceito | 2026-12-03 |
+| [0007](0007-site-contact-service.md)                | Serviço de envio do contato do site    | Aceito | 2026-12-03 |
 
 A arquitetura progressiva (níveis A, B e C) não tem ADR próprio: a decisão já está na
 Constitution, e o README resume e aponta para ela (decisão D2 da spec 001).

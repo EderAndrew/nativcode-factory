@@ -72,8 +72,11 @@ Faixa escura (cores do tema escuro nos dois temas).
 - Texto: "Fale com a NativCode para enviar sugestões, feedback, dúvidas institucionais,
   propostas de parceria ou oportunidades." **(proposta, a partir das finalidades da
   descrição)**
-- Com e-mail: link `mailto:{email}` com texto visível "Enviar e-mail" e o endereço em
-  texto ao lado. Sem e-mail: nenhum link e nenhum endereço (a publicação está bloqueada).
+- ~~Com e-mail: link `mailto:{email}` com texto visível "Enviar e-mail" e o endereço em
+  texto ao lado. Sem e-mail: nenhum link e nenhum endereço (a publicação está
+  bloqueada).~~ **Alterado pela spec 004**: abaixo do texto fica o formulário de contato,
+  sem `mailto:` nem endereço; contrato em
+  [`004-site-contact-form/contracts/ui.md`](../../004-site-contact-form/contracts/ui.md).
 
 ## Rodapé (todas as rotas)
 
@@ -82,7 +85,9 @@ Faixa escura (cores do tema escuro nos dois temas).
 - `<nav aria-label="Rodapé">`: Produtos, Sobre, Contato, Política de privacidade
   (`/privacidade/`).
 - Lista "Produtos" só com produtos `disponivel` (oculta quando não há nenhum).
-- E-mail de contato, quando definido.
+- ~~E-mail de contato, quando definido.~~ **Alterado pela spec 004**: sem e-mail; o link
+  "Contato" leva a `/#contato`
+  ([contrato da 004](../../004-site-contact-form/contracts/ui.md), "Rodapé").
 - "© {ano do build} NativCode."
 - Sem link para termos de uso (FR-019).
 
@@ -92,7 +97,10 @@ Faixa escura (cores do tema escuro nos dois temas).
 FR-018): quem é a NativCode e o site a que se aplica; que o site não pede cadastro, não
 usa cookies, analytics nem rastreamento e não recebe dados; que guarda só a escolha de
 tema no próprio navegador, com como apagá-la; que os produtos têm páginas próprias; canal
-para dúvidas (o e-mail); data da última atualização.
+para dúvidas (o e-mail); data da última atualização. **Alterado pela spec 004**: sem
+"não recebe dados" e com a seção "Formulário de contato"
+([contrato da 004](../../004-site-contact-form/contracts/ui.md), "Política de
+privacidade").
 
 ## Página não encontrada (404)
 

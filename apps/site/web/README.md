@@ -1,11 +1,14 @@
 # Site institucional (web)
 
 Página única da NativCode (`nativcode.com.br`): apresenta a fábrica e seus pilares, lista
-os produtos disponíveis, oferece um canal de contato e a Política de privacidade. Página
+os produtos disponíveis, tem o formulário de contato e a Política de privacidade. Página
 estática, sem cadastro, cookies, analytics nem requisições a outros domínios; só a escolha
-de tema fica guardada no navegador.
+de tema fica guardada no navegador. O formulário envia ao próprio domínio, onde o serviço
+[`@nativcode/site-api`](../api/README.md) repassa a mensagem por e-mail; sem JavaScript,
+o envio leva às páginas `/contato/enviado/`, `/contato/erro/` e `/contato/aguarde/`.
 
 - Especificação, plano e evidências: [`specs/003-nativcode-landing/`](../../../specs/003-nativcode-landing/)
+  e, para o formulário de contato, [`specs/004-site-contact-form/`](../../../specs/004-site-contact-form/)
 - Arquitetura: [ADR 0006](../../../docs/adr/0006-institutional-site.md) (exceção de
   nomenclatura `apps/site/web`; exportação estática, como o [ADR 0005](../../../docs/adr/0005-precifica-architecture.md))
 
@@ -26,12 +29,14 @@ Os comandos abaixo rodam na raiz do repositório.
 Antes do primeiro E2E, instale o Chromium:
 `pnpm --filter @nativcode/site-web exec playwright install chromium`. Os E2E usam a porta
 4174 (o Precifica usa a 4173) e rodam nos projetos `celular` (320 px) e `computador`
-(1280 px). `test:e2e` **não** roda no `pnpm test` da raiz.
+(1280 px). Eles sobem também o serviço de envio (porta 4311) com transporte em arquivo:
+nada sai por e-mail, e o destino de teste é `destino@exemplo.test`. `test:e2e` **não**
+roda no `pnpm test` da raiz.
 
 ### Um único teste
 
 ```sh
-pnpm --filter @nativcode/site-web exec vitest run src/content/derive.test.ts -t "linkDeContato"
+pnpm --filter @nativcode/site-web exec vitest run src/content/derive.test.ts -t "secaoProdutos"
 pnpm --filter @nativcode/site-web exec playwright test e2e/us6-contato.spec.ts --project=celular
 ```
 
@@ -62,8 +67,11 @@ Edite só `src/content/produtos.ts` (SC-008):
 pnpm --filter @nativcode/site-web verify:release
 ```
 
-Falha enquanto `contato.email` for `null` (a publicação fica bloqueada; nenhum endereço é
-inventado). Também lista as URLs dos produtos `disponivel` a conferir por HTTPS e as
+Falha enquanto não receber `--envio-confirmado` (spec 004, FR-020): quem publica roda
+antes, no servidor, `verificar` e `enviar-teste` do [serviço de envio](../api/README.md),
+confere a mensagem de teste na caixa de entrada e só então roda
+`pnpm --filter @nativcode/site-web verify:release -- --envio-confirmado`. Nunca imprime
+endereços de e-mail. Também lista as URLs dos produtos `disponivel` a conferir por HTTPS e as
 verificações manuais restantes. Domínio, HTTPS, cabeçalhos (CSP com os hashes dos scripts
 inline; ver ADR 0006) e smoke test ficam na spec de publicação.
 

@@ -11,6 +11,21 @@ institucional da NativCode, principal porta de entrada para conhecer a empresa e
 produtos." (descrição completa fornecida em `/speckit-specify`, seções 1–14, com referência
 visual em um arquivo do Figma)
 
+> **Alterada pela spec 004** ([`004-site-contact-form`](../004-site-contact-form/spec.md),
+> tabela "Mudanças na spec 003"; ADR 0007). O canal de contato passa a ser um formulário
+> enviado pelo servidor, e não um e-mail exibido na página. Itens afetados:
+>
+> - **FR-016**: a seção "Vamos conversar?" tem o formulário de contato (e-mail, título e
+>   mensagem); sem `mailto:` nem endereço na página.
+> - **NFR-018**: continua sem cadastro e login; o único formulário é o de contato, com os
+>   dados de FR-001 da 004.
+> - **NFR-019, NFR-020, SC-013**: continua sem cookies, analytics e rastreamento, e sem
+>   requisições a outros domínios; a única requisição depois do carregamento é o envio do
+>   formulário, iniciado pelo visitante, para o próprio site.
+> - `verify:release` (FR-016): deixa de exigir `contato.email` e bloqueia a publicação
+>   até o envio estar configurado e testado no servidor (FR-020 da 004).
+> - Política de privacidade (FR-018): ganha a seção "Formulário de contato" (US4 da 004).
+
 ## Clarifications
 
 ### Session 2026-12-03
@@ -358,7 +373,7 @@ some de todos esses lugares.
 
 **Contato**
 
-- **FR-016**: A seção "Vamos conversar?" DEVE apresentar o canal institucional de contato e
+- **FR-016** _(alterado pela spec 004; ver nota no início)_: A seção "Vamos conversar?" DEVE apresentar o canal institucional de contato e
   para que ele serve (sugestões, feedback, dúvidas institucionais, parcerias e
   oportunidades), sem formulário, backend ou armazenamento de mensagens. Canal: um
   **e-mail institucional da NativCode que já existe e é monitorado**, oferecido como link
@@ -440,10 +455,10 @@ some de todos esses lugares.
 
 **Privacidade** (LGPD, minimização)
 
-- **NFR-018**: Nenhum cadastro, login, formulário ou coleta de dado pessoal.
-- **NFR-019**: Nenhum cookie, analytics, pixel ou rastreamento. Qualquer ferramenta assim
+- **NFR-018** _(alterado pela spec 004)_: Nenhum cadastro, login, formulário ou coleta de dado pessoal.
+- **NFR-019** _(alterado pela spec 004)_: Nenhum cookie, analytics, pixel ou rastreamento. Qualquer ferramenta assim
   exige avaliação prévia na spec de métricas.
-- **NFR-020**: A única informação guardada é a escolha de tema, no próprio navegador, sem
+- **NFR-020** _(alterado pela spec 004)_: A única informação guardada é a escolha de tema, no próprio navegador, sem
   identificar a pessoa.
 
 **Manutenção**
@@ -537,7 +552,7 @@ A Política de privacidade é uma página separada, com o mesmo cabeçalho e rod
   distinta da identidade do Precifica.
 - **SC-012**: Nenhuma informação comercial fictícia nem link institucional inválido (revisão
   de conteúdo antes da publicação).
-- **SC-013**: Depois de carregada, a página não faz nenhuma requisição a outros domínios e
+- **SC-013** _(alterado pela spec 004)_: Depois de carregada, a página não faz nenhuma requisição a outros domínios e
   não grava nada além da escolha de tema.
 
 ## Assumptions

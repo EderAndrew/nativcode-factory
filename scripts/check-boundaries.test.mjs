@@ -69,6 +69,17 @@ test('aceita aplicação → shared e aplicação → próprio módulo', async (
   assertPasses(root);
 });
 
+test('aceita devDependency entre aplicações do mesmo produto (testes)', async (t) => {
+  const root = await workspace(t, {
+    'apps/alfa/web/package.json': {
+      ...pkg('@nativcode/alfa-web'),
+      devDependencies: { '@nativcode/alfa-api': 'workspace:*' },
+    },
+    'apps/alfa/api/package.json': pkg('@nativcode/alfa-api'),
+  });
+  assertPasses(root);
+});
+
 // --- Casos que devem falhar -------------------------------------------------------------
 
 test('rejeita aplicação → módulo de outro produto', async (t) => {
@@ -83,6 +94,17 @@ test('rejeita aplicação → aplicação', async (t) => {
   const root = await workspace(t, {
     'apps/alfa/web/package.json': pkg('@nativcode/alfa-web', { '@nativcode/alfa-api': 'workspace:*' }),
     'apps/alfa/api/package.json': pkg('@nativcode/alfa-api'),
+  });
+  assertFails(root, 'dependencia-proibida');
+});
+
+test('rejeita devDependency de aplicação → aplicação de outro produto', async (t) => {
+  const root = await workspace(t, {
+    'apps/alfa/web/package.json': {
+      ...pkg('@nativcode/alfa-web'),
+      devDependencies: { '@nativcode/beta-api': 'workspace:*' },
+    },
+    'apps/beta/api/package.json': pkg('@nativcode/beta-api'),
   });
   assertFails(root, 'dependencia-proibida');
 });

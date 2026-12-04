@@ -6,13 +6,15 @@ resolvendo uma dor principal.
 Este repositório contém a fundação da fábrica (workspace, configurações compartilhadas e
 documentação), os produtos e o site institucional:
 
-| Aplicação                                           | O que resolve                                                             | Estado                                    |
-| --------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------- |
-| [Precifica](apps/precifica/web/README.md) (web)     | Preço de venda a partir de custos, margem e taxas, calculado no navegador | MVP, ainda não publicado                  |
-| [Site institucional](apps/site/web/README.md) (web) | Apresenta a NativCode, os produtos disponíveis e o contato                | Pronto; publicação bloqueada sem o e-mail |
+| Aplicação                                           | O que resolve                                                             | Estado                                                             |
+| --------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| [Precifica](apps/precifica/web/README.md) (web)     | Preço de venda a partir de custos, margem e taxas, calculado no navegador | MVP, ainda não publicado                                           |
+| [Site institucional](apps/site/web/README.md) (web) | Apresenta a NativCode, os produtos disponíveis e o contato                | Pronto; publicação bloqueada até o envio do contato ser confirmado |
+| [Envio do contato](apps/site/api/README.md) (api)   | Repassa o formulário do site ao e-mail da NativCode, sem guardar nada     | Pronto; aguardando configuração no servidor                        |
 
 O site institucional não é um produto: fica em `apps/site/web` por exceção de nomenclatura
-([ADR 0006](docs/adr/0006-institutional-site.md)).
+([ADR 0006](docs/adr/0006-institutional-site.md)), com o serviço de envio do formulário de
+contato em `apps/site/api` ([ADR 0007](docs/adr/0007-site-contact-service.md)).
 
 - Como trabalhar (pessoas e agentes): [CLAUDE.md](CLAUDE.md)
 - Segurança: [SECURITY.md](SECURITY.md)
@@ -112,7 +114,8 @@ pnpm format:check   # só verifica
 ```
 
 Hoje o Precifica (`@nativcode/precifica-web`) e o site institucional
-(`@nativcode/site-web`) declaram essas tarefas. Além delas,
+(`@nativcode/site-web`) declaram essas tarefas; o serviço de envio
+(`@nativcode/site-api`) declara `lint`, `typecheck`, `test` e `clean`. Além delas,
 `pnpm lint` roda a verificação de fronteiras e `pnpm test` roda os testes dela, descritos
 em "Fronteiras entre produtos".
 
@@ -128,7 +131,8 @@ pnpm exec turbo run test:e2e --filter=@nativcode/site-web        # build + E2E d
 ## Estrutura do monorepo
 
 Os diretórios são criados conforme a necessidade. Hoje existem `packages/shared/`,
-`apps/precifica/web` e `apps/site/web` (site institucional, ADR 0006).
+`apps/precifica/web`, `apps/site/web` (site institucional, ADR 0006) e `apps/site/api`
+(envio do formulário de contato, ADR 0007).
 
 | Destino                                | O que guarda                                                            |
 | -------------------------------------- | ----------------------------------------------------------------------- |
@@ -184,6 +188,11 @@ Produtos são independentes. Dependências permitidas:
 | Aplicação         | ✅     | ✅                      | ❌                      | ❌                 |
 | Módulo de produto | ✅     | ✅                      | ❌                      | ❌                 |
 | Shared            | ✅     | ❌                      | ❌                      | ❌                 |
+
+Exceção: uma aplicação pode declarar em `devDependencies` outra aplicação do **mesmo**
+produto, só para os testes subirem as duas juntas (os E2E de `@nativcode/site-web` sobem
+o serviço `@nativcode/site-api`, spec 004). Em `dependencies`, ou entre produtos, continua
+proibido.
 
 `pnpm lint` executa `scripts/check-boundaries.mjs` antes do lint dos pacotes, e falha
 (código 1) ao encontrar uma violação. Além da matriz, o script verifica:

@@ -11,8 +11,6 @@ export type Site = {
   slogan: "Problemas reais. Soluções simples.";
   /** Buscadores (contracts/seo.md) e rodapé (contracts/ui.md). Aprovadas (T059). */
   descricao: { busca: string; rodape: string };
-  /** `null` até o responsável informar; `verify:release` falha com `null`. */
-  contato: { email: string | null };
   /** Quatro pilares, ordem fixa (FR-003). */
   pilares: readonly Pilar[];
   finalidades: readonly string[];
@@ -27,7 +25,6 @@ export const site: Site = {
       "A NativCode cria produtos digitais simples que resolvem problemas reais do dia a dia de pessoas e pequenos negócios.",
     rodape: "Produtos digitais simples para problemas reais.",
   },
-  contato: { email: null },
   pilares: [
     {
       titulo: "Simplicidade",

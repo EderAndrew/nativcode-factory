@@ -28,6 +28,7 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@nativcode/eslint-config": "workspace:*",
+    "@nativcode/site-api": "workspace:*",
     "@nativcode/typescript-config": "workspace:*",
     "@playwright/test": "1.65.2",
     "@tailwindcss/postcss": "4.3.5",
