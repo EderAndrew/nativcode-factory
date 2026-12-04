@@ -57,6 +57,12 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      - name: Nenhuma chave privada versionada
+        run: |
+          if git grep -nIE -- '-----BEGIN [A-Z ]*PRIVATE KEY-----'; then
+            echo "::error::chave privada versionada (acima); remova-a e troque a chave"
+            exit 1
+          fi
       - run: pnpm install --frozen-lockfile
       - name: Vulnerabilidades (sem alta nem crítica)
         run: pnpm audit --prod --audit-level high

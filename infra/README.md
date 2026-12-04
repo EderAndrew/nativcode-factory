@@ -537,3 +537,75 @@ $ scp infra/servidor/publicar.mjs <admin>@<servidor>:/tmp/publicar.mjs
 ```
 
 **Desfazer**: reinstalar o arquivo do commit anterior do mesmo jeito.
+
+## Segurança
+
+### A chave da CI
+
+A chave `nativcode-ci` (segredo `DEPLOY_SSH_KEY` do ambiente `production`) entra só na
+conta `nativcode` e está presa, no `authorized_keys` (do `root`, a conta não o altera),
+a `restrict,command="… publicar.mjs"`.
+
+| Pode                                                                    | Não pode                                                                                   |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `estado`, `receber`, `ativar` e `reverter` das 3 unidades               | Abrir um shell ou rodar outro comando (`ls`, `bash` …): "pedido recusado" (2)              |
+| Gravar em `/srv/nativcode/<unidade>` e reiniciar o `nativcode-site-api` | Usar unidade, commit ou caractere fora do contrato: recusado (2)                           |
+|                                                                         | Encaminhar portas, agente ou X11 (`restrict`)                                              |
+|                                                                         | Usar `sudo`, ler `/etc/nativcode/` ou mexer no outro sistema, no Nginx ou nos certificados |
+
+**Testar** (spec 005, quickstart §1, item 5), no seu computador, com a chave:
+
+```sh
+$ ssh -i ./nativcode-ci nativcode@<servidor> estado            # JSON das versões
+$ ssh -i ./nativcode-ci nativcode@<servidor> ls                # "pedido recusado (código 2)"
+$ ssh -i ./nativcode-ci nativcode@<servidor> estado outra      # "pedido recusado (código 2)"
+$ ssh -i ./nativcode-ci nativcode@<servidor>                   # "pedido recusado"; nenhum shell
+$ ssh -i ./nativcode-ci -N -L 10022:localhost:22 nativcode@<servidor>
+$ ssh -p 10022 localhost                                       # em outro terminal: recusado
+```
+
+Se a cópia local da chave já foi apagada (recomendado), use uma chave de teste
+temporária instalada do mesmo jeito e apague-a depois, ou confira pelo GitHub: um pedido
+fora do contrato aparece como código 2 no log do job.
+
+**Revogar** (chave vazada ou suspeita), no servidor e no GitHub, nesta ordem:
+
+```sh
+# rm /home/nativcode/.ssh/authorized_keys          # a chave para de funcionar na hora
+```
+
+Depois, apague o segredo `DEPLOY_SSH_KEY` em Settings → Environments → `production`. Até
+instalar uma chave nova, as publicações falham no passo "Versão no ar" (nada muda no
+servidor).
+
+**Trocar** a chave (revogação seguida de chave nova):
+
+1. No seu computador: `$ ssh-keygen -t ed25519 -C nativcode-ci -N "" -f ./nativcode-ci`.
+2. No servidor, grave a linha nova no `authorized_keys`, como em "Programa de publicação
+   e chave da CI" (a linha antiga sai junto, porque o arquivo é reescrito).
+3. No GitHub, troque o valor do segredo `DEPLOY_SSH_KEY` pelo conteúdo de `./nativcode-ci`.
+4. Confira com Run workflow `acao=publicar` numa unidade (o job deve chegar ao "Versão no
+   ar") e apague as cópias locais: `$ rm ./nativcode-ci ./nativcode-ci.pub`.
+
+### Segredos fora do repositório e dos logs
+
+- Endereço do servidor, chave e `known_hosts`: só nos segredos do ambiente `production`,
+  usados apenas pelos jobs de publicação e pelo `reverter` (só na `main`). O `verificar`,
+  que também roda nos PRs, não recebe segredos (conferido por
+  `infra/ci/workflow.test.mjs`, que também proíbe `set -x` e `pull_request_target`).
+- Destino do contato e senha SMTP: só em `/etc/nativcode/site-api.env` no servidor.
+- O `verificar` falha se algum arquivo versionado tiver uma chave privada
+  (`-----BEGIN … PRIVATE KEY-----`), e o `empacotar.mjs` recusa pacotes com `.env`.
+
+### CSP e cabeçalhos
+
+- A CSP de cada página vai numa `<meta>` gerada no build por
+  `@nativcode/shared-csp-estatica` (`packages/shared/csp-estatica`), com os hashes dos
+  scripts daquela página: scripts só por hash, sem `'unsafe-inline'`. Os itens que a
+  `<meta>` não aceita (`frame-ancestors`) e os demais cabeçalhos vêm do Nginx
+  (`infra/nginx/nativcode-cabecalhos.conf`).
+- A cada publicação, o smoke test confere os cabeçalhos, o `Cache-Control`, a `<meta>` de
+  CSP e os redirecionamentos `http://` e `www` (contracts/cabecalhos.md).
+- Versões publicadas antes da CSP por página (até o commit `ad7f131`) não têm a `<meta>`:
+  voltar a uma delas pelo `reverter` funciona, mas o smoke test do job falha. Prefira
+  reverter para versões com a `<meta>`.

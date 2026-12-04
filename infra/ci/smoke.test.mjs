@@ -8,6 +8,7 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
+import http from "node:http";
 import https from "node:https";
 import os from "node:os";
 import path from "node:path";
@@ -38,45 +39,101 @@ before(() => {
 
 after(() => fs.rmSync(pasta, { recursive: true, force: true }));
 
-const html = (corpo) => ({ status: 200, tipo: "text/html; charset=utf-8", corpo });
+/** <meta> de CSP como a do build (csp-estatica): logo depois do charset. */
+const META_CSP =
+  `<meta charSet="utf-8"/><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-abc='; form-action 'self'"/>`;
+
+const html = (corpo) => ({
+  status: 200,
+  tipo: "text/html; charset=utf-8",
+  corpo: `<!DOCTYPE html><html><head>${META_CSP}<script src="/_next/static/chunks/a.js" async=""></script></head><body>${corpo}</body></html>`,
+});
+
+/** Cabeçalhos de contracts/cabecalhos.md "Cabeçalhos em toda resposta" (Nginx). */
+const CABECALHOS = {
+  "Strict-Transport-Security": "max-age=31536000",
+  "Content-Security-Policy": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+  "X-Frame-Options": "DENY",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+  "Cross-Origin-Opener-Policy": "same-origin",
+};
 
 /** Respostas de produção que passam no smoke, por caminho. */
 function producao() {
   return {
     "/": html("<title>NativCode — Problemas reais. Soluções simples.</title> Precifica"),
     "/privacidade/": html("<title>Política de privacidade — NativCode</title>"),
-    "/api/contato/saude": { status: 200, tipo: "application/json; charset=utf-8", corpo: '{"ok":true}' },
+    "/api/contato/saude": {
+      status: 200,
+      tipo: "application/json; charset=utf-8",
+      corpo: '{"ok":true}',
+      cabecalhos: { "Cache-Control": "no-store" },
+    },
   };
 }
 
 /** Página 404 do próprio app (o Nginx serve /404.html com status 404). */
 const naoEncontrada = (corpo) => ({ ...html(corpo), status: 404 });
 
+/** Base HTTPS → base HTTP do mesmo servidor de teste (redirecionamentos de "Endereços"). */
+const HTTP_DE = new Map();
+
 /**
- * Sobe o servidor HTTPS local. `rotas` mapeia caminho → resposta (ou função que recebe o
- * número do pedido àquele caminho); caminhos /nao-existe-* usam `rotas["404"]`.
+ * Sobe o servidor HTTPS local (e um HTTP que só redireciona, no papel da porta 80).
+ * `rotas` mapeia caminho → resposta (ou função que recebe o número do pedido àquele
+ * caminho); caminhos /nao-existe-* usam `rotas["404"]`; /_next/static/* é um arquivo
+ * imutável; /smoke-* (endereço www ou http) responde 301 para a base HTTPS.
+ * `opcoes.cabecalhos` muda os cabeçalhos de toda resposta HTTPS (valor null tira);
+ * `opcoes.estatico` e `opcoes.redirecionar` trocam essas respostas.
  */
-async function servidor(t, rotas) {
+async function servidor(t, rotas, opcoes = {}) {
   const pedidos = [];
+  let base = "";
+  const cabecalhos = (proprios = {}, cache) => {
+    const todos = { ...CABECALHOS, "Cache-Control": cache, ...opcoes.cabecalhos, ...proprios };
+    return Object.fromEntries(Object.entries(todos).filter(([, v]) => v !== null && v !== undefined));
+  };
+  const redirecionar = (req, res) => {
+    const resposta = opcoes.redirecionar?.(req.url) ?? { status: 301, location: `${base}${req.url}` };
+    res.writeHead(resposta.status, resposta.location ? { Location: resposta.location } : {});
+    res.end();
+  };
   const srv = https.createServer(
     { key: fs.readFileSync(chave), cert: fs.readFileSync(certificado) },
     (req, res) => {
       const caminho = req.url.split("?")[0];
       pedidos.push(caminho);
+      if (caminho.startsWith("/smoke-")) return redirecionar(req, res);
+      if (caminho.startsWith("/_next/static/")) {
+        const estatico = opcoes.estatico ?? { "Cache-Control": "public, max-age=31536000, immutable" };
+        res.writeHead(200, { "Content-Type": "application/javascript", ...cabecalhos(estatico) });
+        return res.end("console.log(1)");
+      }
       const chaveRota = caminho.startsWith("/nao-existe-") ? "404" : caminho;
       let resposta = rotas[chaveRota];
       if (typeof resposta === "function") resposta = resposta(pedidos.filter((p) => p === caminho).length);
       resposta ??= { status: 404, tipo: "text/html", corpo: "<center>nginx</center>" };
-      res.writeHead(resposta.status, { "Content-Type": resposta.tipo });
+      res.writeHead(resposta.status, { "Content-Type": resposta.tipo, ...cabecalhos(resposta.cabecalhos, "no-cache") });
       res.end(resposta.corpo);
     },
   );
+  const srvHttp = http.createServer((req, res) => {
+    pedidos.push(`http:${req.url.split("?")[0]}`);
+    redirecionar(req, res);
+  });
   await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
+  await new Promise((ok) => srvHttp.listen(0, "127.0.0.1", ok));
   t.after(() => new Promise((ok) => srv.close(ok)));
-  return { base: `https://localhost:${srv.address().port}`, pedidos };
+  t.after(() => new Promise((ok) => srvHttp.close(ok)));
+  base = `https://localhost:${srv.address().port}`;
+  HTTP_DE.set(base, `http://localhost:${srvHttp.address().port}`);
+  return { base, pedidos };
 }
 
 function smoke(unidade, base, env = {}) {
+  const baseHttp = HTTP_DE.get(base) ?? "http://localhost:9";
   return new Promise((ok) => {
     const filho = spawn(process.execPath, [SCRIPT, unidade], {
       env: {
@@ -85,6 +142,9 @@ function smoke(unidade, base, env = {}) {
         SMOKE_BASE_SITE: base,
         SMOKE_BASE_WWW: base,
         SMOKE_BASE_PRECIFICA: base,
+        SMOKE_BASE_HTTP_SITE: baseHttp,
+        SMOKE_BASE_HTTP_WWW: baseHttp,
+        SMOKE_BASE_HTTP_PRECIFICA: baseHttp,
         SMOKE_INTERVALO_MS: "10",
         ...env,
       },
@@ -95,6 +155,111 @@ function smoke(unidade, base, env = {}) {
     filho.on("close", (status) => ok({ status, saida }));
   });
 }
+
+/** Respostas do site que passam no smoke. */
+const site = () => ({ ...producao(), 404: naoEncontrada("<title>Página não encontrada — NativCode</title>") });
+
+test("site: cabeçalhos, cache, <meta> de CSP, arquivo estático e redirecionamentos → 0", async (t) => {
+  const { base, pedidos } = await servidor(t, site());
+  const r = await smoke("site", base);
+  assert.equal(r.status, 0, r.saida);
+  assert.ok(pedidos.some((p) => p.startsWith("/_next/static/")), "conferiu um arquivo estático");
+  // http://nativcode, http://www e https://www.
+  assert.equal(pedidos.filter((p) => p.startsWith("http:/smoke-")).length, 2);
+  assert.equal(pedidos.filter((p) => p.startsWith("/smoke-")).length, 1);
+  assert.match(r.saida, /cabeçalhos/);
+  assert.match(r.saida, /redireciona/);
+});
+
+for (const [nome, cabecalho] of Object.entries(CABECALHOS)) {
+  test(`site: sem ${nome} → falha`, async (t) => {
+    const { base } = await servidor(t, site(), { cabecalhos: { [nome]: null } });
+    const r = await smoke("site", base, { SMOKE_TENTATIVAS: "1" });
+    assert.equal(r.status, 1, r.saida);
+    assert.match(r.saida, new RegExp(nome, "i"));
+    assert.ok(cabecalho);
+  });
+}
+
+test("site: cabeçalho com valor diferente do contrato → falha", async (t) => {
+  const { base } = await servidor(t, site(), { cabecalhos: { "Strict-Transport-Security": "max-age=60" } });
+  const r = await smoke("site", base, { SMOKE_TENTATIVAS: "1" });
+  assert.equal(r.status, 1, r.saida);
+  assert.match(r.saida, /strict-transport-security.*max-age=60/i);
+});
+
+test("site-api: valor repetido pelo serviço e pelo Nginx (nosniff, nosniff) é aceito", async (t) => {
+  const rotas = producao();
+  rotas["/api/contato/saude"].cabecalhos["X-Content-Type-Options"] = "nosniff, nosniff";
+  const { base } = await servidor(t, rotas);
+  const r = await smoke("site-api", base, { SMOKE_TENTATIVAS: "1" });
+  assert.equal(r.status, 0, r.saida);
+});
+
+test("site-api: sem os cabeçalhos de segurança → falha", async (t) => {
+  const { base } = await servidor(t, producao(), { cabecalhos: { "X-Frame-Options": null } });
+  const r = await smoke("site-api", base, { SMOKE_TENTATIVAS: "1" });
+  assert.equal(r.status, 1, r.saida);
+});
+
+test("site: HTML sem Cache-Control no-cache → falha", async (t) => {
+  const rotas = site();
+  rotas["/privacidade/"] = { ...rotas["/privacidade/"], cabecalhos: { "Cache-Control": "max-age=3600" } };
+  const { base } = await servidor(t, rotas);
+  const r = await smoke("site", base, { SMOKE_TENTATIVAS: "1" });
+  assert.equal(r.status, 1, r.saida);
+  assert.match(r.saida, /no-cache/);
+});
+
+test("site: arquivo de /_next/static/ sem cache imutável → falha", async (t) => {
+  const { base } = await servidor(t, site(), { estatico: { "Cache-Control": "no-cache" } });
+  const r = await smoke("site", base, { SMOKE_TENTATIVAS: "1" });
+  assert.equal(r.status, 1, r.saida);
+  assert.match(r.saida, /immutable/);
+});
+
+test("site: página sem a <meta> de CSP → falha", async (t) => {
+  const rotas = site();
+  rotas["/"] = { ...rotas["/"], corpo: rotas["/"].corpo.replace(/<meta http-equiv[^>]*>/, "") };
+  const { base } = await servidor(t, rotas);
+  const r = await smoke("site", base, { SMOKE_TENTATIVAS: "1" });
+  assert.equal(r.status, 1, r.saida);
+  assert.match(r.saida, /<meta> de CSP/);
+});
+
+test("site: <meta> de CSP com 'unsafe-inline' em scripts → falha", async (t) => {
+  const rotas = site();
+  rotas["/"] = { ...rotas["/"], corpo: rotas["/"].corpo.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'") };
+  const { base } = await servidor(t, rotas);
+  const r = await smoke("site", base, { SMOKE_TENTATIVAS: "1" });
+  assert.equal(r.status, 1, r.saida);
+  assert.match(r.saida, /unsafe-inline/);
+});
+
+test("site: redirecionamento ausente ou para outro endereço → falha", async (t) => {
+  for (const redirecionar of [
+    () => ({ status: 200 }),
+    () => ({ status: 302, location: "https://localhost/" }),
+    (url) => ({ status: 301, location: `https://outro.exemplo.test${url}` }),
+  ]) {
+    const { base } = await servidor(t, site(), { redirecionar });
+    const r = await smoke("site", base, { SMOKE_TENTATIVAS: "1" });
+    assert.equal(r.status, 1, r.saida);
+    assert.match(r.saida, /redireciona/);
+  }
+});
+
+test("precifica: confere o redirecionamento http:// e o arquivo estático", async (t) => {
+  const { base, pedidos } = await servidor(t, {
+    "/": html("<title>Precifica</title>"),
+    404: naoEncontrada("<title>Página não encontrada — Precifica</title>"),
+  });
+  const r = await smoke("precifica", base);
+  assert.equal(r.status, 0, r.saida);
+  assert.equal(pedidos.filter((p) => p.startsWith("http:/smoke-")).length, 1);
+  assert.equal(pedidos.filter((p) => p.startsWith("/smoke-")).length, 0, "sem www no Precifica");
+  assert.ok(pedidos.some((p) => p.startsWith("/_next/static/")));
+});
 
 test("site: páginas, 404 do app e certificado conferidos → 0", async (t) => {
   const { base, pedidos } = await servidor(t, {

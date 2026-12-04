@@ -6,14 +6,18 @@
 //
 // Confere, para a unidade, status, Content-Type e um texto esperado de cada página, a
 // página 404 do próprio app num endereço inexistente, a saúde do serviço de envio e o
-// certificado (cadeia válida para o nome e pelo menos 14 dias até o vencimento). Até
+// certificado (cadeia válida para o nome e pelo menos 14 dias até o vencimento). Também
+// (US4, T043): os cabeçalhos de segurança de toda resposta, `Cache-Control` (HTML
+// `no-cache`, `/_next/static/` imutável), a `<meta>` de CSP das páginas (scripts só por
+// hash) e os redirecionamentos `http://` e `www` de "Endereços". Até
 // SMOKE_TENTATIVAS (3) tentativas, com SMOKE_INTERVALO_MS (5000) entre elas. Não envia
 // mensagem pelo formulário (FR-013). Só imprime endereços públicos e resultados.
 //
 // SMOKE_FALHAR=<unidade> (variável do ambiente `production`, só para o teste de rollback,
 // quickstart §2): a unidade nomeada procura um texto que não existe e falha.
 //
-// Só para os testes: SMOKE_BASE_SITE, SMOKE_BASE_WWW, SMOKE_BASE_PRECIFICA (bases dos
+// Só para os testes: SMOKE_BASE_SITE, SMOKE_BASE_WWW, SMOKE_BASE_PRECIFICA,
+// SMOKE_BASE_HTTP_SITE, SMOKE_BASE_HTTP_WWW, SMOKE_BASE_HTTP_PRECIFICA (bases dos
 // endereços) e SMOKE_AGORA (relógio, ISO 8601).
 //
 // Códigos: 0 passou; 1 falhou em todas as tentativas; 2 pedido recusado.
@@ -29,9 +33,26 @@ const base = {
   site: process.env.SMOKE_BASE_SITE || "https://nativcode.com.br",
   www: process.env.SMOKE_BASE_WWW || "https://www.nativcode.com.br",
   precifica: process.env.SMOKE_BASE_PRECIFICA || "https://precifica.nativcode.com.br",
+  httpSite: process.env.SMOKE_BASE_HTTP_SITE || "http://nativcode.com.br",
+  httpWww: process.env.SMOKE_BASE_HTTP_WWW || "http://www.nativcode.com.br",
+  httpPrecifica: process.env.SMOKE_BASE_HTTP_PRECIFICA || "http://precifica.nativcode.com.br",
 };
 
+/** contracts/cabecalhos.md "Cabeçalhos em toda resposta dos dois domínios". */
+const CABECALHOS = {
+  "strict-transport-security": "max-age=31536000",
+  "content-security-policy": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+  "x-frame-options": "DENY",
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+  "cross-origin-opener-policy": "same-origin",
+};
+const CACHE_HTML = "no-cache";
+const CACHE_ESTATICO = "public, max-age=31536000, immutable";
+
 const inexistente = () => `/nao-existe-${randomBytes(4).toString("hex")}`;
+const redirecionado = () => `/smoke-${randomBytes(4).toString("hex")}?v=1`;
 const HTML = "text/html";
 
 /** Conferências por unidade: páginas (status, tipo, textos) e certificados. */
@@ -43,10 +64,17 @@ const CONFERENCIAS = {
       { base: base.site, caminho: inexistente, status: 404, tipo: HTML, textos: ["Página não encontrada"] },
     ],
     certificados: [base.site, base.www],
+    redirecionamentos: [
+      { de: base.httpSite, para: base.site },
+      { de: base.httpWww, para: base.site },
+      { de: base.www, para: base.site },
+    ],
   },
   "site-api": {
+    // O Cache-Control do serviço é definido por ele (spec 004); os cabeçalhos de segurança, não.
     paginas: [{ base: base.site, caminho: "/api/contato/saude", status: 200, tipo: "application/json", textos: [] }],
     certificados: [base.site],
+    redirecionamentos: [],
   },
   precifica: {
     paginas: [
@@ -55,6 +83,7 @@ const CONFERENCIAS = {
       { base: base.precifica, caminho: inexistente, status: 404, tipo: HTML, textos: ["Precifica"] },
     ],
     certificados: [base.precifica],
+    redirecionamentos: [{ de: base.httpPrecifica, para: base.precifica }],
   },
 };
 
@@ -72,6 +101,36 @@ function recusar(mensagem) {
   process.exit(2);
 }
 
+/** Valor do cabeçalho sem repetições (`nosniff, nosniff` do serviço e do Nginx). */
+function normalizar(/** @type {string} */ valor) {
+  return [...new Set(valor.split(",").map((parte) => parte.trim()))].join(", ");
+}
+
+/** Cabeçalhos de segurança e, quando pedido, o Cache-Control esperado. */
+function conferirCabecalhos(descricao, resposta, cache) {
+  for (const [nome, esperado] of Object.entries(CABECALHOS)) {
+    const recebido = resposta.headers.get(nome);
+    if (recebido === null) return `${descricao}: cabeçalho ${nome} ausente`;
+    if (normalizar(recebido) !== esperado) return `${descricao}: ${nome} "${recebido}", esperado "${esperado}"`;
+  }
+  if (cache && resposta.headers.get("cache-control") !== cache) {
+    return `${descricao}: Cache-Control "${resposta.headers.get("cache-control") ?? ""}", esperado "${cache}"`;
+  }
+  return null;
+}
+
+/** A <meta> de CSP do build: presente e com scripts só por hash. */
+function conferirMetaCsp(descricao, corpo) {
+  const politica = /<meta http-equiv="Content-Security-Policy" content="([^"]*)"/i.exec(corpo)?.[1];
+  if (!politica) return `${descricao}: sem <meta> de CSP`;
+  const scripts = /(?:^|;)\s*script-src([^;]*)/.exec(politica)?.[1] ?? "";
+  if (!/'sha256-/.test(scripts) || /'unsafe-inline'/.test(scripts)) {
+    return `${descricao}: <meta> de CSP sem scripts só por hash (script-src${scripts}; 'unsafe-inline' não é aceito)`;
+  }
+  return null;
+}
+
+/** @returns {Promise<{ falha: string | null, corpo: string }>} */
 async function conferirPagina({ base: origem, caminho, status, tipo, textos }) {
   const url = new URL(typeof caminho === "function" ? caminho() : caminho, origem);
   const descricao = `GET ${url.href}`;
@@ -81,14 +140,57 @@ async function conferirPagina({ base: origem, caminho, status, tipo, textos }) {
     resposta = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(TEMPO_LIMITE_MS) });
     corpo = await resposta.text();
   } catch (erro) {
+    return { falha: `${descricao}: sem resposta (${erro.cause?.code ?? erro.name})`, corpo: "" };
+  }
+  const falha = (texto) => ({ falha: texto, corpo });
+  const recebido = resposta.headers.get("content-type") ?? "";
+  if (resposta.status !== status) return falha(`${descricao}: status ${resposta.status}, esperado ${status}`);
+  if (!recebido.startsWith(tipo)) return falha(`${descricao}: Content-Type "${recebido}", esperado ${tipo}`);
+  const ausente = textos.find((texto) => !corpo.includes(texto));
+  if (ausente) return falha(`${descricao}: texto "${ausente}" ausente`);
+  const ehHtml = tipo === HTML;
+  const problema = conferirCabecalhos(descricao, resposta, ehHtml ? CACHE_HTML : null) ?? (ehHtml ? conferirMetaCsp(descricao, corpo) : null);
+  if (problema) return falha(problema);
+  console.log(`  ok ${descricao} ${status} ${tipo}, cabeçalhos${ehHtml ? ", no-cache e <meta> de CSP" : ""}`);
+  return { falha: null, corpo };
+}
+
+/** Um arquivo de /_next/static/ citado pela página: cabeçalhos e cache imutável. */
+async function conferirEstatico(origem, corpo) {
+  const caminho = /(?:src|href)="(\/_next\/static\/[^"]+)"/.exec(corpo)?.[1];
+  if (!caminho) return `${origem}: a página não cita nenhum arquivo de /_next/static/`;
+  const url = new URL(caminho, origem);
+  const descricao = `GET ${url.href}`;
+  try {
+    const resposta = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(TEMPO_LIMITE_MS) });
+    await resposta.body?.cancel();
+    if (resposta.status !== 200) return `${descricao}: status ${resposta.status}, esperado 200`;
+    const problema = conferirCabecalhos(descricao, resposta, CACHE_ESTATICO);
+    if (problema) return problema;
+  } catch (erro) {
     return `${descricao}: sem resposta (${erro.cause?.code ?? erro.name})`;
   }
-  const recebido = resposta.headers.get("content-type") ?? "";
-  if (resposta.status !== status) return `${descricao}: status ${resposta.status}, esperado ${status}`;
-  if (!recebido.startsWith(tipo)) return `${descricao}: Content-Type "${recebido}", esperado ${tipo}`;
-  const ausente = textos.find((texto) => !corpo.includes(texto));
-  if (ausente) return `${descricao}: texto "${ausente}" ausente`;
-  console.log(`  ok ${descricao} ${status} ${tipo}`);
+  console.log(`  ok ${descricao} imutável`);
+  return null;
+}
+
+/** `301` para o mesmo caminho (e consulta) na base HTTPS canônica. */
+async function conferirRedirecionamento({ de, para }) {
+  const caminho = redirecionado();
+  const url = new URL(caminho, de);
+  const esperado = new URL(caminho, para).href;
+  const descricao = `GET ${url.href}`;
+  try {
+    const resposta = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(TEMPO_LIMITE_MS) });
+    await resposta.body?.cancel();
+    const destino = resposta.headers.get("location") ?? "";
+    if (resposta.status !== 301 || destino !== esperado) {
+      return `${descricao}: redireciona com ${resposta.status} para "${destino}", esperado 301 para ${esperado}`;
+    }
+  } catch (erro) {
+    return `${descricao}: sem resposta (${erro.cause?.code ?? erro.name})`;
+  }
+  console.log(`  ok ${descricao} redireciona 301 → ${esperado}`);
   return null;
 }
 
@@ -125,7 +227,7 @@ if (Number.isNaN(agora.getTime())) recusar("SMOKE_AGORA inválido");
 const falhar = process.env.SMOKE_FALHAR ?? "";
 if (falhar !== "" && !Object.hasOwn(CONFERENCIAS, falhar)) recusar(`SMOKE_FALHAR: ${falhar}`);
 
-const { certificados } = CONFERENCIAS[unidade];
+const { certificados, redirecionamentos } = CONFERENCIAS[unidade];
 let { paginas } = CONFERENCIAS[unidade];
 if (falhar === unidade) {
   console.log(`smoke ${unidade}: SMOKE_FALHAR=${unidade}, falha provocada para o teste de rollback`);
@@ -135,7 +237,13 @@ if (falhar === unidade) {
 for (let tentativa = 1; tentativa <= tentativas; tentativa++) {
   console.log(`smoke ${unidade}: tentativa ${tentativa}/${tentativas}`);
   const falhas = [];
-  for (const pagina of paginas) falhas.push(await conferirPagina(pagina));
+  for (const pagina of paginas) {
+    const { falha, corpo } = await conferirPagina(pagina);
+    falhas.push(falha);
+    // O arquivo estático citado pela página inicial (o mesmo do build no ar).
+    if (!falha && pagina === paginas[0] && pagina.tipo === HTML) falhas.push(await conferirEstatico(pagina.base, corpo));
+  }
+  for (const redirecionamento of redirecionamentos) falhas.push(await conferirRedirecionamento(redirecionamento));
   for (const origem of certificados) falhas.push(await conferirCertificado(origem, agora));
   const encontradas = falhas.filter(Boolean);
   if (encontradas.length === 0) {
