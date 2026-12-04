@@ -200,3 +200,42 @@ test("site-api: deixa fora o link do pnpm deploy para o próprio workspace", (t)
   escrever(pasta, { "index.html": "x" });
   assert.notEqual(empacotar("site", pasta, path.join(base, "site.tar.gz")).status, 0);
 });
+
+test("vínculos físicos viram arquivos comuns no pacote (o servidor recusa entradas de vínculo)", (t) => {
+  // No Linux, o pnpm liga arquivos de conteúdo igual ao mesmo arquivo do store (ex.: os
+  // .d.ts de dist/cjs e dist/esm do nodemailer); o tar grava o segundo como "link to".
+  const base = pastaTemporaria();
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+  const pasta = path.join(base, "pacote");
+  escrever(pasta, {
+    "package.json": "{}",
+    "src/servidor.ts": "",
+    "node_modules/pkg/dist/esm/index.d.ts": "export {};\n",
+  });
+  fs.mkdirSync(path.join(pasta, "node_modules/pkg/dist/cjs"), { recursive: true });
+  fs.linkSync(
+    path.join(pasta, "node_modules/pkg/dist/esm/index.d.ts"),
+    path.join(pasta, "node_modules/pkg/dist/cjs/index.d.ts"),
+  );
+  fs.symlinkSync("pkg", path.join(pasta, "node_modules", "atalho"));
+  const destino = path.join(base, "site-api.tar.gz");
+
+  const resultado = empacotar("site-api", pasta, destino);
+  assert.equal(resultado.status, 0, resultado.stderr);
+  const detalhes = spawnSync("tar", ["-tvzf", destino], { encoding: "utf8" }).stdout;
+  assert.doesNotMatch(detalhes, /^h/m, detalhes);
+  assert.doesNotMatch(detalhes, / link to /, detalhes);
+
+  const extraido = path.join(base, "extraido");
+  fs.mkdirSync(extraido);
+  assert.equal(spawnSync("tar", ["-xzf", destino, "-C", extraido]).status, 0);
+  for (const lado of ["esm", "cjs"]) {
+    const arquivo = path.join(extraido, `node_modules/pkg/dist/${lado}/index.d.ts`);
+    assert.equal(fs.readFileSync(arquivo, "utf8"), "export {};\n");
+    assert.equal(fs.lstatSync(arquivo).nlink, 1);
+  }
+  // Links simbólicos continuam links, com o alvo original.
+  assert.equal(fs.readlinkSync(path.join(extraido, "node_modules/atalho")), "pkg");
+  // A pasta de origem não é alterada.
+  assert.equal(fs.statSync(path.join(pasta, "node_modules/pkg/dist/cjs/index.d.ts")).nlink, 2);
+});
