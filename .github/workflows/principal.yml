@@ -65,7 +65,8 @@ jobs:
       - name: Navegador dos E2E
         run: pnpm --filter @nativcode/precifica-web exec playwright install --with-deps chromium
       - name: E2E
-        run: pnpm exec turbo run test:e2e --filter=@nativcode/site-web --filter=@nativcode/precifica-web
+        # Uma falha num app não interrompe o E2E do outro; o passo falha do mesmo jeito.
+        run: pnpm exec turbo run test:e2e --continue=dependencies-successful --filter=@nativcode/site-web --filter=@nativcode/precifica-web
       - name: Pacotes
         run: |
           P="$RUNNER_TEMP/pacotes"

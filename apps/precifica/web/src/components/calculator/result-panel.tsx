@@ -86,12 +86,12 @@ export function ResultPanel({ result }: { result: PricingResult }) {
         className="@container flex flex-col gap-5 rounded-2xl bg-brand-900 p-[clamp(1.25rem,3vw,1.75rem)] text-white"
       >
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <h2 id={TITULO_ID} className="text-2xl font-bold">
+          <h2 id={TITULO_ID} className="min-w-0 text-2xl font-bold">
             Resultado
           </h2>
           <span
             aria-hidden="true"
-            className="rounded-md bg-accent px-2.5 py-1 text-xs font-bold tracking-[0.08em] text-brand-900 uppercase"
+            className="min-w-0 rounded-md bg-accent px-2.5 py-1 text-xs font-bold tracking-[0.08em] text-brand-900 uppercase"
           >
             {selo(result)}
           </span>

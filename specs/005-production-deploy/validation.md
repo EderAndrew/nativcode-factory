@@ -444,3 +444,48 @@ $ pnpm build
 ```
 
 Os apps não mudaram nesta fase; E2E não rodados de novo (último resultado na T018).
+
+### T026 — primeira execução no PR #6 (run 47370542460)
+
+`verificar` falhou no E2E; os três `publicar-*` ficaram `skipped` (correto em PR).
+Passaram: instalação, `pnpm audit --prod --audit-level high`, lint, typecheck, testes,
+build e instalação do Chromium.
+
+```text
+✘ [celular] e2e/us6-dispositivos.spec.ts:57 › texto a 200% sem rolagem horizontal, com erro e com preço longo
+  Expected: <= 320   Received: 343
+precifica-web: 1 failed, 117 passed
+site-web: 2 "failed" (frame.evaluate: Test ended) — interrompidos pelo turbo depois da falha do Precifica
+```
+
+**Achado (Precifica, spec 002, critério de texto a 200% em 320 px)**: defeito real, que só
+aparece com a fonte padrão do Linux (DejaVu Sans, mais larga que a do macOS). Reproduzido
+na imagem oficial `mcr.microsoft.com/playwright:v1.65.2-noble` com `fonts-dejavu-core`
+(sem ela, a fonte padrão é a WenQuanYi e o teste passa). Já na página inicial, sem digitar
+nada, a página tinha 343 px: título "Resultado" (271 px), selo "Aguardando dados", legendas
+das etapas e o ícone do resumo "Como calculamos". Itens de flex não encolhem abaixo da
+palavra mais longa, então o `overflow-wrap: break-word` do `body` não tinha efeito neles.
+
+Correção (modern-web-guidance "form-factor-adaptation": `break-word` no texto e
+`min-inline-size: 0` nos itens que não são controles; `anywhere` descartado por quebrar
+palavras comuns): `min-w-0` no título e no selo do resultado; legenda das etapas e resumo
+"Como calculamos" em grid com a coluna do texto `minmax(0,1fr)`. Uma primeira tentativa,
+com o texto dentro de um `<span>`, quebrou 10 testes que localizam o resumo pelo texto e
+foi descartada.
+
+```text
+# Linux (container, DejaVu Sans), E2E completo do Precifica
+antes da correção:  1 failed, 117 passed
+depois da correção: 118 passed
+# macOS
+$ pnpm --filter @nativcode/precifica-web run lint        (exit 0)
+$ pnpm --filter @nativcode/precifica-web run typecheck   (exit 0)
+$ pnpm --filter @nativcode/precifica-web exec vitest run
+      Tests  177 passed (177)
+$ pnpm --filter @nativcode/precifica-web exec playwright test
+  118 passed
+```
+
+Workflow: o passo de E2E passou a usar `turbo run test:e2e --continue=dependencies-successful`
+(docs do turbo 2.11.13, `reference/run.mdx`): a falha de um app não interrompe o E2E do
+outro, e o passo continua falhando. `actionlint`: sem erros.
