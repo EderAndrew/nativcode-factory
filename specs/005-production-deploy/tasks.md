@@ -154,7 +154,7 @@ resultado (quickstart §2, linhas US4).
 - [x] T043 [US4] Implementar as conferências de cabeçalhos, cache, CSP e redirecionamentos em `infra/ci/smoke.mjs` até T040 passar
 - [x] T044 [US4] Em `.github/workflows/principal.yml`, no job `verificar`, conferir que os pacotes não contêm `.env` (já em `empacotar.mjs`) e que nenhum arquivo versionado contém chave privada (`-----BEGIN .*PRIVATE KEY-----`); confirmar que nenhum segredo é referenciado fora dos jobs do ambiente `production` e que não há `set -x`
 - [x] T045 [US4] Acrescentar a `infra/README.md` a seção "Segurança": o que a chave pode e não pode fazer, como testar (quickstart §1 item 5: `estado` funciona; `ls`, encaminhamento de porta e unidade inválida recusados), como **revogar** a chave (apagar a linha do `authorized_keys` e o segredo do GitHub) e como trocá-la
-- [ ] T046 [US4] **(responsável)** Executar os cenários US4 do quickstart §2 (`curl -sI` nos dois domínios; navegação com DevTools sem violações; testes da credencial; busca por segredos nos logs dos workflows) e registrar em `validation.md`
+- [x] T046 [US4] **(responsável)** Executar os cenários US4 do quickstart §2 (`curl -sI` nos dois domínios; navegação com DevTools sem violações; testes da credencial; busca por segredos nos logs dos workflows) e registrar em `validation.md`
 
 **Checkpoint**: produção conferida contra o contrato de segurança.
 
