@@ -1,0 +1,202 @@
+// Testes de infra/ci/empacotar.mjs (spec 005, T004; research §1, §6).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+const SCRIPT = path.join(import.meta.dirname, "empacotar.mjs");
+
+function pastaTemporaria() {
+  return fs.mkdtempSync(path.join(os.tmpdir(), "empacotar-"));
+}
+
+function escrever(raiz, arquivos) {
+  for (const [nome, conteudo] of Object.entries(arquivos)) {
+    const destino = path.join(raiz, nome);
+    fs.mkdirSync(path.dirname(destino), { recursive: true });
+    fs.writeFileSync(destino, conteudo);
+  }
+}
+
+function empacotar(unidade, pasta, destino) {
+  return spawnSync(process.execPath, [SCRIPT, unidade, pasta, destino], {
+    encoding: "utf8",
+  });
+}
+
+function cenario(arquivos, unidade = "site") {
+  const base = pastaTemporaria();
+  const pasta = path.join(base, "pacote");
+  fs.mkdirSync(pasta);
+  escrever(pasta, arquivos);
+  const destino = path.join(base, "saida", `${unidade}.tar.gz`);
+  return { base, pasta, destino, resultado: empacotar(unidade, pasta, destino) };
+}
+
+test("gera tar.gz e .sha256 de uma pasta; o SHA-256 bate com crypto", (t) => {
+  const { base, destino, resultado } = cenario({
+    "index.html": "<!doctype html>",
+    "_next/static/a.js": "console.log(1)",
+  });
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+
+  assert.equal(resultado.status, 0, resultado.stderr);
+  assert.ok(fs.existsSync(destino));
+  const esperado = createHash("sha256").update(fs.readFileSync(destino)).digest("hex");
+  const linha = fs.readFileSync(`${destino}.sha256`, "utf8");
+  // Formato do sha256sum: "<hex>  <nome>", conferível com `sha256sum -c`.
+  assert.equal(linha, `${esperado}  site.tar.gz\n`);
+});
+
+test("os caminhos dentro do arquivo são relativos e sem '..'", (t) => {
+  const { base, destino, resultado } = cenario({
+    "index.html": "x",
+    "sub/pasta/arquivo.txt": "y",
+  });
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+  assert.equal(resultado.status, 0, resultado.stderr);
+
+  const lista = spawnSync("tar", ["-tzf", destino], { encoding: "utf8" });
+  assert.equal(lista.status, 0, lista.stderr);
+  const nomes = lista.stdout.split("\n").filter(Boolean);
+  assert.ok(nomes.length > 0);
+  for (const nome of nomes) {
+    assert.ok(!nome.startsWith("/"), `caminho absoluto: ${nome}`);
+    assert.ok(!nome.split("/").includes(".."), `caminho com '..': ${nome}`);
+  }
+  const normalizados = nomes.map((n) => n.replace(/^\.\//, "").replace(/\/$/, ""));
+  assert.ok(normalizados.includes("index.html"));
+  assert.ok(normalizados.includes("sub/pasta/arquivo.txt"));
+  // Sem metadados do macOS (AppleDouble).
+  assert.ok(!nomes.some((n) => path.posix.basename(n).startsWith("._")));
+});
+
+for (const [descricao, arquivos] of [
+  [".env na raiz", { "index.html": "x", ".env": "SEGREDO=1" }],
+  [".env em subpasta", { "index.html": "x", "a/b/.env": "SEGREDO=1" }],
+  [".env.local", { "index.html": "x", ".env.local": "SEGREDO=1" }],
+  ["teste do projeto (.test.ts)", { "index.html": "x", "src/a.test.ts": "test()" }],
+  [".turbo em subpasta", { "index.html": "x", "a/.turbo/log.txt": "log" }],
+]) {
+  test(`recusa pasta com ${descricao} e não gera nada`, (t) => {
+    const { base, destino, resultado } = cenario(arquivos);
+    t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+    assert.notEqual(resultado.status, 0);
+    assert.match(resultado.stderr, /recusad/);
+    assert.ok(!fs.existsSync(destino));
+    assert.ok(!fs.existsSync(`${destino}.sha256`));
+  });
+}
+
+test("aceita .env.example (modelo sem segredos)", (t) => {
+  const { base, resultado } = cenario({ "index.html": "x", ".env.example": "A=" });
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+  assert.equal(resultado.status, 0, resultado.stderr);
+});
+
+test("aceita .test.ts dentro de node_modules (o zod publica os testes dele)", (t) => {
+  const { base, resultado } = cenario(
+    {
+      "package.json": "{}",
+      "src/servidor.ts": "",
+      "node_modules/.pnpm/zod@4/node_modules/zod/src/v3/tests/a.test.ts": "",
+    },
+    "site-api",
+  );
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+  assert.equal(resultado.status, 0, resultado.stderr);
+});
+
+test("recusa .env dentro de node_modules", (t) => {
+  const { base, resultado } = cenario(
+    { "package.json": "{}", "src/servidor.ts": "", "node_modules/pacote/.env": "A=1" },
+    "site-api",
+  );
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+  assert.notEqual(resultado.status, 0);
+});
+
+test("recusa unidade desconhecida", (t) => {
+  const { base, resultado } = cenario({ "index.html": "x" }, "outro");
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+  assert.notEqual(resultado.status, 0);
+});
+
+test("confere o conteúdo mínimo da unidade (contracts/publicar.md, receber passo 5)", (t) => {
+  const semIndex = cenario({ "outra.html": "x" }, "precifica");
+  const api = cenario({ "package.json": "{}", "src/servidor.ts": "", "node_modules/zod/index.js": "" }, "site-api");
+  const apiIncompleta = cenario({ "package.json": "{}" }, "site-api");
+  t.after(() => {
+    for (const c of [semIndex, api, apiIncompleta]) fs.rmSync(c.base, { recursive: true, force: true });
+  });
+  assert.notEqual(semIndex.resultado.status, 0);
+  assert.equal(api.resultado.status, 0, api.resultado.stderr);
+  assert.notEqual(apiIncompleta.resultado.status, 0);
+});
+
+test("recusa link simbólico que aponta para fora da pasta", (t) => {
+  const base = pastaTemporaria();
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+  const pasta = path.join(base, "pacote");
+  escrever(pasta, { "index.html": "x" });
+  fs.symlinkSync("../../fora", path.join(pasta, "link"));
+  const resultado = empacotar("site", pasta, path.join(base, "site.tar.gz"));
+  assert.notEqual(resultado.status, 0);
+  assert.match(resultado.stderr, /recusad/);
+});
+
+test("recusa link que escapa através de outro link e link quebrado", (t) => {
+  const base = pastaTemporaria();
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+  const pasta = path.join(base, "pacote");
+  escrever(pasta, { "index.html": "x" });
+  fs.symlinkSync(".", path.join(pasta, "l"));
+  fs.symlinkSync("l/..", path.join(pasta, "m"));
+  const escapa = empacotar("site", pasta, path.join(base, "a.tar.gz"));
+  assert.notEqual(escapa.status, 0);
+  assert.match(escapa.stderr, /m \(link para fora/);
+
+  fs.rmSync(path.join(pasta, "m"));
+  fs.symlinkSync("nao-existe", path.join(pasta, "quebrado"));
+  const quebrado = empacotar("site", pasta, path.join(base, "b.tar.gz"));
+  assert.notEqual(quebrado.status, 0);
+  assert.match(quebrado.stderr, /quebrado \(link quebrado\)/);
+});
+
+test("aceita link simbólico relativo para dentro da pasta (node_modules do pnpm)", (t) => {
+  const base = pastaTemporaria();
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+  const pasta = path.join(base, "pacote");
+  escrever(pasta, {
+    "package.json": "{}",
+    "src/servidor.ts": "",
+    "node_modules/.pnpm/zod@4/node_modules/zod/index.js": "",
+  });
+  fs.symlinkSync(".pnpm/zod@4/node_modules/zod", path.join(pasta, "node_modules", "zod"));
+  const resultado = empacotar("site-api", pasta, path.join(base, "site-api.tar.gz"));
+  assert.equal(resultado.status, 0, resultado.stderr);
+});
+
+test("site-api: deixa fora o link do pnpm deploy para o próprio workspace", (t) => {
+  const base = pastaTemporaria();
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+  const pasta = path.join(base, "pacote");
+  escrever(pasta, { "package.json": "{}", "src/servidor.ts": "", "node_modules/zod/index.js": "" });
+  const workspace = path.join(pasta, "node_modules", ".pnpm", "node_modules", "@nativcode");
+  fs.mkdirSync(workspace, { recursive: true });
+  fs.symlinkSync("../../../../../../monorepo/apps/site/api", path.join(workspace, "site-api"));
+  const destino = path.join(base, "site-api.tar.gz");
+
+  const resultado = empacotar("site-api", pasta, destino);
+  assert.equal(resultado.status, 0, resultado.stderr);
+  const nomes = spawnSync("tar", ["-tzf", destino], { encoding: "utf8" }).stdout;
+  assert.ok(!nomes.includes("@nativcode"), nomes);
+  assert.ok(nomes.includes("node_modules/zod/index.js"));
+
+  // O mesmo link em outra unidade continua recusado.
+  escrever(pasta, { "index.html": "x" });
+  assert.notEqual(empacotar("site", pasta, path.join(base, "site.tar.gz")).status, 0);
+});

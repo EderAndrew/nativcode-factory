@@ -72,3 +72,115 @@ Correção: `pnpm install --frozen-lockfile` (estado volta a `"dev": true`; nada
 lockfile nem no git). Consequência: depois de todo `pnpm deploy --prod` local, rodar
 `pnpm install --frozen-lockfile`. Na CI o empacotamento é a última etapa do job
 `verificar`, depois dos testes, então não é afetado.
+
+## Phase 2 — Foundational
+
+### T004, T005 — Testes primeiro
+
+Escritos antes do código. Primeira execução, sem `empacotar.mjs` nem `publicar.mjs`:
+
+```text
+$ node --test "infra/**/*.test.mjs"
+ℹ tests 41
+ℹ pass 1        # "recusa unidade desconhecida": passa porque o programa não existe
+ℹ fail 40
+```
+
+Casos acrescentados durante a implementação (cada um escrito e visto falhando antes da
+correção): `.test.ts` dentro de `node_modules` aceito e `.env` dentro dele recusado; link
+do `pnpm deploy` para o próprio workspace fora do pacote; link que escapa através de
+outro link (`l -> .` + `m -> l/..`), link quebrado e vínculo físico recusados.
+
+### T006 — `files` no `site-api` e `pnpm deploy`
+
+`apps/site/api/package.json`: `"files": ["src", "scripts", "!**/*.test.ts"]`.
+
+```text
+$ pnpm --filter @nativcode/site-api deploy --prod --legacy <scratchpad>/deploy-site-api
+$ find . -path ./node_modules -prune -o -print | sort
+.  ./README.md  ./package.json
+./scripts  ./scripts/enviar-teste.ts  ./scripts/verificar.ts
+./src  ./src/configuracao.ts  ./src/contato.ts  ./src/email.ts  ./src/limites.ts
+./src/servidor.ts  ./src/validacao.ts
+$ ls node_modules            # nodemailer -> .pnpm/…, zod -> .pnpm/…, .pnpm/{nodemailer@10.6.3,zod@4.6.7}
+env: 0  turbo: 0  test.ts fora de node_modules: 0  test.ts em node_modules: 196
+```
+
+Sem `.env`, `.turbo`, testes do projeto nem dependências de desenvolvimento. Achados
+(research §6): o zod publica 196 `*.test.ts`; e há o link
+`node_modules/.pnpm/node_modules/@nativcode/site-api` para a pasta do monorepo, recusado
+pelo `empacotar.mjs` na primeira tentativa (`link para fora da pasta`) e agora deixado
+fora do pacote como única exceção. A pasta temporária foi apagada e o estado do
+workspace restaurado:
+
+```text
+$ pnpm install --frozen-lockfile
+$ grep -o '"dev": *[a-z]*' node_modules/.pnpm-workspace-state-v1.json
+"dev": true
+```
+
+### T007 — `infra/ci/empacotar.mjs`
+
+```text
+$ node --test infra/ci/empacotar.test.mjs
+ℹ tests 16
+ℹ pass 16
+ℹ fail 0
+```
+
+Com a saída real do `pnpm deploy`: `site-api.tar.gz` com 1107 entradas, 1,6 MB, nenhuma
+com caminho absoluto, `..`, `._*` ou `@nativcode`.
+
+### T008 — `infra/servidor/publicar.mjs`
+
+```text
+$ node --test infra/servidor/publicar.test.mjs
+ℹ tests 32
+ℹ pass 32
+ℹ fail 0
+ℹ duration_ms 4403
+```
+
+Achados corrigidos durante a implementação:
+
+- `fs.readdirSync({ recursive: true })` segue links para pastas: um pacote com `l -> .`
+  travava o `receber` para sempre (o teste ficou parado até o tempo limite). Troca por
+  um percurso que não entra em links.
+- `fs.realpathSync` resolve `l/..` como texto e aceitava `m -> l/..`, que o sistema (e o
+  Nginx) resolve para fora da versão. Troca por `fs.realpathSync.native`; a mesma
+  conferência física foi para o `empacotar.mjs`.
+
+Publicação de ponta a ponta numa raiz temporária, com os pacotes reais do commit
+`076fde4` (`out/` do site e do Precifica e o `pnpm deploy` do `site-api`; pm2 trocado por
+`/usr/bin/true`):
+
+```text
+empacotar: site site.tar.gz 358726 bytes
+empacotar: precifica precifica.tar.gz 218062 bytes
+receber: conferido receber: extraído receber: site 076fde4… guardado [0]      ativar: no ar [0]
+receber: conferido receber: extraído receber: precifica 076fde4… guardado [0] ativar: no ar [0]
+receber: conferido receber: extraído receber: site-api 076fde4… guardado [0]  ativar: no ar [0]
+$ publicar estado            # site, site-api, precifica: no_ar 076fde4, 1 guardada cada
+$ cd site-api/current && node -e "import('zod'); import('nodemailer')"
+zod function nodemailer function
+servidor.ts ok               # node --check; nenhum .env* na versão
+```
+
+### T009 — Verificação
+
+```text
+$ pnpm test                                   (exit 0)
+ℹ tests 14   ℹ pass 14   ℹ fail 0      # scripts/check-boundaries.test.mjs
+ℹ tests 48   ℹ pass 48   ℹ fail 0      # infra/**/*.test.mjs
+@nativcode/site-web:test:       Test Files 5 passed (5)
+@nativcode/precifica-web:test:  Test Files 4 passed (4)
+@nativcode/site-api:test:       Test Files 7 passed (7)
+ Tasks:    3 successful, 3 total
+
+$ node --test "infra/**/*.test.mjs"          (exit 0)
+ℹ tests 48   ℹ pass 48   ℹ fail 0
+
+$ pnpm lint                                   (exit 0)
+check-boundaries: 5 pacote(s) verificado(s), nenhuma violação.
+ Tasks:    3 successful, 3 total
+```

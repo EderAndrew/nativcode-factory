@@ -110,7 +110,13 @@ foram vistos ficam para o levantamento da preparação (quickstart §1) e estão
 - **Decisão**: na CI, `pnpm --filter @nativcode/site-api deploy --prod --legacy
 <pasta>`, depois empacotar. `apps/site/api/package.json` ganha `"files": ["src",
 "scripts", "!**/*.test.ts"]`, e a CI **recusa** o pacote se encontrar `.env`,
-  `*.test.ts` ou `.turbo` nele.
+  `.turbo` ou link para fora dele, e `*.test.ts` fora de `node_modules`.
+  **(medido, T006)**: o resultado tem só `README.md`, `package.json`, `scripts/`, `src/` e
+  `node_modules/` (1107 entradas, 1,6 MB compactado). Dois achados: o zod publica 196
+  `*.test.ts` dentro de `node_modules` (por isso a recusa vale só fora dele); e o
+  `pnpm deploy --legacy` cria `node_modules/.pnpm/node_modules/@nativcode/site-api`, link
+  para a pasta do monorepo (quebrado no servidor e com o caminho da máquina), que o
+  `empacotar.mjs` deixa fora do pacote — é a única exceção; o serviço não o usa.
 - **Motivo**: FR-009. **(medido)**: sem `--legacy`, o pnpm 11.25.0 recusa
   (`ERR_PNPM_DEPLOY_NONINJECTED_WORKSPACE`); com ele, o resultado tem só `nodemailer` e
   `zod` (11 MB). **Achado de segurança (medido)**: sem `files`, o `pnpm deploy` copiou o
@@ -290,7 +296,7 @@ high`, lint, typecheck, testes, build e E2E de tudo; empacotamento; artefatos) �
 ## 17. Testes
 
 - **Decisão**: `node:test` para `infra/servidor/publicar.test.mjs` (raiz temporária via
-  `NATIVCODE_RAIZ`, `pm2` e verificação de saúde substituídos por stubs no `PATH`/porta
+  `NATIVCODE_RAIZ`, `pm2` falso em `NATIVCODE_PM2` e verificação de saúde em porta
   local), `infra/ci/precisa-publicar.test.mjs` e `infra/ci/smoke.test.mjs` (servidor HTTP local);
   Vitest no `@nativcode/shared-csp-estatica`; nos E2E dos dois apps, um teste que
   registra `securitypolicyviolation` e falha se houver alguma, navegando pelas páginas e
