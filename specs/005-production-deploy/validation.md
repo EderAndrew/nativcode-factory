@@ -736,9 +736,28 @@ site e do site-api foram pulados (SC-004).
 - Precifica publicado de novo (run `47410088777`, 19:40:13Z): `74bb1b6` → `ad7f131`, smoke
   ok, `SMOKE_FALHAR` vazio no passo do smoke.
 
-**Pendente: formulário durante o reinício do `site-api` (NFR-003).** O responsável
+**Formulário durante o reinício do `site-api` (NFR-003): dispensado.** O responsável
 relatou a mensagem de falha no formulário. Porém, entre 19:35Z e 19:41Z, a única execução
 foi a do Precifica (`47410088777`), e não houve nenhum `reverter` nem publicação do
 `site-api` desde 18:57Z. Ou seja, o erro não coincidiu com um reinício do serviço. Às
 19:40Z, `smoke.mjs site-api` passou (saúde `200`). O cenário precisa ser repetido com
 `acao=reverter`, `unidade=site-api`.
+
+Depois de 19:41Z, o responsável enviou o formulário de novo, sem nenhum workflow rodando, e a
+mensagem foi enviada. O erro anterior foi pontual e sem causa identificada: não houve
+reinício do serviço naquele momento.
+
+O cenário do formulário na janela de reinício do `site-api` (`acao=reverter`,
+`unidade=site-api`) **não foi executado em produção**. Nenhuma execução de `reverter` ou
+publicação do `site-api` aconteceu depois de 19:41Z. Em 2026-12-04, o responsável
+dispensou o cenário e pediu para marcar o T036. A dispensa se apoia em:
+
+- testes automáticos da saúde (T029, `publicar.test.mjs`): reinício, espera de `200` em
+  até 10 s, volta do link e código 9 sem resposta, inclusive com conexão recusada;
+- a publicação do `site-api` no merge do PR #11 (run `47402431205`), que passou pela
+  conferência de saúde no servidor e pelo smoke test.
+
+Fica sem medição em produção a mensagem do formulário durante a janela do reinício
+(NFR-003). Para medir depois, o roteiro está no quickstart §2.
+
+**T036 concluído**, com a dispensa acima.
