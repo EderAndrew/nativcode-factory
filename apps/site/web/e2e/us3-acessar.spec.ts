@@ -3,9 +3,8 @@ import { expect, test } from "@playwright/test";
 import { abrir } from "./helpers";
 
 // US3 — Acessar um produto, sem cadastro (spec.md, cenário 3; FR-019, FR-020, NFR-015).
-// O destino e o nome do link de acesso são verificados com o registro de teste em
-// `src/content/derive.test.ts` e `src/components/render.test.tsx`: no estado real não há
-// produto disponível.
+// O destino e o nome do link de acesso ao Precifica (disponível desde a spec 005,
+// FR-027) estão em `us2-produtos.spec.ts` e em `src/components/render.test.tsx`.
 
 for (const rota of ["/", "/privacidade/"]) {
   test.describe(`rota ${rota}`, () => {

@@ -1,0 +1,474 @@
+# infra — publicação em produção
+
+Modelos de configuração do servidor e programas da publicação (spec
+[005](../specs/005-production-deploy/spec.md), [ADR 0008](../docs/adr/0008-production-deploy.md)).
+Não é pacote do workspace. A CI **nunca** aplica nada desta pasta ao servidor: Nginx,
+certificados, conta e pm2 são preparados à mão, uma vez, pelo responsável, seguindo este
+arquivo.
+
+```text
+infra/
+├── ci/empacotar.mjs           # tar.gz + .sha256 de uma unidade (roda na CI ou à mão)
+├── ci/precisa-publicar.mjs    # a unidade mudou desde a versão no ar? (research §2)
+├── ci/smoke.mjs               # verificação depois de publicar, de fora (research §12)
+├── servidor/publicar.mjs      # comando forçado da chave da CI (contracts/publicar.md)
+├── servidor/ecosystem.config.cjs   # pm2 da conta nativcode
+└── nginx/                     # um arquivo por domínio + cabeçalhos comuns
+```
+
+O servidor já roda outro sistema em produção. Nenhum passo abaixo altera o `nginx.conf`
+global, o Node, o pm2 ou os certificados desse sistema. Em caso de dúvida, pare e
+confira com o levantamento (spec 005, quickstart §1, item 1).
+
+Convenções: `$` roda no computador do responsável; `#` roda no servidor com a conta de
+administrador (com `sudo`). `<…>` é um valor a preencher; nenhum deles (IP, chave,
+e-mail, senha) vai para o repositório, para o `validation.md` ou para o chat.
+
+## Preparação do servidor
+
+Uma vez, na ordem. Cada passo tem **fazer**, **conferir** e **desfazer**.
+
+Antes de começar, copie a pasta `infra/` do commit da `main` que será publicado para o
+servidor com o seu acesso de administrador, por exemplo:
+
+```sh
+$ scp -r infra <admin>@<servidor>:/tmp/nativcode-infra
+```
+
+### 1. DNS
+
+**Fazer**: no painel do domínio, registros `A` de `nativcode.com.br`,
+`www.nativcode.com.br` e `precifica.nativcode.com.br` para o IPv4 do VPS. Registro
+`AAAA` só se o IPv6 do VPS estiver configurado e respondendo (o Let's Encrypt usa o IPv6
+quando existe).
+
+**Conferir**:
+
+```sh
+$ dig +short nativcode.com.br A
+$ dig +short www.nativcode.com.br A
+$ dig +short precifica.nativcode.com.br A
+# hostname -I            # o mesmo endereço aparece aqui
+# ufw status             # 80 e 443 liberados (se o ufw estiver ativo)
+```
+
+**Desfazer**: apagar os registros criados.
+
+### 2. Conta `nativcode` e pastas
+
+**Fazer**:
+
+```sh
+# useradd --create-home --shell /bin/bash nativcode
+# passwd -l nativcode
+# install -d -o nativcode -g nativcode -m 755 /srv/nativcode
+# install -d -o root -g nativcode -m 750 /etc/nativcode
+# install -d -o root -g root -m 755 /var/www/letsencrypt
+```
+
+Sem senha e fora de qualquer grupo administrativo; escreve só em `/srv/nativcode` e no
+próprio `~/.pm2` (spec 005, `data-model.md` Conta e credencial de publicação e Layout
+completo no servidor).
+
+**Conferir**:
+
+```sh
+# id nativcode                     # só o grupo nativcode (sem sudo, adm, docker…)
+# passwd -S nativcode              # "L" (bloqueada)
+# sudo -l -U nativcode             # "not allowed to run sudo"
+# stat -c '%U:%G %a %n' /srv/nativcode /etc/nativcode /var/www/letsencrypt
+```
+
+**Desfazer**: `# userdel -r nativcode && rm -rf /srv/nativcode /etc/nativcode`.
+
+### 3. Node 24 e pm2 7.1.3 próprios
+
+Separados do Node e do pm2 do outro sistema (research §5).
+
+**Fazer** (`<v24.x.y>` = a versão 24 mais recente em
+`https://nodejs.org/dist/latest-v24.x/`):
+
+```sh
+# uname -m                                   # x86_64
+# V=<v24.x.y>; cd "$(mktemp -d)"
+# curl -fsSLO "https://nodejs.org/dist/$V/node-$V-linux-x64.tar.xz"
+# curl -fsSLO "https://nodejs.org/dist/$V/SHASUMS256.txt"
+# curl -fsSLO "https://nodejs.org/dist/$V/SHASUMS256.txt.sig"
+# curl -fsSLo pubring.kbx https://github.com/nodejs/release-keys/raw/HEAD/gpg-only-active-keys/pubring.kbx
+# gpgv --keyring=./pubring.kbx SHASUMS256.txt.sig SHASUMS256.txt     # "Good signature"
+# grep " node-$V-linux-x64.tar.xz\$" SHASUMS256.txt | sha256sum -c -   # "OK"
+# install -d -m 755 /opt/nativcode
+# tar -xJf "node-$V-linux-x64.tar.xz" -C /opt/nativcode --no-same-owner
+# ln -sfn "node-$V-linux-x64" /opt/nativcode/node
+# env PATH=/opt/nativcode/node/bin:/usr/bin:/bin \
+    npm install -g --prefix /opt/nativcode/pm2 pm2@7.1.3
+# echo 'export PATH=/opt/nativcode/node/bin:/opt/nativcode/pm2/bin:$PATH' >> /home/nativcode/.profile
+# install -o nativcode -g nativcode -m 644 /tmp/nativcode-infra/servidor/ecosystem.config.cjs /home/nativcode/
+# systemctl list-unit-files 'pm2-*'          # anote; pm2-nativcode não pode existir ainda
+# env PATH=/opt/nativcode/node/bin:/usr/bin:/bin \
+    /opt/nativcode/pm2/bin/pm2 startup systemd -u nativcode --hp /home/nativcode
+# sudo -iu nativcode pm2 save                # lista vazia por enquanto
+```
+
+O serviço só é iniciado na primeira publicação do `site-api` (o `publicar.mjs` roda
+`pm2 startOrRestart ~/ecosystem.config.cjs --only nativcode-site-api` e `pm2 save`).
+
+**Conferir**:
+
+```sh
+# /opt/nativcode/node/bin/node -v            # v24.x.y
+# sudo -iu nativcode node -v                 # o mesmo
+# sudo -iu nativcode pm2 -v                  # 7.1.3
+# systemctl is-enabled pm2-nativcode         # enabled
+# systemctl list-unit-files 'pm2-*'          # as do outro sistema continuam iguais
+# node -v; pm2 -v                            # na conta do outro sistema: versões de antes
+```
+
+**Desfazer**:
+
+```sh
+# env PATH=/opt/nativcode/node/bin:/usr/bin:/bin \
+    /opt/nativcode/pm2/bin/pm2 unstartup systemd -u nativcode
+# rm -rf /opt/nativcode /home/nativcode/.pm2 /home/nativcode/ecosystem.config.cjs
+# sed -i '\#/opt/nativcode/node/bin#d' /home/nativcode/.profile
+```
+
+### 4. Programa de publicação e chave da CI
+
+**Fazer**, no servidor:
+
+```sh
+# install -d -o root -g root -m 755 /usr/local/lib/nativcode
+# install -o root -g root -m 644 /tmp/nativcode-infra/servidor/publicar.mjs /usr/local/lib/nativcode/publicar.mjs
+# sshd -T | grep -Ei '^(permituserenvironment|acceptenv|allowusers|allowgroups)'
+```
+
+O `sshd -T` precisa mostrar `permituserenvironment no` e um `acceptenv` sem variáveis
+`NATIVCODE_*` (padrão do Ubuntu: `LANG LC_*`); se houver `allowusers` ou `allowgroups`,
+inclua `nativcode` nele (contracts/publicar.md).
+
+No seu computador, uma chave exclusiva da publicação, sem senha (vai para o segredo
+`DEPLOY_SSH_KEY` do GitHub na US2, e depois a cópia local é apagada):
+
+```sh
+$ ssh-keygen -t ed25519 -C nativcode-ci -N "" -f ./nativcode-ci
+$ cat ./nativcode-ci.pub
+```
+
+No servidor, o `authorized_keys` fica com o `root` (a conta `nativcode` não consegue
+alterá-lo) e a chave só executa o `publicar.mjs`:
+
+```sh
+# install -d -o root -g root -m 755 /home/nativcode/.ssh
+# printf '%s %s\n' 'restrict,command="/opt/nativcode/node/bin/node /usr/local/lib/nativcode/publicar.mjs"' '<conteúdo de nativcode-ci.pub>' > /home/nativcode/.ssh/authorized_keys
+# chown root:root /home/nativcode/.ssh/authorized_keys && chmod 644 /home/nativcode/.ssh/authorized_keys
+```
+
+**Conferir**:
+
+```sh
+# sudo -u nativcode -H /opt/nativcode/node/bin/node /usr/local/lib/nativcode/publicar.mjs estado   # JSON com no_ar null
+# sudo -u nativcode touch /usr/local/lib/nativcode/publicar.mjs                                   # Permission denied
+$ ssh -i ./nativcode-ci nativcode@<servidor> estado       # o mesmo JSON
+$ ssh -i ./nativcode-ci nativcode@<servidor> ls           # "pedido recusado (código 2)"
+$ ssh -i ./nativcode-ci nativcode@<servidor>              # "pedido recusado"; nenhum shell
+$ ssh -i ./nativcode-ci -N -L 10022:localhost:22 nativcode@<servidor>
+$ ssh -p 10022 localhost                                  # em outro terminal: recusado
+```
+
+**Desfazer** (também é a revogação da chave, se ela vazar):
+`# rm /home/nativcode/.ssh/authorized_keys` e apagar o segredo `DEPLOY_SSH_KEY` do
+GitHub. O programa: `# rm -r /usr/local/lib/nativcode`.
+
+### 5. Certificados (Let's Encrypt, `certonly --webroot`)
+
+Os `server` 443 dos arquivos de `infra/nginx/` apontam para os certificados, então eles
+vêm antes. `certonly --webroot` não edita nenhum arquivo do Nginx (o modo `--nginx`
+reescreveria configurações, inclusive as do outro sistema).
+
+**Fazer**:
+
+```sh
+# certbot --version || apt install certbot     # sem python3-certbot-nginx
+# certbot certificates                         # anote os certificados do outro sistema
+# tee /etc/nginx/conf.d/nativcode-acme.conf >/dev/null <<'EOF'
+server {
+    listen 80;
+    listen [::]:80;
+    server_name nativcode.com.br www.nativcode.com.br precifica.nativcode.com.br;
+    location ^~ /.well-known/acme-challenge/ { root /var/www/letsencrypt; default_type text/plain; }
+    location / { return 404; }
+}
+EOF
+# nginx -t && systemctl reload nginx
+# certbot certonly --webroot -w /var/www/letsencrypt --cert-name nativcode.com.br \
+    -d nativcode.com.br -d www.nativcode.com.br \
+    --deploy-hook 'nginx -t && systemctl reload nginx'
+# certbot certonly --webroot -w /var/www/letsencrypt --cert-name precifica.nativcode.com.br \
+    -d precifica.nativcode.com.br \
+    --deploy-hook 'nginx -t && systemctl reload nginx'
+```
+
+Se o certbot pedir um e-mail de aviso, use o do responsável (fica só na conta do
+certbot no servidor). O arquivo `nativcode-acme.conf` é removido no passo 6.
+
+**Conferir**:
+
+```sh
+# certbot certificates                 # os dois novos, com nomes e validade; os outros iguais
+# certbot renew --dry-run              # "Congratulations, all simulated renewals succeeded"
+# systemctl list-timers | grep -i certbot   # renovação automática agendada
+```
+
+**Desfazer**: `# certbot delete --cert-name nativcode.com.br` (e
+`precifica.nativcode.com.br`); `# rm /etc/nginx/conf.d/nativcode-acme.conf && nginx -t &&
+systemctl reload nginx`.
+
+### 6. Nginx
+
+**Fazer**: primeiro, veja como o servidor organiza as configurações e se o cache de
+arquivos está ligado:
+
+```sh
+# ls /etc/nginx/sites-enabled /etc/nginx/conf.d
+# grep -Rn open_file_cache /etc/nginx/nginx.conf /etc/nginx/conf.d /etc/nginx/sites-enabled
+# nginx -v
+```
+
+Se `open_file_cache` aparecer ativo no `http {}`, descomente `open_file_cache off;` nos
+dois arquivos (a troca de versão precisa ser vista na hora, research §3). Ajuste HTTP/2
+conforme a versão (comentário no topo de `nativcode.com.br.conf`). Depois:
+
+```sh
+# install -o root -g root -m 644 /tmp/nativcode-infra/nginx/nativcode-cabecalhos.conf /etc/nginx/snippets/
+# install -o root -g root -m 644 /tmp/nativcode-infra/nginx/nativcode.com.br.conf /etc/nginx/sites-available/
+# install -o root -g root -m 644 /tmp/nativcode-infra/nginx/precifica.nativcode.com.br.conf /etc/nginx/sites-available/
+# ln -s ../sites-available/nativcode.com.br.conf /etc/nginx/sites-enabled/
+# ln -s ../sites-available/precifica.nativcode.com.br.conf /etc/nginx/sites-enabled/
+# rm /etc/nginx/conf.d/nativcode-acme.conf
+# nginx -t && systemctl reload nginx
+```
+
+(Se o servidor usa só `conf.d/`, copie os dois arquivos de domínio para lá em vez de
+`sites-available` + link.) Recarregue **só** se o `nginx -t` passar.
+
+**Conferir** (antes da primeira publicação as páginas dão `404`; o que importa são os
+redirecionamentos, o certificado e os cabeçalhos):
+
+```sh
+$ curl -sI http://nativcode.com.br/x | grep -Ei '^(HTTP|location)'          # 301 → https://nativcode.com.br/x
+$ curl -sI https://www.nativcode.com.br/x | grep -Ei '^(HTTP|location)'     # 301 → https://nativcode.com.br/x
+$ curl -sI http://precifica.nativcode.com.br/ | grep -Ei '^(HTTP|location)' # 301 → https://precifica…
+$ curl -sI https://nativcode.com.br/ | grep -Ei '^(strict|x-frame|content-security)'
+$ curl -sI http://<domínio do outro sistema>/                                # responde como antes
+```
+
+**Desfazer**: remover os dois links de `sites-enabled` e os três arquivos instalados;
+`# nginx -t && systemctl reload nginx`.
+
+### 7. Arquivo de ambiente do serviço de envio
+
+Fora de qualquer versão; a publicação nunca o lê nem o escreve (spec 005,
+`data-model.md` Arquivo de ambiente do serviço de envio).
+
+**Fazer**:
+
+```sh
+# install -o root -g nativcode -m 640 /dev/null /etc/nativcode/site-api.env
+# sudoedit /etc/nativcode/site-api.env
+```
+
+Conteúdo: as variáveis de `apps/site/api/.env.example` (`CONTATO_DESTINO`, `SMTP_HOST`,
+`SMTP_PORTA`, `SMTP_USUARIO`, `SMTP_SENHA`), mais `ORIGEM_PERMITIDA=https://nativcode.com.br`
+e `PORTA=4310`. Os valores reais ficam só neste arquivo; nunca os cole no chat, em
+commits ou no `validation.md`.
+
+**Conferir** (sem imprimir o conteúdo):
+
+```sh
+# stat -c '%U:%G %a' /etc/nativcode/site-api.env      # root:nativcode 640
+# sudo -u nativcode test -r /etc/nativcode/site-api.env && echo legível
+# grep -c '=' /etc/nativcode/site-api.env              # 7 variáveis
+```
+
+**Desfazer**: `# rm /etc/nativcode/site-api.env`.
+
+## Publicação manual
+
+Primeira subida (antes da automação da US2) e caminho de emergência sem GitHub. Usa o
+seu acesso de administrador, **nunca** a chave da CI. A ordem é `site-api`, `precifica`
+e, só depois de "Verificar o envio", `site`.
+
+### 1. Verificação obrigatória (Constitution), no seu computador
+
+A partir de um checkout limpo do commit a publicar. Se qualquer comando falhar, **não
+publique**.
+
+```sh
+$ git fetch origin && git switch --detach <commit>
+$ git status --short                       # vazio
+$ nvm use && pnpm install --frozen-lockfile
+$ pnpm audit --prod --audit-level high
+$ pnpm lint && pnpm typecheck && pnpm test && pnpm build
+$ pnpm --filter @nativcode/precifica-web exec playwright install chromium   # uma vez por máquina
+$ pnpm exec turbo run test:e2e --filter=@nativcode/site-web --filter=@nativcode/precifica-web
+```
+
+### 2. Pacotes
+
+```sh
+$ C=$(git rev-parse HEAD); P=$(mktemp -d)
+$ pnpm --filter @nativcode/site-api deploy --prod --legacy "$P/site-api"
+$ node infra/ci/empacotar.mjs site-api "$P/site-api" "$P/site-api.tar.gz"
+$ node infra/ci/empacotar.mjs precifica apps/precifica/web/out "$P/precifica.tar.gz"
+$ node infra/ci/empacotar.mjs site apps/site/web/out "$P/site.tar.gz"
+$ pnpm install --frozen-lockfile           # o pnpm deploy --prod altera o estado do workspace
+$ echo "$C"; ls "$P"
+$ scp "$P"/*.tar.gz "$P"/*.tar.gz.sha256 <admin>@<servidor>:/tmp/
+```
+
+### 3. No servidor
+
+```sh
+# pub() { sudo -u nativcode -H /opt/nativcode/node/bin/node /usr/local/lib/nativcode/publicar.mjs "$@"; }
+# C=<commit de 40 caracteres>
+# for u in site-api precifica; do
+    pub receber "$u" "$C" "$(cut -d' ' -f1 "/tmp/$u.tar.gz.sha256")" < "/tmp/$u.tar.gz" &&
+    pub ativar "$u" "$C" || break
+  done
+# pub estado
+```
+
+Cada `receber` confere o SHA-256 e o conteúdo antes de gravar; cada `ativar` troca a
+versão no ar de uma vez (códigos de saída em
+[contracts/publicar.md](../specs/005-production-deploy/contracts/publicar.md)). A
+primeira ativação do `site-api` inicia o serviço no pm2 da conta `nativcode`.
+
+### 4. Verificar o envio
+
+Antes de publicar o site (spec 004, FR-020), no servidor, como `nativcode`:
+
+```sh
+# sudo -iu nativcode bash -c 'cd /srv/nativcode/site-api/current && node --env-file=/etc/nativcode/site-api.env scripts/verificar.ts'      # ok
+# sudo -iu nativcode bash -c 'cd /srv/nativcode/site-api/current && node --env-file=/etc/nativcode/site-api.env scripts/enviar-teste.ts'  # enviado
+# sudo -iu nativcode pm2 ls                                  # nativcode-site-api online
+# curl -s http://127.0.0.1:4310/api/contato/saude            # 200
+```
+
+Confira que a mensagem "[Site NativCode] Mensagem de teste" chegou à caixa de entrada.
+
+### 5. Site
+
+No seu computador, com o mesmo commit:
+
+```sh
+$ pnpm --filter @nativcode/site-web verify:release -- --envio-confirmado
+```
+
+No servidor:
+
+```sh
+# pub receber site "$C" "$(cut -d' ' -f1 /tmp/site.tar.gz.sha256)" < /tmp/site.tar.gz && pub ativar site "$C"
+# pub estado
+```
+
+### 6. Limpeza
+
+```sh
+# rm /tmp/site-api.tar.gz* /tmp/precifica.tar.gz* /tmp/site.tar.gz*
+$ rm -rf "$P"
+```
+
+## GitHub
+
+A publicação automática (`.github/workflows/principal.yml`, contrato em
+[contracts/workflow.md](../specs/005-production-deploy/contracts/workflow.md)) roda a
+verificação em todo PR e push para a `main` e, só no push e no `workflow_dispatch` da
+`main`, publica cada unidade que mudou desde a versão no ar. Os passos abaixo são feitos
+uma vez, pelo responsável, em **Settings** do repositório. Nenhum valor vai para o
+repositório nem para o chat.
+
+### 1. Ambiente `production`
+
+**Fazer**: Settings → Environments → New environment → `production`. Em "Deployment
+branches and tags", escolher "Selected branches and tags" e adicionar só `main`. Sem
+"Required reviewers" (a publicação é automática depois do merge; a revisão acontece no PR).
+
+**Conferir**: a página do ambiente mostra a regra `main` e nenhuma outra branch.
+
+**Desfazer**: apagar o ambiente (apaga junto os segredos e variáveis dele; os jobs de
+publicação passam a falhar sem acesso ao servidor).
+
+### 2. Segredos e variáveis do ambiente
+
+Todos **no ambiente `production`**, nunca nos segredos do repositório (o job `verificar`
+e os PRs não os recebem):
+
+| Nome                 | Tipo     | Valor                                                                                   |
+| -------------------- | -------- | --------------------------------------------------------------------------------------- |
+| `DEPLOY_SSH_KEY`     | segredo  | Conteúdo de `./nativcode-ci` (chave privada gerada em "Programa de publicação e chave") |
+| `DEPLOY_HOST`        | segredo  | Endereço do servidor, o **mesmo** usado no `ssh-keyscan` abaixo                         |
+| `DEPLOY_KNOWN_HOSTS` | segredo  | Saída do `ssh-keyscan` conferida                                                        |
+| `DEPLOY_PORT`        | variável | Porta SSH, se não for 22                                                                |
+
+A chave é a exclusiva da publicação (ed25519, sem senha, comentário `nativcode-ci`),
+instalada no servidor com `restrict,command=…`. Se ainda não existir, gere-a como em
+"Programa de publicação e chave da CI" e instale a parte pública lá antes de seguir.
+
+`DEPLOY_KNOWN_HOSTS`, no seu computador:
+
+```sh
+$ ssh-keyscan -t ed25519 -p <porta> <servidor> > ./known_hosts_nativcode
+$ ssh-keygen -lf ./known_hosts_nativcode            # impressão digital SHA256:…
+```
+
+e, **pelo console do painel do VPS** (não por SSH, que é o que se quer conferir):
+
+```sh
+# ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub   # a mesma SHA256:…
+```
+
+Só com as duas impressões iguais, cole o conteúdo de `./known_hosts_nativcode` no segredo.
+Depois de criar os três segredos:
+
+```sh
+$ rm ./nativcode-ci ./nativcode-ci.pub ./known_hosts_nativcode
+```
+
+**Conferir**: Settings → Environments → `production` lista `DEPLOY_SSH_KEY`,
+`DEPLOY_HOST` e `DEPLOY_KNOWN_HOSTS` em "Environment secrets" e nenhum deles em
+Settings → Secrets and variables → Actions → "Repository secrets". Um
+`workflow_dispatch` com `acao=publicar` e uma unidade já no ar mostra, no job dela,
+"Versão no ar" com o commit atual (a conexão e o `known_hosts` funcionam), e a decisão
+"pedido manual".
+
+**Desfazer**: apagar os segredos. Se a chave vazar, revogá-la no servidor (apagar a linha
+do `authorized_keys`, "Programa de publicação e chave da CI") e só depois gerar outra.
+
+### 3. Proteção da branch `main`
+
+**Fazer**: Settings → Rules → Rulesets → New branch ruleset, alvo `main`, com "Restrict
+deletions", "Block force pushes", "Require a pull request before merging" e "Require
+status checks to pass" com a verificação `verificar` (aparece na lista depois de rodar
+uma vez num PR). Sem lista de bypass.
+
+**Conferir**: um `git push origin main` direto é recusado; um PR com a verificação
+falhando não mostra o botão de merge habilitado.
+
+**Desfazer**: desativar o ruleset (Enforcement status: Disabled).
+
+### Como a publicação decide
+
+Em cada job de publicação: `estado <unidade>` no servidor → `infra/ci/precisa-publicar.mjs
+<unidade> <no-ar> <commit>` → se sim, `receber` e `ativar` → `infra/ci/smoke.mjs
+<unidade>`. Sem mudança na unidade, o job termina com sucesso e o resumo do workflow
+mostra "Sem mudança desde `<commit>`". O `site-api` publica antes do `site`; o
+`precifica` publica em paralelo. Para republicar sem mudança: Actions → principal → Run
+workflow, `acao=publicar` e a unidade.
+
+Para conferir à mão a decisão de uma unidade (na raiz do repositório, com histórico):
+
+```sh
+$ node infra/ci/precisa-publicar.mjs precifica <commit-no-ar> "$(git rev-parse HEAD)"
+$ node infra/ci/smoke.mjs precifica           # contra os endereços públicos
+```

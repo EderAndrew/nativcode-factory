@@ -67,10 +67,14 @@ describe("secaoProdutos", () => {
     expect(secaoProdutos([])).toEqual({ estado: "vazia" });
   });
 
-  it("com o registro real (Precifica nao-publicado), a seção fica vazia", () => {
+  it("com o registro real (Precifica disponivel, spec 005 FR-027), lista o Precifica", () => {
     const precifica = produtos.find((p) => p.id === "precifica");
-    expect(precifica?.situacao).toBe("nao-publicado");
-    expect(secaoProdutos(produtos)).toEqual({ estado: "vazia" });
+    expect(precifica?.situacao).toBe("disponivel");
+    expect(precifica?.url).toBe("https://precifica.nativcode.com.br");
+    const secao = secaoProdutos(produtos);
+    expect(secao.estado === "lista" && secao.produtos.map((p) => p.id)).toEqual(
+      ["precifica"],
+    );
   });
 });
 
@@ -212,10 +216,12 @@ describe("registro de teste com dois produtos (US7)", () => {
     });
   });
 
-  it("estado real: sem makesOffer e nunca com email (spec 004)", () => {
+  it("estado real: o Precifica em makesOffer e nunca com email (spec 004; spec 005 FR-027)", () => {
     const dados = dadosEstruturados(site, produtos);
     expect(dados).not.toHaveProperty("email");
-    expect(dados).not.toHaveProperty("makesOffer");
+    expect(dados.makesOffer?.map((o) => o.itemOffered.url)).toEqual([
+      "https://precifica.nativcode.com.br",
+    ]);
   });
 
   it("serializarJsonLd escapa < (nada fecha o <script>) e continua JSON válido", () => {

@@ -1,0 +1,509 @@
+# Validação — 005 Publicação em produção e deploy contínuo
+
+Registro da saída real de cada verificação de `tasks.md`. Caminhos absolutos da máquina
+local foram substituídos por caminhos relativos à raiz do repositório. Nenhum segredo,
+endereço do servidor, chave, destino do contato ou dado pessoal é registrado.
+
+- **Data de início**: 2026-12-04
+- **Branch**: `005-production-deploy`
+- **Commit base**: `ec3e758` (main); `7863896` (spec, plano, tarefas e ADR 0008) é o HEAD
+  no início da implementação. A branch contém os commits da 004, ainda fora da `main`.
+- **Executor**: agente (Claude Code)
+
+```text
+$ nvm use
+$ node -v
+v24.23.0
+
+$ pnpm -v
+11.25.0
+
+$ ./node_modules/.bin/turbo --version
+2.11.13
+```
+
+## Phase 1 — Setup
+
+### T001 — ADR 0008 aceito
+
+O responsável aceitou o ADR 0008 em 2026-12-04 (resposta "Aceito" à pergunta de aceite,
+com o resumo da decisão). Status atualizado em `docs/adr/0008-production-deploy.md` e no
+índice `docs/adr/README.md`.
+
+### T002 — Este arquivo
+
+Criado em 2026-12-04 com o cabeçalho acima.
+
+### T003 — Testes de `infra/` no `pnpm test`
+
+`package.json` da raiz:
+
+```json
+"test": "node --test scripts/check-boundaries.test.mjs && node --test \"infra/**/*.test.mjs\" && turbo run test"
+```
+
+Sem nenhum arquivo em `infra/`, o padrão não falha:
+
+```text
+$ node --test "infra/**/*.test.mjs"
+ℹ tests 0
+ℹ pass 0
+ℹ fail 0
+(exit 0)
+```
+
+`pnpm test` completo (exit 0):
+
+```text
+ℹ tests 14   ℹ pass 14   ℹ fail 0      # scripts/check-boundaries.test.mjs
+ℹ tests 0    ℹ pass 0    ℹ fail 0      # infra/**/*.test.mjs (nenhum ainda)
+@nativcode/site-web:test:       Test Files 5 passed (5)   Tests 44 passed (44)
+@nativcode/precifica-web:test:  Test Files 4 passed (4)   Tests 177 passed (177)
+@nativcode/site-api:test:       Test Files 7 passed (7)   Tests 83 passed (83)
+ Tasks:    3 successful, 3 total
+```
+
+**Achado (afeta T006 e o caminho manual T015)**: a primeira execução de `pnpm test`
+falhou com `ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY`: a verificação de dependências do
+pnpm tentou rodar `pnpm install --prod`. Causa: o teste de
+`pnpm --filter @nativcode/site-api deploy --prod --legacy` feito no plano (research §6)
+gravou `"dev": false` em `node_modules/.pnpm-workspace-state-v1.json` do workspace.
+Correção: `pnpm install --frozen-lockfile` (estado volta a `"dev": true`; nada mudou no
+lockfile nem no git). Consequência: depois de todo `pnpm deploy --prod` local, rodar
+`pnpm install --frozen-lockfile`. Na CI o empacotamento é a última etapa do job
+`verificar`, depois dos testes, então não é afetado.
+
+## Phase 2 — Foundational
+
+### T004, T005 — Testes primeiro
+
+Escritos antes do código. Primeira execução, sem `empacotar.mjs` nem `publicar.mjs`:
+
+```text
+$ node --test "infra/**/*.test.mjs"
+ℹ tests 41
+ℹ pass 1        # "recusa unidade desconhecida": passa porque o programa não existe
+ℹ fail 40
+```
+
+Casos acrescentados durante a implementação (cada um escrito e visto falhando antes da
+correção): `.test.ts` dentro de `node_modules` aceito e `.env` dentro dele recusado; link
+do `pnpm deploy` para o próprio workspace fora do pacote; link que escapa através de
+outro link (`l -> .` + `m -> l/..`), link quebrado e vínculo físico recusados.
+
+### T006 — `files` no `site-api` e `pnpm deploy`
+
+`apps/site/api/package.json`: `"files": ["src", "scripts", "!**/*.test.ts"]`.
+
+```text
+$ pnpm --filter @nativcode/site-api deploy --prod --legacy <scratchpad>/deploy-site-api
+$ find . -path ./node_modules -prune -o -print | sort
+.  ./README.md  ./package.json
+./scripts  ./scripts/enviar-teste.ts  ./scripts/verificar.ts
+./src  ./src/configuracao.ts  ./src/contato.ts  ./src/email.ts  ./src/limites.ts
+./src/servidor.ts  ./src/validacao.ts
+$ ls node_modules            # nodemailer -> .pnpm/…, zod -> .pnpm/…, .pnpm/{nodemailer@10.6.3,zod@4.6.7}
+env: 0  turbo: 0  test.ts fora de node_modules: 0  test.ts em node_modules: 196
+```
+
+Sem `.env`, `.turbo`, testes do projeto nem dependências de desenvolvimento. Achados
+(research §6): o zod publica 196 `*.test.ts`; e há o link
+`node_modules/.pnpm/node_modules/@nativcode/site-api` para a pasta do monorepo, recusado
+pelo `empacotar.mjs` na primeira tentativa (`link para fora da pasta`) e agora deixado
+fora do pacote como única exceção. A pasta temporária foi apagada e o estado do
+workspace restaurado:
+
+```text
+$ pnpm install --frozen-lockfile
+$ grep -o '"dev": *[a-z]*' node_modules/.pnpm-workspace-state-v1.json
+"dev": true
+```
+
+### T007 — `infra/ci/empacotar.mjs`
+
+```text
+$ node --test infra/ci/empacotar.test.mjs
+ℹ tests 16
+ℹ pass 16
+ℹ fail 0
+```
+
+Com a saída real do `pnpm deploy`: `site-api.tar.gz` com 1107 entradas, 1,6 MB, nenhuma
+com caminho absoluto, `..`, `._*` ou `@nativcode`.
+
+### T008 — `infra/servidor/publicar.mjs`
+
+```text
+$ node --test infra/servidor/publicar.test.mjs
+ℹ tests 32
+ℹ pass 32
+ℹ fail 0
+ℹ duration_ms 4403
+```
+
+Achados corrigidos durante a implementação:
+
+- `fs.readdirSync({ recursive: true })` segue links para pastas: um pacote com `l -> .`
+  travava o `receber` para sempre (o teste ficou parado até o tempo limite). Troca por
+  um percurso que não entra em links.
+- `fs.realpathSync` resolve `l/..` como texto e aceitava `m -> l/..`, que o sistema (e o
+  Nginx) resolve para fora da versão. Troca por `fs.realpathSync.native`; a mesma
+  conferência física foi para o `empacotar.mjs`.
+
+Publicação de ponta a ponta numa raiz temporária, com os pacotes reais do commit
+`076fde4` (`out/` do site e do Precifica e o `pnpm deploy` do `site-api`; pm2 trocado por
+`/usr/bin/true`):
+
+```text
+empacotar: site site.tar.gz 358726 bytes
+empacotar: precifica precifica.tar.gz 218062 bytes
+receber: conferido receber: extraído receber: site 076fde4… guardado [0]      ativar: no ar [0]
+receber: conferido receber: extraído receber: precifica 076fde4… guardado [0] ativar: no ar [0]
+receber: conferido receber: extraído receber: site-api 076fde4… guardado [0]  ativar: no ar [0]
+$ publicar estado            # site, site-api, precifica: no_ar 076fde4, 1 guardada cada
+$ cd site-api/current && node -e "import('zod'); import('nodemailer')"
+zod function nodemailer function
+servidor.ts ok               # node --check; nenhum .env* na versão
+```
+
+### T009 — Verificação
+
+```text
+$ pnpm test                                   (exit 0)
+ℹ tests 14   ℹ pass 14   ℹ fail 0      # scripts/check-boundaries.test.mjs
+ℹ tests 48   ℹ pass 48   ℹ fail 0      # infra/**/*.test.mjs
+@nativcode/site-web:test:       Test Files 5 passed (5)
+@nativcode/precifica-web:test:  Test Files 4 passed (4)
+@nativcode/site-api:test:       Test Files 7 passed (7)
+ Tasks:    3 successful, 3 total
+
+$ node --test "infra/**/*.test.mjs"          (exit 0)
+ℹ tests 48   ℹ pass 48   ℹ fail 0
+
+$ pnpm lint                                   (exit 0)
+check-boundaries: 5 pacote(s) verificado(s), nenhuma violação.
+ Tasks:    3 successful, 3 total
+```
+
+## Phase 3 — US1 (parte do agente: T010–T016)
+
+### Achado antes de T013: primeira ativação do `site-api`
+
+Com `pm2 restart nativcode-site-api`, a primeira publicação do serviço falharia (código
+9): ainda não há processo para reiniciar. O `ativar` passou a rodar
+`pm2 startOrRestart ~/ecosystem.config.cjs --only nativcode-site-api` (inicia na primeira
+vez, reinicia nas seguintes) e `pm2 save` (o `pm2-nativcode` restaura o serviço depois
+de reiniciar o servidor, também quando a primeira publicação vem da CI). Teste escrito
+antes e visto falhando:
+
+```text
+✖ ativar site-api: inicia ou reinicia pelo ecosystem e salva a lista do pm2
+ℹ tests 33   ℹ pass 32   ℹ fail 1
+# depois da mudança
+ℹ tests 33   ℹ pass 33   ℹ fail 0
+```
+
+Atualizados: contracts/publicar.md (`ativar`, passo 4), research §5 e §7, T029.
+
+### T010–T013 — Nginx e pm2
+
+- `infra/nginx/nativcode-cabecalhos.conf`, `nativcode.com.br.conf`,
+  `precifica.nativcode.com.br.conf`; `infra/servidor/ecosystem.config.cjs`.
+- `ecosystem.config.cjs` carregado com Node: `nativcode-site-api`, `cwd`
+  `/srv/nativcode/site-api/current`, `interpreter` `/opt/nativcode/node/bin/node` (trocado na T017),
+  `node_args` `--env-file=/etc/nativcode/site-api.env`, fork, 1 instância, 200M.
+- **Sem conferência local do Nginx**: não há `nginx` nesta máquina e o Docker não estava
+  rodando. A sintaxe é conferida com `nginx -t` no servidor antes de recarregar
+  (`infra/README.md`, passos 5 e 6), e o comportamento (redirecionamentos, 404,
+  cabeçalhos) pelas conferências do passo 6 e pelo smoke test (US2).
+
+### T014, T015 — `infra/README.md`
+
+"Preparação do servidor" (DNS, conta e pastas, Node e pm2, programa e chave,
+certificados, Nginx, arquivo de ambiente; cada passo com fazer, conferir e desfazer) e
+"Publicação manual" (verificação obrigatória, pacotes, servidor, "Verificar o envio",
+site, limpeza). Ordem ajustada em relação à T014: certificados antes do Nginx final,
+com um `server` 80 temporário só para o desafio do Let's Encrypt, porque os `server` 443
+apontam para arquivos de certificado que ainda não existiriam (`nginx -t` falharia).
+O `authorized_keys` fica com dono `root` (644): a conta `nativcode` não consegue
+alterá-lo.
+
+### T016 — `verify:release`
+
+Teste primeiro (`apps/site/web/scripts/verify-release.test.mjs`):
+
+```text
+× sem --envio-confirmado: falha e explica o que rodar no servidor
+× aponta a spec 005 para domínio, HTTPS, cabeçalhos e smoke test
+Tests  2 failed | 2 passed (4)
+# depois da mudança
+Tests  4 passed (4)
+```
+
+### Verificação
+
+```text
+$ pnpm lint        (exit 0)   check-boundaries: nenhuma violação; Tasks: 3 successful
+$ pnpm typecheck   (exit 0)   Tasks: 3 successful
+$ pnpm test        (exit 0)
+ℹ tests 14   ℹ pass 14   ℹ fail 0      # check-boundaries
+ℹ tests 49   ℹ pass 49   ℹ fail 0      # infra
+@nativcode/precifica-web:test:  Tests  177 passed (177)
+@nativcode/site-api:test:       Tests  83 passed (83)
+@nativcode/site-web:test:       Tests  45 passed (45)
+$ prettier --check "**/*.{ts,tsx,md}"   All matched files use Prettier code style!
+```
+
+Pendentes: T017 (responsável, no servidor) e T018 (depois do Precifica no ar).
+
+## Phase 3 — US1 (T017 no servidor, T018)
+
+### T017 — Preparação do servidor e primeira publicação manual (2026-12-04)
+
+Feita pelo responsável no terminal do navegador da Hostinger, guiada passo a passo, com o
+agente rodando as partes locais. Sem IP, chave, e-mail nem senha neste registro.
+
+Antes (para provar que nada do outro sistema mudou): Node e pm2 do `root` `v24.13.0` e
+`6.0.14`; `/usr/bin/node` `v18.19.1`; unidades `pm2-devtrack` e `pm2-root`; Nginx
+1.24.0 com `default` e `devtrack` em `sites-enabled`; certbot 2.9.0 com timer; devtrack
+`307`, shop-pilot `200`.
+
+| Passo                  | Conferido                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Envio dos arquivos     | `sha256sum -c` dos três pacotes: `OK`. Identidade do servidor conferida pelo fingerprint ED25519 visto no próprio servidor antes de aceitar a chave.                                                                                                                                                                                                                                                       |
+| 1. DNS                 | `@`, `www` e `precifica` com o IPv4 do VPS; sem `AAAA`.                                                                                                                                                                                                                                                                                                                                                    |
+| 2. Conta e pastas      | `nativcode` só no próprio grupo, senha bloqueada (`L`), sem `sudo`; `/srv/nativcode` `nativcode:nativcode 755`, `/etc/nativcode` `root:nativcode 750`, `/var/www/letsencrypt` `root:root 755`.                                                                                                                                                                                                             |
+| 3. Node e pm2          | Node `v24.23.0` (`gpgv`: Good signature; `sha256sum`: OK) e pm2 `7.1.3` em `/opt/nativcode`; `pm2-nativcode` `enabled` e `active`. Node/pm2 do `root` iguais ao "antes".                                                                                                                                                                                                                                   |
+| 4. Programa e chave    | `publicar.mjs` `root` 644 (`touch` pela `nativcode`: Permission denied); `estado` com tudo `null`; `sshd -T`: `permituserenvironment no`, `acceptenv LANG LC_*`, sem `allowusers`/`allowgroups`. Chave nova e exclusiva (`nativcode-ci`), `authorized_keys` `root:root 644` com `restrict,command=…`. Pela chave: `estado` → JSON; `ls` → `pedido recusado (código 2)`; sem comando → recusado, sem shell. |
+| 5. Certificados        | `nativcode.com.br` + `www` e `precifica.nativcode.com.br` até 2027-03-04; `renew --dry-run --cert-name` dos dois: succeeded; os dois certificados antigos sem mudança.                                                                                                                                                                                                                                     |
+| 6. Nginx               | `nginx -t` ok; `http://`, `www` e `http://precifica` → `301` para o `https://` certo; HSTS, CSP do Nginx, `X-Frame-Options`; `Server: nginx` sem versão; devtrack `307` e shop-pilot `200` como antes.                                                                                                                                                                                                     |
+| 7. Arquivo de ambiente | `root:nativcode 640`, legível pela `nativcode`, 7 variáveis (só os nomes conferidos).                                                                                                                                                                                                                                                                                                                      |
+
+Publicação manual do commit `43dd6ca0158fdb068bb359397e4ab71bc458521e` (verificação local
+completa antes: `pnpm audit` sem vulnerabilidades; lint, typecheck, testes, build; E2E
+Precifica 118 passed, site 189 passed e 13 skipped por projeto):
+
+- `site-api` e `precifica`: `receber` conferido/extraído/guardado e `ativar: no ar`.
+- **Achado**: o `site-api` ficou `online` no pm2 (0 reinícios, logs vazios) sem ouvir na
+  4310 (`saude 000`). Causa: com `interpreter: node` o pm2 carrega `src/servidor.ts` por
+  dentro do processo dele, e `if (import.meta.main) principal();` não roda. Reproduzido
+  localmente com o pm2 7.1.3 (`interpreter: node` → `000`; Node como programa,
+  `interpreter: "none"` → `200`, inclusive com `startOrRestart` duas vezes). Corrigido em
+  `infra/servidor/ecosystem.config.cjs` com teste antes (`infra/servidor/ecosystem.test.mjs`,
+  visto falhando) e no exemplo de `apps/site/api/README.md`. No servidor: arquivo
+  reinstalado, `pm2 delete` + `start` + `save` → `saude 200`.
+- "Verificar o envio": `verificar` → `ok`; `enviar-teste` → mensagem recebida.
+- `verify:release -- --envio-confirmado` (site igual ao `43dd6ca`): exit 0, nenhum bloqueio
+  automático.
+- `site`: `receber` e `ativar: no ar`.
+
+Conferido pelo agente nos endereços públicos:
+
+```text
+https://nativcode.com.br/                    200   <title>NativCode — Problemas reais. Soluções simples.</title>
+https://nativcode.com.br/privacidade/        200
+https://nativcode.com.br/nao-existe-123      404   <title>Página não encontrada — NativCode</title>
+https://precifica.nativcode.com.br/          200   <title>Precifica — calcule o preço de venda do seu produto</title>
+https://precifica.nativcode.com.br/nao-…     404
+https://nativcode.com.br/api/contato/saude   200
+http://nativcode.com.br/x, http://www…/x, https://www…/x   301 → https://nativcode.com.br/x
+http://precifica.nativcode.com.br/x          301 → https://precifica.nativcode.com.br/x
+https://nativcode.com.br/privacidade         301 → https://nativcode.com.br/privacidade/
+Cabeçalhos: HSTS, CSP (frame-ancestors/object-src/base-uri), X-Frame-Options DENY, nosniff,
+Referrer-Policy, Permissions-Policy, COOP; páginas no-cache; /_next/static immutable.
+Certificado: CN nativcode.com.br, SAN nativcode.com.br e www, até 2027-03-04.
+```
+
+No navegador (responsável): `http://` e `www` terminam em `https://nativcode.com.br`;
+endereço inexistente mostra a página "não encontrada"; formulário enviado com confirmação na
+página e mensagem recebida; Precifica usado no navegador.
+
+Pendente fora desta tarefa: o teste de encaminhamento de porta da chave da CI
+(`-L 10022:localhost:22` deve ser recusado) e a limpeza dos pacotes em `/tmp` do servidor.
+
+### T018 — Precifica disponível no site
+
+Testes primeiro (`derive.test.ts`, `render.test.tsx`, `e2e/us2-produtos.spec.ts`,
+`e2e/seo.spec.ts`), vistos falhando (3 testes de unidade). Um quarto teste
+(`derive.test.ts`, "estado real: … makesOffer") só apareceu na verificação completa depois
+da mudança e foi atualizado em seguida. `situacao: "disponivel"` em
+`apps/site/web/src/content/produtos.ts`. O estado vazio continua coberto com registros de
+teste.
+
+```text
+$ pnpm lint && pnpm typecheck && pnpm test && pnpm build   (exit 0)
+ℹ tests 14 ℹ fail 0      # check-boundaries
+ℹ tests 51 ℹ fail 0      # infra (com ecosystem.test.mjs)
+@nativcode/precifica-web:test:  Tests  177 passed (177)
+@nativcode/site-web:test:       Tests  47 passed (47)
+@nativcode/site-api:test:       Tests  83 passed (83)
+$ pnpm exec turbo run test:e2e --filter=@nativcode/site-web   (exit 0)
+189 passed, 13 skipped
+```
+
+O site publicado ainda é o do `43dd6ca` (sem o card do Precifica): a versão com a T018
+precisa ser publicada.
+
+## Phase 4 — US2: publicação automática (T019–T026)
+
+### T019, T020 — testes primeiro
+
+`infra/ci/precisa-publicar.test.mjs` (repositório git temporário com os `package.json` do
+monorepo) e `infra/ci/smoke.test.mjs` (servidor HTTPS local com certificado gerado pelo
+`openssl` para `localhost`, aceito via `NODE_EXTRA_CA_CERTS`; relógio em `SMOKE_AGORA`).
+Vistos falhando antes da implementação:
+
+```text
+$ node --test infra/ci/precisa-publicar.test.mjs infra/ci/smoke.test.mjs
+# tests 37
+# pass 4      # os 4 que só exigem código diferente de 0 ou saída sem segredo
+# fail 33
+```
+
+### T021, T022 — implementação
+
+```text
+$ node --test infra/ci/precisa-publicar.test.mjs
+# tests 23
+# pass 23
+# fail 0
+$ node --test infra/ci/smoke.test.mjs
+# tests 14
+# pass 14
+# fail 0
+```
+
+Smoke contra produção (só `GET` e conexão TLS, nenhum envio), com as versões publicadas na
+T017:
+
+```text
+$ node infra/ci/smoke.mjs site        # exit 0
+  ok GET https://nativcode.com.br/ 200 text/html
+  ok GET https://nativcode.com.br/privacidade/ 200 text/html
+  ok GET https://nativcode.com.br/nao-existe-72ed0bf4 404 text/html
+  ok certificado de nativcode.com.br válido até 2027-03-04 (89 dias)
+  ok certificado de www.nativcode.com.br válido até 2027-03-04 (89 dias)
+$ node infra/ci/smoke.mjs site-api    # exit 0
+  ok GET https://nativcode.com.br/api/contato/saude 200 application/json
+  ok certificado de nativcode.com.br válido até 2027-03-04 (89 dias)
+$ node infra/ci/smoke.mjs precifica   # exit 0
+  ok GET https://precifica.nativcode.com.br/ 200 text/html
+  ok GET https://precifica.nativcode.com.br/nao-existe-40236ed0 404 text/html
+  ok certificado de precifica.nativcode.com.br válido até 2027-03-04 (89 dias)
+```
+
+Achado (fora desta fase): a 404 do Precifica é a página padrão do Next, em inglês
+("404: This page could not be found."), enquanto contracts/cabecalhos.md fala em página
+"não encontrada" do Precifica. O smoke confere que é a 404 do app (tem "Precifica"; a do
+Nginx não tem), não o idioma.
+
+### T023 — ações fixadas por SHA
+
+Resolvidas com `gh api repos/<ação>/git/ref/tags/<versão>` (tag anotada do
+`pnpm/action-setup` desreferenciada até o commit) em 2026-12-04. Todas são a versão mais
+recente (`releases/latest`) e foram publicadas há mais de 24 h (ADR 0003):
+
+| Ação                        | Versão | Publicada            | Commit                                     |
+| --------------------------- | ------ | -------------------- | ------------------------------------------ |
+| `actions/checkout`          | v7.0.1 | 2026-07-20T15:10:05Z | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
+| `actions/setup-node`        | v7.2.0 | 2026-12-02T02:48:31Z | `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce` |
+| `pnpm/action-setup`         | v6.1.1 | 2026-11-03T13:50:23Z | `73e46992e05b19abd31f2f3c20e0e7370d762115` |
+| `actions/upload-artifact`   | v7.0.2 | 2026-10-07T10:08:14Z | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
+| `actions/download-artifact` | v8.0.2 | 2026-10-07T10:09:51Z | `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
+
+### T024, T025 — workflow e seção "GitHub"
+
+`.github/workflows/principal.yml` conforme contracts/workflow.md. Os três jobs de
+publicação compartilham os passos por uma âncora YAML (`&passos-de-publicacao`); a unidade
+vem de `env.UNIDADE`. `defaults.run.shell: bash` (com `pipefail`). A volta automática no
+smoke com falha e o job `reverter` ficam para a T034; a exigência de
+`SITE_ENVIO_CONFIRMADO` no `publicar-site`, para a T049. Seção "GitHub" em
+`infra/README.md` (ambiente `production` só para `main`, segredos e `known_hosts` conferido
+pela impressão digital no console do VPS, ruleset da `main` com `verificar` obrigatório).
+
+### T026 — validação local
+
+```text
+$ actionlint -verbose .github/workflows/principal.yml   # com shellcheck no PATH
+verbose: Found 0 parse errors in 0 ms for .github/workflows/principal.yml
+verbose: Found total 0 errors in 521 ms for .github/workflows/principal.yml
+$ pnpm format:check
+All matched files use Prettier code style!
+$ pnpm lint
+check-boundaries: 5 pacote(s) verificado(s), nenhuma violação.
+ Tasks:    3 successful, 3 total                                  (exit 0)
+$ pnpm typecheck                                                  (exit 0)
+$ pnpm test                                                       (exit 0)
+ℹ tests 14 ℹ pass 14 ℹ fail 0     # check-boundaries
+ℹ tests 88 ℹ pass 88 ℹ fail 0     # infra (51 + precisa-publicar 23 + smoke 14)
+@nativcode/site-api:test:       Tests  83 passed (83)
+@nativcode/precifica-web:test:  Tests  177 passed (177)
+@nativcode/site-web:test:       Tests  47 passed (47)
+$ pnpm build
+ Tasks:    2 successful, 2 total                                  (exit 0)
+```
+
+Os apps não mudaram nesta fase; E2E não rodados de novo (último resultado na T018).
+
+### T026 — primeira execução no PR #6 (run 47370542460)
+
+`verificar` falhou no E2E; os três `publicar-*` ficaram `skipped` (correto em PR).
+Passaram: instalação, `pnpm audit --prod --audit-level high`, lint, typecheck, testes,
+build e instalação do Chromium.
+
+```text
+✘ [celular] e2e/us6-dispositivos.spec.ts:57 › texto a 200% sem rolagem horizontal, com erro e com preço longo
+  Expected: <= 320   Received: 343
+precifica-web: 1 failed, 117 passed
+site-web: 2 "failed" (frame.evaluate: Test ended) — interrompidos pelo turbo depois da falha do Precifica
+```
+
+**Achado (Precifica, spec 002, critério de texto a 200% em 320 px)**: defeito real, que só
+aparece com a fonte padrão do Linux (DejaVu Sans, mais larga que a do macOS). Reproduzido
+na imagem oficial `mcr.microsoft.com/playwright:v1.65.2-noble` com `fonts-dejavu-core`
+(sem ela, a fonte padrão é a WenQuanYi e o teste passa). Já na página inicial, sem digitar
+nada, a página tinha 343 px: título "Resultado" (271 px), selo "Aguardando dados", legendas
+das etapas e o ícone do resumo "Como calculamos". Itens de flex não encolhem abaixo da
+palavra mais longa, então o `overflow-wrap: break-word` do `body` não tinha efeito neles.
+
+Correção (modern-web-guidance "form-factor-adaptation": `break-word` no texto e
+`min-inline-size: 0` nos itens que não são controles; `anywhere` descartado por quebrar
+palavras comuns): `min-w-0` no título e no selo do resultado; legenda das etapas e resumo
+"Como calculamos" em grid com a coluna do texto `minmax(0,1fr)`. Uma primeira tentativa,
+com o texto dentro de um `<span>`, quebrou 10 testes que localizam o resumo pelo texto e
+foi descartada.
+
+```text
+# Linux (container, DejaVu Sans), E2E completo do Precifica
+antes da correção:  1 failed, 117 passed
+depois da correção: 118 passed
+# macOS
+$ pnpm --filter @nativcode/precifica-web run lint        (exit 0)
+$ pnpm --filter @nativcode/precifica-web run typecheck   (exit 0)
+$ pnpm --filter @nativcode/precifica-web exec vitest run
+      Tests  177 passed (177)
+$ pnpm --filter @nativcode/precifica-web exec playwright test
+  118 passed
+```
+
+Workflow: o passo de E2E passou a usar `turbo run test:e2e --continue=dependencies-successful`
+(docs do turbo 2.11.13, `reference/run.mdx`): a falha de um app não interrompe o E2E do
+outro, e o passo continua falhando. `actionlint`: sem erros.
+
+### T026 — segunda execução no PR #6 (run 47374176480, commit `f4d135d`)
+
+`principal` concluído com **sucesso** em 4 min 21 s (16:17:01Z → 16:21:22Z). `verificar`
+passou inteiro; `publicar-site-api`, `publicar-site` e `publicar-precifica` ficaram
+`skipped` (PR nunca publica nem recebe os segredos do ambiente `production`).
+
+```text
+Vulnerabilidades (sem alta nem crítica)   No known vulnerabilities found
+pnpm lint        Tasks: 3 successful, 3 total
+pnpm typecheck   Tasks: 3 successful, 3 total
+pnpm test        ℹ tests 14 (fronteiras) · ℹ tests 88 (infra)
+                 precifica 177 passed · site 47 passed · site-api 83 passed
+pnpm build       Tasks: 2 successful, 2 total
+E2E              precifica 118 passed · site 189 passed, 13 skipped · Tasks: 4 successful
+Pacotes          site-api.tar.gz 1563096 bytes · site.tar.gz 355155 bytes · precifica.tar.gz 216691 bytes
+Artefatos        pacote-site-api, pacote-site, pacote-precifica (retenção de 7 dias)
+```

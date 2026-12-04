@@ -16,7 +16,7 @@ export function StepLegend({
   children: ReactNode;
 }) {
   return (
-    <legend className="mb-4 flex items-center gap-3 text-lg font-semibold text-brand-700">
+    <legend className="mb-4 grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-3 text-lg font-semibold text-brand-700">
       <span
         aria-hidden="true"
         className="rounded-md bg-surface px-2 py-0.5 text-sm font-bold text-brand-900 tabular-nums"

@@ -1,0 +1,241 @@
+# Verificação e publicação em produção (spec 005, contracts/workflow.md, ADR 0008).
+#
+# - pull_request para main: só `verificar`; nunca lê segredos nem publica.
+# - push em main: `verificar` e, depois, um job por unidade, que publica só se a unidade
+#   mudou desde a versão no ar (infra/ci/precisa-publicar.mjs).
+# - workflow_dispatch em main: acao=publicar publica a unidade pedida (ou todas) mesmo
+#   sem mudança.
+#
+# Ações fixadas pelo SHA do commit da versão (regra das 24 h do ADR 0003; versão → SHA em
+# specs/005-production-deploy/validation.md, T023). O servidor só aceita os pedidos de
+# infra/servidor/publicar.mjs (comando forçado da chave).
+name: principal
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: publicar (mesmo sem mudança) ou reverter (um app por vez)
+        type: choice
+        options: [publicar, reverter]
+        default: publicar
+      unidade:
+        description: unidade publicável
+        type: choice
+        options: [todas, site, site-api, precifica]
+        default: todas
+      versao:
+        description: commit de 40 caracteres (só para reverter; vazio = versão anterior)
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    # `bash -eo pipefail`: um comando com falha num pipe (… | tee) falha o passo.
+    shell: bash
+
+jobs:
+  verificar:
+    if: github.event_name != 'workflow_dispatch' || inputs.acao == 'publicar'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Vulnerabilidades (sem alta nem crítica)
+        run: pnpm audit --prod --audit-level high
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - name: Navegador dos E2E
+        run: pnpm --filter @nativcode/precifica-web exec playwright install --with-deps chromium
+      - name: E2E
+        # Uma falha num app não interrompe o E2E do outro; o passo falha do mesmo jeito.
+        run: pnpm exec turbo run test:e2e --continue=dependencies-successful --filter=@nativcode/site-web --filter=@nativcode/precifica-web
+      - name: Pacotes
+        run: |
+          P="$RUNNER_TEMP/pacotes"
+          mkdir -p "$P"
+          pnpm --filter @nativcode/site-api deploy --prod --legacy "$RUNNER_TEMP/site-api"
+          node infra/ci/empacotar.mjs site-api "$RUNNER_TEMP/site-api" "$P/site-api/site-api.tar.gz"
+          node infra/ci/empacotar.mjs site apps/site/web/out "$P/site/site.tar.gz"
+          node infra/ci/empacotar.mjs precifica apps/precifica/web/out "$P/precifica/precifica.tar.gz"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pacote-site-api
+          path: ${{ runner.temp }}/pacotes/site-api/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pacote-site
+          path: ${{ runner.temp }}/pacotes/site/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pacote-precifica
+          path: ${{ runner.temp }}/pacotes/precifica/
+          if-no-files-found: error
+          retention-days: 7
+
+  # Os três jobs de publicação usam os mesmos passos (âncora `passos-de-publicacao`); a
+  # unidade vem de `env.UNIDADE`. Segredos só aqui, no ambiente `production` (só main).
+  publicar-site-api:
+    needs: verificar
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' ||
+       (github.event_name == 'workflow_dispatch' && inputs.acao == 'publicar' &&
+        (inputs.unidade == 'todas' || inputs.unidade == 'site-api')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    concurrency:
+      group: producao-site-api
+      cancel-in-progress: false
+    env:
+      UNIDADE: site-api
+    steps: &passos-de-publicacao
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Acesso ao servidor
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT }}
+        run: |
+          set +x
+          S="$RUNNER_TEMP/ssh"
+          install -d -m 700 "$S"
+          (umask 077 && printf '%s\n' "$DEPLOY_SSH_KEY" > "$S/chave" && printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$S/known_hosts")
+          cat > "$S/config" <<EOF
+          Host producao
+            HostName $DEPLOY_HOST
+            Port ${DEPLOY_PORT:-22}
+            User nativcode
+            IdentityFile $S/chave
+            IdentitiesOnly yes
+            UserKnownHostsFile $S/known_hosts
+            StrictHostKeyChecking yes
+            BatchMode yes
+            ConnectTimeout 20
+            LogLevel ERROR
+          EOF
+          chmod 600 "$S/config"
+      - name: Versão no ar
+        id: estado
+        run: |
+          ssh -F "$RUNNER_TEMP/ssh/config" producao estado "$UNIDADE" > "$RUNNER_TEMP/estado.json"
+          no_ar=$(node -e 'const [arquivo, u] = process.argv.slice(1); console.log(JSON.parse(require("node:fs").readFileSync(arquivo, "utf8"))[u].no_ar ?? "-")' "$RUNNER_TEMP/estado.json" "$UNIDADE")
+          echo "no_ar=$no_ar" >> "$GITHUB_OUTPUT"
+          echo "no ar: $no_ar"
+      - name: Precisa publicar?
+        id: decisao
+        env:
+          NO_AR: ${{ steps.estado.outputs.no_ar }}
+        run: |
+          forcar=()
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then forcar=(--forcar); fi
+          node infra/ci/precisa-publicar.mjs "$UNIDADE" "$NO_AR" "$GITHUB_SHA" "${forcar[@]}" | tee "$RUNNER_TEMP/decisao.txt"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.decisao.outputs.publicar == 'true'
+        with:
+          name: pacote-${{ env.UNIDADE }}
+          path: ${{ runner.temp }}/pacote
+      - name: Receber e ativar
+        if: steps.decisao.outputs.publicar == 'true'
+        run: |
+          P="$RUNNER_TEMP/pacote/$UNIDADE.tar.gz"
+          (cd "$(dirname "$P")" && sha256sum -c "$UNIDADE.tar.gz.sha256")
+          sha=$(cut -d' ' -f1 "$P.sha256")
+          ssh -F "$RUNNER_TEMP/ssh/config" producao receber "$UNIDADE" "$GITHUB_SHA" "$sha" < "$P"
+          ssh -F "$RUNNER_TEMP/ssh/config" producao ativar "$UNIDADE" "$GITHUB_SHA"
+      - name: Smoke test
+        id: smoke
+        if: steps.decisao.outputs.publicar == 'true'
+        run: node infra/ci/smoke.mjs "$UNIDADE"
+      - name: Apagar a chave
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/ssh"
+      - name: Resumo
+        if: always()
+        env:
+          NO_AR: ${{ steps.estado.outputs.no_ar }}
+          PUBLICAR: ${{ steps.decisao.outputs.publicar }}
+          SMOKE: ${{ steps.smoke.outcome }}
+        run: |
+          {
+            echo "### $UNIDADE"
+            echo
+            if [ "$PUBLICAR" = true ]; then
+              echo "- Publicado: \`$GITHUB_SHA\`"
+              echo "- Anterior: \`${NO_AR:--}\`"
+              echo "- Smoke test: ${SMOKE:-não rodou}"
+            elif [ "$PUBLICAR" = false ]; then
+              echo "- Sem mudança desde \`$NO_AR\`"
+            else
+              echo "- Não decidido (falha antes da decisão; versão no ar: \`${NO_AR:-desconhecida}\`)"
+            fi
+            if [ -f "$RUNNER_TEMP/decisao.txt" ]; then echo "- Decisão: $(cat "$RUNNER_TEMP/decisao.txt")"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  publicar-site:
+    # Depois do site-api (o formulário novo depende do serviço novo); roda se ele terminou
+    # com sucesso (publicando ou não) ou foi pulado, nunca se falhou.
+    needs: [verificar, publicar-site-api]
+    if: >-
+      !cancelled() && needs.verificar.result == 'success' &&
+      (needs.publicar-site-api.result == 'success' || needs.publicar-site-api.result == 'skipped') &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' ||
+       (github.event_name == 'workflow_dispatch' && inputs.acao == 'publicar' &&
+        (inputs.unidade == 'todas' || inputs.unidade == 'site')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    concurrency:
+      group: producao-site
+      cancel-in-progress: false
+    env:
+      UNIDADE: site
+    steps: *passos-de-publicacao
+
+  publicar-precifica:
+    needs: verificar
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' ||
+       (github.event_name == 'workflow_dispatch' && inputs.acao == 'publicar' &&
+        (inputs.unidade == 'todas' || inputs.unidade == 'precifica')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    concurrency:
+      group: producao-precifica
+      cancel-in-progress: false
+    env:
+      UNIDADE: precifica
+    steps: *passos-de-publicacao

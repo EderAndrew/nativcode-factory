@@ -5,7 +5,7 @@
 export function Methodology() {
   return (
     <details className="group rounded-xl border border-line bg-white">
-      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 rounded-xl px-4 py-3 font-semibold text-brand-900 [&::-webkit-details-marker]:hidden">
+      <summary className="grid min-h-12 cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-xl px-4 py-3 font-semibold text-brand-900 [&::-webkit-details-marker]:hidden">
         Como calculamos
         <svg
           aria-hidden="true"

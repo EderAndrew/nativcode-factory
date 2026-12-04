@@ -1,0 +1,520 @@
+// Testes de infra/servidor/publicar.mjs (spec 005, T005; contracts/publicar.md).
+// Raiz temporária em NATIVCODE_RAIZ; pm2 falso em NATIVCODE_PM2 (registra as chamadas).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawn, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { gzipSync } from "node:zlib";
+
+const SCRIPT = path.join(import.meta.dirname, "publicar.mjs");
+const SEGREDO = "valor-que-nunca-pode-aparecer";
+
+// ---------------------------------------------------------------- tar (ustar) ---
+// Escritor mínimo, para montar arquivos que o `tar` do sistema não gera (caminho
+// absoluto, "..", link para fora) do mesmo jeito no macOS e no Linux.
+
+function campo(bloco, inicio, tamanho, texto) {
+  const bytes = Buffer.from(texto, "utf8");
+  if (bytes.length > tamanho) throw new Error(`campo longo demais: ${texto}`);
+  bytes.copy(bloco, inicio);
+}
+
+function octal(valor, tamanho) {
+  return valor.toString(8).padStart(tamanho - 1, "0") + "\0";
+}
+
+function cabecalho({ nome, tipo, tamanho = 0, alvo = "", modo }) {
+  const bloco = Buffer.alloc(512);
+  campo(bloco, 0, 100, nome);
+  campo(bloco, 100, 8, octal(modo, 8));
+  campo(bloco, 108, 8, octal(0, 8));
+  campo(bloco, 116, 8, octal(0, 8));
+  campo(bloco, 124, 12, octal(tamanho, 12));
+  campo(bloco, 136, 12, octal(1_700_000_000, 12));
+  campo(bloco, 148, 8, "        ");
+  campo(bloco, 156, 1, tipo);
+  campo(bloco, 157, 100, alvo);
+  campo(bloco, 257, 6, "ustar\0");
+  campo(bloco, 263, 2, "00");
+  let soma = 0;
+  for (const byte of bloco) soma += byte;
+  campo(bloco, 148, 8, soma.toString(8).padStart(6, "0") + "\0 ");
+  return bloco;
+}
+
+/** entradas: [{ nome, conteudo? , pasta?: true, link?: alvo }] */
+function tarGz(entradas) {
+  const partes = [];
+  for (const e of entradas) {
+    if (e.pasta) {
+      partes.push(cabecalho({ nome: e.nome, tipo: "5", modo: 0o755 }));
+    } else if (e.vinculo !== undefined) {
+      partes.push(cabecalho({ nome: e.nome, tipo: "1", alvo: e.vinculo, modo: 0o644 }));
+    } else if (e.link !== undefined) {
+      partes.push(cabecalho({ nome: e.nome, tipo: "2", alvo: e.link, modo: 0o777 }));
+    } else {
+      const dados = Buffer.from(e.conteudo ?? "", "utf8");
+      partes.push(cabecalho({ nome: e.nome, tipo: "0", tamanho: dados.length, modo: 0o600 }));
+      partes.push(dados, Buffer.alloc((512 - (dados.length % 512)) % 512));
+    }
+  }
+  partes.push(Buffer.alloc(1024));
+  return gzipSync(Buffer.concat(partes));
+}
+
+const sha = (buffer) => createHash("sha256").update(buffer).digest("hex");
+const commit = (n) => n.toString(16).padStart(40, "0");
+
+function pacoteWeb(texto = "versao") {
+  return tarGz([
+    { nome: "./", pasta: true },
+    { nome: "./index.html", conteudo: `<!doctype html>${texto}` },
+    { nome: "./_next/", pasta: true },
+    { nome: "./_next/a.js", conteudo: "console.log(1)" },
+  ]);
+}
+
+function pacoteApi() {
+  return tarGz([
+    { nome: "package.json", conteudo: "{}" },
+    { nome: "src/servidor.ts", conteudo: "" },
+    { nome: "node_modules/.pnpm/zod@4/node_modules/zod/index.js", conteudo: "" },
+    { nome: "node_modules/zod", link: ".pnpm/zod@4/node_modules/zod" },
+  ]);
+}
+
+// -------------------------------------------------------------------- ambiente ---
+
+function ambiente(t) {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "publicar-"));
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+  const raiz = path.join(base, "srv");
+  fs.mkdirSync(raiz);
+  const registroPm2 = path.join(base, "pm2.log");
+  const pm2 = path.join(base, "pm2");
+  fs.writeFileSync(pm2, `#!/bin/sh\necho "$@" >> "${registroPm2}"\n`, { mode: 0o755 });
+  const env = {
+    PATH: process.env.PATH,
+    NATIVCODE_RAIZ: raiz,
+    NATIVCODE_PM2: pm2,
+    NATIVCODE_ECOSYSTEM: path.join(base, "ecosystem.config.cjs"),
+    NATIVCODE_TRAVA_INTERVALO_MS: "50",
+    NATIVCODE_TRAVA_ESPERA_MS: "5000",
+    NATIVCODE_TESTE_SEGREDO: SEGREDO,
+  };
+
+  function rodar(argumentos, { entrada, extra = {} } = {}) {
+    const r = spawnSync(process.execPath, [SCRIPT, ...argumentos], {
+      env: { ...env, ...extra },
+      input: entrada,
+      encoding: "utf8",
+      maxBuffer: 1 << 20,
+    });
+    assert.ok(!`${r.stdout}${r.stderr}`.includes(SEGREDO), "imprimiu variável de ambiente");
+    return r;
+  }
+
+  function rodarAssincrono(argumentos, extra = {}) {
+    const filho = spawn(process.execPath, [SCRIPT, ...argumentos], {
+      env: { ...env, ...extra },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let saida = "";
+    filho.stdout.on("data", (d) => (saida += d));
+    filho.stderr.on("data", (d) => (saida += d));
+    return new Promise((resolve) => filho.on("close", (status) => resolve({ status, saida })));
+  }
+
+  function receber(unidade, c, pacote, hash = sha(pacote)) {
+    return rodar(["receber", unidade, c, hash], { entrada: pacote });
+  }
+
+  function publicar(unidade, c, pacote = unidade === "site-api" ? pacoteApi() : pacoteWeb(c)) {
+    const r1 = receber(unidade, c, pacote);
+    assert.equal(r1.status, 0, r1.stderr);
+    const r2 = rodar(["ativar", unidade, c]);
+    assert.equal(r2.status, 0, r2.stderr);
+  }
+
+  const historico = (unidade) => {
+    const arquivo = path.join(raiz, unidade, "historico.log");
+    return fs.existsSync(arquivo) ? fs.readFileSync(arquivo, "utf8").split("\n").filter(Boolean) : [];
+  };
+  const noAr = (unidade) => {
+    try {
+      return fs.readlinkSync(path.join(raiz, unidade, "current"));
+    } catch {
+      return null;
+    }
+  };
+  const guardadas = (unidade) => {
+    const pasta = path.join(raiz, unidade, "releases");
+    return fs.existsSync(pasta) ? fs.readdirSync(pasta).sort() : [];
+  };
+  const chamadasPm2 = () =>
+    fs.existsSync(registroPm2) ? fs.readFileSync(registroPm2, "utf8").split("\n").filter(Boolean) : [];
+
+  /** Lista tudo sob a raiz (sem seguir links), para provar que um pedido recusado não mudou nada. */
+  const fotografia = () => {
+    const lista = [];
+    const pendentes = [""];
+    while (pendentes.length > 0) {
+      const relativa = pendentes.pop();
+      for (const e of fs.readdirSync(path.join(raiz, relativa), { withFileTypes: true })) {
+        const nome = path.join(relativa, e.name);
+        lista.push(e.isSymbolicLink() ? `${nome} -> ${fs.readlinkSync(path.join(raiz, nome))}` : nome);
+        if (e.isDirectory()) pendentes.push(nome);
+      }
+    }
+    return lista.sort();
+  };
+
+  return { raiz, ecosystem: env.NATIVCODE_ECOSYSTEM, rodar, rodarAssincrono, receber, publicar, historico, noAr, guardadas, chamadasPm2, fotografia };
+}
+
+const DATA = String.raw`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z`;
+
+// ------------------------------------------------------------------ validação ---
+
+test("pedidos fora do contrato terminam com 2 e não mudam nada", (t) => {
+  const amb = ambiente(t);
+  amb.publicar("site", commit(1));
+  const antes = amb.fotografia();
+  const pacote = pacoteWeb();
+
+  for (const argumentos of [
+    [],
+    ["apagar", "site"],
+    ["ativar", "outro", commit(1)],
+    ["ativar", "site", "abc"],
+    ["ativar", "site", commit(1).toUpperCase().replace(/0/g, "A")],
+    ["ativar", "site", commit(1).slice(1)],
+    ["ativar", "site", `${commit(1)}0`],
+    ["ativar", "site", commit(1), "extra"],
+    ["ativar", "site"],
+    ["receber", "site", commit(2), "xyz"],
+    ["receber", "site", commit(2), sha(pacote).toUpperCase()],
+    ["receber", "site", commit(2)],
+    ["estado", "site", "extra"],
+    ["estado", "../site"],
+  ]) {
+    const r = amb.rodar(argumentos, { entrada: pacote });
+    assert.equal(r.status, 2, `esperava 2 para ${JSON.stringify(argumentos)}: ${r.stderr}`);
+    assert.match(r.stderr, /pedido recusado/);
+  }
+  assert.deepEqual(amb.fotografia(), antes);
+});
+
+test("lê o pedido de SSH_ORIGINAL_COMMAND e recusa qualquer coisa além do formato", (t) => {
+  const amb = ambiente(t);
+  const ok = amb.rodar([], { extra: { SSH_ORIGINAL_COMMAND: "estado site" } });
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.ok("site" in JSON.parse(ok.stdout));
+
+  for (const pedido of ["estado; id", "estado  site", " estado", "estado\nsite", "estado $(id)", ""]) {
+    const r = amb.rodar([], { extra: { SSH_ORIGINAL_COMMAND: pedido } });
+    assert.equal(r.status, 2, `esperava 2 para ${JSON.stringify(pedido)}`);
+  }
+  // Com SSH_ORIGINAL_COMMAND presente, os argumentos são ignorados.
+  const r = amb.rodar(["estado"], { extra: { SSH_ORIGINAL_COMMAND: "apagar" } });
+  assert.equal(r.status, 2);
+});
+
+// -------------------------------------------------------------------- receber ---
+
+test("receber: confere, extrai em releases/<commit> com dono e permissões 755/644", (t) => {
+  const amb = ambiente(t);
+  const r = amb.receber("site", commit(1), pacoteWeb());
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /receber: conferido/);
+
+  const versao = path.join(amb.raiz, "site", "releases", commit(1));
+  assert.equal(fs.readFileSync(path.join(versao, "index.html"), "utf8"), `<!doctype html>versao`);
+  for (const [rel, modo] of [
+    ["", 0o755],
+    ["_next", 0o755],
+    ["index.html", 0o644],
+    ["_next/a.js", 0o644],
+  ]) {
+    const info = fs.statSync(path.join(versao, rel));
+    assert.equal(info.mode & 0o777, modo, `modo de ${rel || "."}`);
+    assert.equal(info.uid, process.getuid(), `dono de ${rel || "."}`);
+  }
+  assert.equal(amb.noAr("site"), null, "receber não põe no ar");
+  assert.deepEqual(fs.readdirSync(path.join(amb.raiz, "entrada")), [], "entrada limpa");
+  assert.match(amb.historico("site").at(-1), new RegExp(`^${DATA} receber site ${commit(1)} ok$`));
+});
+
+test("receber: aceita o pacote do site-api com links internos do pnpm", (t) => {
+  const amb = ambiente(t);
+  const r = amb.receber("site-api", commit(1), pacoteApi());
+  assert.equal(r.status, 0, r.stderr);
+  const link = path.join(amb.raiz, "site-api", "releases", commit(1), "node_modules", "zod");
+  assert.ok(fs.lstatSync(link).isSymbolicLink());
+});
+
+test("receber: SHA-256 diferente → 5, nada gravado", (t) => {
+  const amb = ambiente(t);
+  const r = amb.receber("site", commit(1), pacoteWeb(), sha(Buffer.from("outro")));
+  assert.equal(r.status, 5, r.stderr);
+  assert.deepEqual(amb.guardadas("site"), []);
+  assert.deepEqual(fs.readdirSync(path.join(amb.raiz, "entrada")), []);
+});
+
+test("receber: acima de 50 MB → 4, nada gravado", (t) => {
+  const amb = ambiente(t);
+  const grande = Buffer.alloc(50 * 1024 * 1024 + 1);
+  const r = amb.receber("site", commit(1), grande);
+  assert.equal(r.status, 4, r.stderr);
+  assert.deepEqual(amb.guardadas("site"), []);
+  assert.deepEqual(fs.readdirSync(path.join(amb.raiz, "entrada")), []);
+});
+
+for (const [descricao, entradas, unidade] of [
+  [".env na raiz", [{ nome: "index.html", conteudo: "x" }, { nome: ".env", conteudo: "A=1" }]],
+  [".env em subpasta", [{ nome: "index.html", conteudo: "x" }, { nome: "a/b/.env", conteudo: "A=1" }]],
+  ["caminho absoluto", [{ nome: "index.html", conteudo: "x" }, { nome: "/tmp/fora.txt", conteudo: "x" }]],
+  ["'..' no caminho", [{ nome: "index.html", conteudo: "x" }, { nome: "a/../../fora.txt", conteudo: "x" }]],
+  ["link para fora", [{ nome: "index.html", conteudo: "x" }, { nome: "fora", link: "../../.." }]],
+  ["link absoluto", [{ nome: "index.html", conteudo: "x" }, { nome: "fora", link: "/etc" }]],
+  [
+    "arquivo gravado através de link",
+    [
+      { nome: "index.html", conteudo: "x" },
+      { nome: "pasta", link: "." },
+      { nome: "pasta/outro.html", conteudo: "x" },
+    ],
+  ],
+  [
+    "link que escapa através de outro link",
+    [
+      { nome: "index.html", conteudo: "x" },
+      { nome: "l", link: "." },
+      { nome: "m", link: "l/.." },
+    ],
+  ],
+  ["link quebrado", [{ nome: "index.html", conteudo: "x" }, { nome: "quebrado", link: "nao-existe" }]],
+  ["vínculo físico", [{ nome: "index.html", conteudo: "x" }, { nome: "outro", vinculo: "index.html" }]],
+  ["sem index.html (site)", [{ nome: "outra.html", conteudo: "x" }]],
+  ["sem index.html (precifica)", [{ nome: "outra.html", conteudo: "x" }], "precifica"],
+  ["site-api sem node_modules", [{ nome: "package.json", conteudo: "{}" }, { nome: "src/servidor.ts", conteudo: "" }], "site-api"],
+]) {
+  test(`receber: ${descricao} → 6, nada gravado`, (t) => {
+    const amb = ambiente(t);
+    const r = amb.receber(unidade ?? "site", commit(1), tarGz(entradas));
+    assert.equal(r.status, 6, r.stderr);
+    assert.deepEqual(amb.guardadas(unidade ?? "site"), []);
+    assert.deepEqual(fs.readdirSync(path.join(amb.raiz, "entrada")), []);
+    assert.ok(!fs.existsSync(path.join(path.dirname(amb.raiz), "fora.txt")));
+  });
+}
+
+test("receber: arquivo que não é tar.gz → 6", (t) => {
+  const amb = ambiente(t);
+  const r = amb.receber("site", commit(1), Buffer.from("não é um tar"));
+  assert.equal(r.status, 6, r.stderr);
+  assert.deepEqual(amb.guardadas("site"), []);
+});
+
+test("receber: mesmo commit já no ar → 0 sem gravar nada (Versão.conteúdo intacta)", (t) => {
+  const amb = ambiente(t);
+  amb.publicar("site", commit(1));
+  const linhas = amb.historico("site").length;
+  const antes = amb.fotografia();
+
+  const r = amb.receber("site", commit(1), pacoteWeb("diferente"));
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /receber: já no ar/);
+  assert.deepEqual(amb.fotografia(), antes);
+  assert.equal(amb.historico("site").length, linhas);
+  const index = path.join(amb.raiz, "site", "current", "index.html");
+  assert.equal(fs.readFileSync(index, "utf8"), `<!doctype html>${commit(1)}`);
+});
+
+test("receber: versão guardada que não está no ar é recebida de novo", (t) => {
+  const amb = ambiente(t);
+  assert.equal(amb.receber("site", commit(1), pacoteWeb("primeira")).status, 0);
+  const r = amb.receber("site", commit(1), pacoteWeb("segunda"));
+  assert.equal(r.status, 0, r.stderr);
+  const index = path.join(amb.raiz, "site", "releases", commit(1), "index.html");
+  assert.equal(fs.readFileSync(index, "utf8"), "<!doctype html>segunda");
+});
+
+// --------------------------------------------------------------------- ativar ---
+
+test("ativar: versão inexistente → 8, nada muda", (t) => {
+  const amb = ambiente(t);
+  amb.publicar("site", commit(1));
+  const antes = amb.fotografia();
+  const r = amb.rodar(["ativar", "site", commit(2)]);
+  assert.equal(r.status, 8, r.stderr);
+  assert.deepEqual(amb.fotografia(), antes);
+  assert.equal(amb.noAr("site"), `releases/${commit(1)}`);
+});
+
+test("ativar: troca o link e registra a anterior no histórico", (t) => {
+  const amb = ambiente(t);
+  amb.publicar("site", commit(1));
+  assert.equal(amb.noAr("site"), `releases/${commit(1)}`, "link relativo");
+  assert.match(amb.historico("site").at(-1), new RegExp(`^${DATA} ativar site ${commit(1)} anterior=- ok$`));
+
+  amb.publicar("site", commit(2));
+  assert.equal(amb.noAr("site"), `releases/${commit(2)}`);
+  assert.match(
+    amb.historico("site").at(-1),
+    new RegExp(`^${DATA} ativar site ${commit(2)} anterior=${commit(1)} ok$`),
+  );
+  assert.ok(fs.lstatSync(path.join(amb.raiz, "site", "current")).isSymbolicLink());
+  assert.ok(!fs.existsSync(path.join(amb.raiz, "site", "current.novo")));
+  // Outras unidades não mudam.
+  assert.equal(amb.noAr("precifica"), null);
+});
+
+test("ativar: versão já no ar → 0 sem reiniciar o serviço", (t) => {
+  const amb = ambiente(t);
+  amb.publicar("site-api", commit(1));
+  const chamadas = amb.chamadasPm2().length;
+  const linhas = amb.historico("site-api").length;
+
+  const r = amb.rodar(["ativar", "site-api", commit(1)]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /ativar: já no ar/);
+  assert.equal(amb.chamadasPm2().length, chamadas);
+  assert.equal(amb.historico("site-api").length, linhas);
+});
+
+test("ativar site-api: inicia ou reinicia pelo ecosystem e salva a lista do pm2", (t) => {
+  const amb = ambiente(t);
+  amb.publicar("site-api", commit(1));
+  // Na primeira publicação ainda não há processo: `restart` falharia; `startOrRestart`
+  // inicia. `save` mantém o serviço depois de reiniciar o servidor.
+  assert.deepEqual(amb.chamadasPm2(), [
+    `startOrRestart ${amb.ecosystem} --only nativcode-site-api`,
+    "save",
+  ]);
+  // Outras unidades não mexem no pm2.
+  amb.publicar("site", commit(1));
+  assert.equal(amb.chamadasPm2().length, 2);
+});
+
+test("ativar: a troca nunca deixa `current` ausente (rename atômico)", { timeout: 30_000 }, async (t) => {
+  const amb = ambiente(t);
+  amb.publicar("site", commit(1));
+  assert.equal(amb.receber("site", commit(2), pacoteWeb()).status, 0);
+
+  let terminou = false;
+  const trocas = (async () => {
+    try {
+      for (let i = 0; i < 6; i++) {
+        const r = await amb.rodarAssincrono(["ativar", "site", commit(i % 2 === 0 ? 2 : 1)]);
+        assert.equal(r.status, 0, r.saida);
+      }
+    } finally {
+      terminou = true;
+    }
+  })();
+
+  const current = path.join(amb.raiz, "site", "current");
+  let leituras = 0;
+  while (!terminou) {
+    const alvo = fs.readlinkSync(current); // lança se o link sumir
+    assert.match(alvo, /^releases\/[0-9a-f]{40}$/);
+    leituras++;
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  await trocas;
+  assert.ok(leituras > 0);
+});
+
+test("ativar: retenção guarda 5 versões e nunca apaga a no ar nem a anterior", (t) => {
+  const amb = ambiente(t);
+  for (let n = 1; n <= 7; n++) amb.publicar("site", commit(n));
+  assert.equal(amb.guardadas("site").length, 5);
+  assert.deepEqual(amb.guardadas("site"), [3, 4, 5, 6, 7].map(commit));
+
+  // Versões recebidas depois da última ativação são mais recentes que a no ar;
+  // mesmo assim a anterior (7) fica quando a 13 entra no ar.
+  for (let n = 8; n <= 12; n++) assert.equal(amb.receber("site", commit(n), pacoteWeb()).status, 0);
+  amb.publicar("site", commit(13));
+  const ficaram = amb.guardadas("site");
+  assert.equal(ficaram.length, 5);
+  assert.ok(ficaram.includes(commit(13)), "no ar");
+  assert.ok(ficaram.includes(commit(7)), "anterior");
+  assert.deepEqual(ficaram, [7, 10, 11, 12, 13].map(commit));
+});
+
+// --------------------------------------------------------------------- estado ---
+
+test("estado: JSON do contrato, inclusive sem nada publicado", (t) => {
+  const amb = ambiente(t);
+  const vazio = amb.rodar(["estado"]);
+  assert.equal(vazio.status, 0, vazio.stderr);
+  const inicial = JSON.parse(vazio.stdout);
+  assert.deepEqual(Object.keys(inicial).sort(), ["precifica", "site", "site-api"]);
+  assert.deepEqual(inicial.site, { no_ar: null, desde: null, anterior: null, guardadas: [] });
+
+  amb.publicar("site", commit(1));
+  amb.publicar("site", commit(2));
+  const r = amb.rodar(["estado", "site"]);
+  assert.equal(r.status, 0, r.stderr);
+  const estado = JSON.parse(r.stdout);
+  assert.deepEqual(Object.keys(estado), ["site"]);
+  assert.equal(estado.site.no_ar, commit(2));
+  assert.equal(estado.site.anterior, commit(1));
+  assert.match(estado.site.desde, new RegExp(`^${DATA}$`));
+  assert.deepEqual([...estado.site.guardadas].sort(), [commit(1), commit(2)]);
+});
+
+// ---------------------------------------------------------------------- trava ---
+
+test("trava ocupada: o pedido espera e conclui quando ela é liberada", async (t) => {
+  const amb = ambiente(t);
+  assert.equal(amb.receber("site", commit(1), pacoteWeb()).status, 0);
+  const trava = path.join(amb.raiz, ".trava");
+  fs.writeFileSync(trava, "outra operação");
+
+  const pedido = amb.rodarAssincrono(["ativar", "site", commit(1)]);
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  assert.equal(amb.noAr("site"), null, "esperou a trava");
+  fs.rmSync(trava);
+
+  const r = await pedido;
+  assert.equal(r.status, 0, r.saida);
+  assert.equal(amb.noAr("site"), `releases/${commit(1)}`);
+  assert.ok(!fs.existsSync(trava), "a trava é removida no fim");
+});
+
+test("trava ocupada além do tempo de espera → 11, nada muda", (t) => {
+  const amb = ambiente(t);
+  assert.equal(amb.receber("site", commit(1), pacoteWeb()).status, 0);
+  const trava = path.join(amb.raiz, ".trava");
+  fs.writeFileSync(trava, "outra operação");
+
+  const r = amb.rodar(["ativar", "site", commit(1)], { extra: { NATIVCODE_TRAVA_ESPERA_MS: "300" } });
+  assert.equal(r.status, 11, r.stderr);
+  assert.equal(amb.noAr("site"), null);
+  assert.ok(fs.existsSync(trava), "não remove a trava de outra operação");
+});
+
+test("trava com mais de 15 min é considerada abandonada", (t) => {
+  const amb = ambiente(t);
+  assert.equal(amb.receber("site", commit(1), pacoteWeb()).status, 0);
+  const trava = path.join(amb.raiz, ".trava");
+  fs.writeFileSync(trava, "abandonada");
+  const antiga = new Date(Date.now() - 16 * 60 * 1000);
+  fs.utimesSync(trava, antiga, antiga);
+
+  const r = amb.rodar(["ativar", "site", commit(1)], { extra: { NATIVCODE_TRAVA_ESPERA_MS: "300" } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(amb.noAr("site"), `releases/${commit(1)}`);
+});
+
+test("estado não espera a trava", (t) => {
+  const amb = ambiente(t);
+  fs.writeFileSync(path.join(amb.raiz, ".trava"), "outra operação");
+  const r = amb.rodar(["estado"], { extra: { NATIVCODE_TRAVA_ESPERA_MS: "60000" } });
+  assert.equal(r.status, 0, r.stderr);
+});

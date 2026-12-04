@@ -82,7 +82,8 @@ O destino é só configuração do servidor: **não exige novo build do site**.
 A publicação é de outra spec e só acontece com autorização explícita do responsável; o
 servidor já roda outro sistema, que não pode ser afetado. Os blocos abaixo são modelos.
 
-pm2 (`ecosystem.config.cjs`, fora do repositório):
+pm2 (a configuração de produção está em `infra/servidor/ecosystem.config.cjs`, spec 005;
+o modelo abaixo é para rodar o serviço a partir de um checkout):
 
 ```js
 module.exports = {
@@ -90,9 +91,11 @@ module.exports = {
     {
       name: "nativcode-site-api",
       cwd: "/caminho/para/nativcode-factory/apps/site/api",
-      script: "src/servidor.ts",
-      interpreter: "node",
-      node_args: "--env-file=/caminho/seguro/site-api.env",
+      // O Node como programa: com `interpreter: "node"` o pm2 carrega o arquivo por
+      // dentro do processo dele, `import.meta.main` fica falso e o serviço nunca escuta.
+      script: "node",
+      args: ["--env-file=/caminho/seguro/site-api.env", "src/servidor.ts"],
+      interpreter: "none",
       env: { NODE_ENV: "production" },
       max_memory_restart: "200M",
     },
