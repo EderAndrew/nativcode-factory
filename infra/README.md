@@ -9,6 +9,8 @@ arquivo.
 ```text
 infra/
 ├── ci/empacotar.mjs           # tar.gz + .sha256 de uma unidade (roda na CI ou à mão)
+├── ci/precisa-publicar.mjs    # a unidade mudou desde a versão no ar? (research §2)
+├── ci/smoke.mjs               # verificação depois de publicar, de fora (research §12)
 ├── servidor/publicar.mjs      # comando forçado da chave da CI (contracts/publicar.md)
 ├── servidor/ecosystem.config.cjs   # pm2 da conta nativcode
 └── nginx/                     # um arquivo por domínio + cabeçalhos comuns
@@ -375,4 +377,98 @@ No servidor:
 ```sh
 # rm /tmp/site-api.tar.gz* /tmp/precifica.tar.gz* /tmp/site.tar.gz*
 $ rm -rf "$P"
+```
+
+## GitHub
+
+A publicação automática (`.github/workflows/principal.yml`, contrato em
+[contracts/workflow.md](../specs/005-production-deploy/contracts/workflow.md)) roda a
+verificação em todo PR e push para a `main` e, só no push e no `workflow_dispatch` da
+`main`, publica cada unidade que mudou desde a versão no ar. Os passos abaixo são feitos
+uma vez, pelo responsável, em **Settings** do repositório. Nenhum valor vai para o
+repositório nem para o chat.
+
+### 1. Ambiente `production`
+
+**Fazer**: Settings → Environments → New environment → `production`. Em "Deployment
+branches and tags", escolher "Selected branches and tags" e adicionar só `main`. Sem
+"Required reviewers" (a publicação é automática depois do merge; a revisão acontece no PR).
+
+**Conferir**: a página do ambiente mostra a regra `main` e nenhuma outra branch.
+
+**Desfazer**: apagar o ambiente (apaga junto os segredos e variáveis dele; os jobs de
+publicação passam a falhar sem acesso ao servidor).
+
+### 2. Segredos e variáveis do ambiente
+
+Todos **no ambiente `production`**, nunca nos segredos do repositório (o job `verificar`
+e os PRs não os recebem):
+
+| Nome                 | Tipo     | Valor                                                                                   |
+| -------------------- | -------- | --------------------------------------------------------------------------------------- |
+| `DEPLOY_SSH_KEY`     | segredo  | Conteúdo de `./nativcode-ci` (chave privada gerada em "Programa de publicação e chave") |
+| `DEPLOY_HOST`        | segredo  | Endereço do servidor, o **mesmo** usado no `ssh-keyscan` abaixo                         |
+| `DEPLOY_KNOWN_HOSTS` | segredo  | Saída do `ssh-keyscan` conferida                                                        |
+| `DEPLOY_PORT`        | variável | Porta SSH, se não for 22                                                                |
+
+A chave é a exclusiva da publicação (ed25519, sem senha, comentário `nativcode-ci`),
+instalada no servidor com `restrict,command=…`. Se ainda não existir, gere-a como em
+"Programa de publicação e chave da CI" e instale a parte pública lá antes de seguir.
+
+`DEPLOY_KNOWN_HOSTS`, no seu computador:
+
+```sh
+$ ssh-keyscan -t ed25519 -p <porta> <servidor> > ./known_hosts_nativcode
+$ ssh-keygen -lf ./known_hosts_nativcode            # impressão digital SHA256:…
+```
+
+e, **pelo console do painel do VPS** (não por SSH, que é o que se quer conferir):
+
+```sh
+# ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub   # a mesma SHA256:…
+```
+
+Só com as duas impressões iguais, cole o conteúdo de `./known_hosts_nativcode` no segredo.
+Depois de criar os três segredos:
+
+```sh
+$ rm ./nativcode-ci ./nativcode-ci.pub ./known_hosts_nativcode
+```
+
+**Conferir**: Settings → Environments → `production` lista `DEPLOY_SSH_KEY`,
+`DEPLOY_HOST` e `DEPLOY_KNOWN_HOSTS` em "Environment secrets" e nenhum deles em
+Settings → Secrets and variables → Actions → "Repository secrets". Um
+`workflow_dispatch` com `acao=publicar` e uma unidade já no ar mostra, no job dela,
+"Versão no ar" com o commit atual (a conexão e o `known_hosts` funcionam), e a decisão
+"pedido manual".
+
+**Desfazer**: apagar os segredos. Se a chave vazar, revogá-la no servidor (apagar a linha
+do `authorized_keys`, "Programa de publicação e chave da CI") e só depois gerar outra.
+
+### 3. Proteção da branch `main`
+
+**Fazer**: Settings → Rules → Rulesets → New branch ruleset, alvo `main`, com "Restrict
+deletions", "Block force pushes", "Require a pull request before merging" e "Require
+status checks to pass" com a verificação `verificar` (aparece na lista depois de rodar
+uma vez num PR). Sem lista de bypass.
+
+**Conferir**: um `git push origin main` direto é recusado; um PR com a verificação
+falhando não mostra o botão de merge habilitado.
+
+**Desfazer**: desativar o ruleset (Enforcement status: Disabled).
+
+### Como a publicação decide
+
+Em cada job de publicação: `estado <unidade>` no servidor → `infra/ci/precisa-publicar.mjs
+<unidade> <no-ar> <commit>` → se sim, `receber` e `ativar` → `infra/ci/smoke.mjs
+<unidade>`. Sem mudança na unidade, o job termina com sucesso e o resumo do workflow
+mostra "Sem mudança desde `<commit>`". O `site-api` publica antes do `site`; o
+`precifica` publica em paralelo. Para republicar sem mudança: Actions → principal → Run
+workflow, `acao=publicar` e a unidade.
+
+Para conferir à mão a decisão de uma unidade (na raiz do repositório, com histórico):
+
+```sh
+$ node infra/ci/precisa-publicar.mjs precifica <commit-no-ar> "$(git rev-parse HEAD)"
+$ node infra/ci/smoke.mjs precifica           # contra os endereços públicos
 ```

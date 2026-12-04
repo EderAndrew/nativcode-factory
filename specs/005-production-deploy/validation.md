@@ -343,3 +343,104 @@ $ pnpm exec turbo run test:e2e --filter=@nativcode/site-web   (exit 0)
 
 O site publicado ainda é o do `43dd6ca` (sem o card do Precifica): a versão com a T018
 precisa ser publicada.
+
+## Phase 4 — US2: publicação automática (T019–T026)
+
+### T019, T020 — testes primeiro
+
+`infra/ci/precisa-publicar.test.mjs` (repositório git temporário com os `package.json` do
+monorepo) e `infra/ci/smoke.test.mjs` (servidor HTTPS local com certificado gerado pelo
+`openssl` para `localhost`, aceito via `NODE_EXTRA_CA_CERTS`; relógio em `SMOKE_AGORA`).
+Vistos falhando antes da implementação:
+
+```text
+$ node --test infra/ci/precisa-publicar.test.mjs infra/ci/smoke.test.mjs
+# tests 37
+# pass 4      # os 4 que só exigem código diferente de 0 ou saída sem segredo
+# fail 33
+```
+
+### T021, T022 — implementação
+
+```text
+$ node --test infra/ci/precisa-publicar.test.mjs
+# tests 23
+# pass 23
+# fail 0
+$ node --test infra/ci/smoke.test.mjs
+# tests 14
+# pass 14
+# fail 0
+```
+
+Smoke contra produção (só `GET` e conexão TLS, nenhum envio), com as versões publicadas na
+T017:
+
+```text
+$ node infra/ci/smoke.mjs site        # exit 0
+  ok GET https://nativcode.com.br/ 200 text/html
+  ok GET https://nativcode.com.br/privacidade/ 200 text/html
+  ok GET https://nativcode.com.br/nao-existe-72ed0bf4 404 text/html
+  ok certificado de nativcode.com.br válido até 2027-03-04 (89 dias)
+  ok certificado de www.nativcode.com.br válido até 2027-03-04 (89 dias)
+$ node infra/ci/smoke.mjs site-api    # exit 0
+  ok GET https://nativcode.com.br/api/contato/saude 200 application/json
+  ok certificado de nativcode.com.br válido até 2027-03-04 (89 dias)
+$ node infra/ci/smoke.mjs precifica   # exit 0
+  ok GET https://precifica.nativcode.com.br/ 200 text/html
+  ok GET https://precifica.nativcode.com.br/nao-existe-40236ed0 404 text/html
+  ok certificado de precifica.nativcode.com.br válido até 2027-03-04 (89 dias)
+```
+
+Achado (fora desta fase): a 404 do Precifica é a página padrão do Next, em inglês
+("404: This page could not be found."), enquanto contracts/cabecalhos.md fala em página
+"não encontrada" do Precifica. O smoke confere que é a 404 do app (tem "Precifica"; a do
+Nginx não tem), não o idioma.
+
+### T023 — ações fixadas por SHA
+
+Resolvidas com `gh api repos/<ação>/git/ref/tags/<versão>` (tag anotada do
+`pnpm/action-setup` desreferenciada até o commit) em 2026-12-04. Todas são a versão mais
+recente (`releases/latest`) e foram publicadas há mais de 24 h (ADR 0003):
+
+| Ação                        | Versão | Publicada            | Commit                                     |
+| --------------------------- | ------ | -------------------- | ------------------------------------------ |
+| `actions/checkout`          | v7.0.1 | 2026-07-20T15:10:05Z | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
+| `actions/setup-node`        | v7.2.0 | 2026-12-02T02:48:31Z | `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce` |
+| `pnpm/action-setup`         | v6.1.1 | 2026-11-03T13:50:23Z | `73e46992e05b19abd31f2f3c20e0e7370d762115` |
+| `actions/upload-artifact`   | v7.0.2 | 2026-10-07T10:08:14Z | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
+| `actions/download-artifact` | v8.0.2 | 2026-10-07T10:09:51Z | `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
+
+### T024, T025 — workflow e seção "GitHub"
+
+`.github/workflows/principal.yml` conforme contracts/workflow.md. Os três jobs de
+publicação compartilham os passos por uma âncora YAML (`&passos-de-publicacao`); a unidade
+vem de `env.UNIDADE`. `defaults.run.shell: bash` (com `pipefail`). A volta automática no
+smoke com falha e o job `reverter` ficam para a T034; a exigência de
+`SITE_ENVIO_CONFIRMADO` no `publicar-site`, para a T049. Seção "GitHub" em
+`infra/README.md` (ambiente `production` só para `main`, segredos e `known_hosts` conferido
+pela impressão digital no console do VPS, ruleset da `main` com `verificar` obrigatório).
+
+### T026 — validação local
+
+```text
+$ actionlint -verbose .github/workflows/principal.yml   # com shellcheck no PATH
+verbose: Found 0 parse errors in 0 ms for .github/workflows/principal.yml
+verbose: Found total 0 errors in 521 ms for .github/workflows/principal.yml
+$ pnpm format:check
+All matched files use Prettier code style!
+$ pnpm lint
+check-boundaries: 5 pacote(s) verificado(s), nenhuma violação.
+ Tasks:    3 successful, 3 total                                  (exit 0)
+$ pnpm typecheck                                                  (exit 0)
+$ pnpm test                                                       (exit 0)
+ℹ tests 14 ℹ pass 14 ℹ fail 0     # check-boundaries
+ℹ tests 88 ℹ pass 88 ℹ fail 0     # infra (51 + precisa-publicar 23 + smoke 14)
+@nativcode/site-api:test:       Tests  83 passed (83)
+@nativcode/precifica-web:test:  Tests  177 passed (177)
+@nativcode/site-web:test:       Tests  47 passed (47)
+$ pnpm build
+ Tasks:    2 successful, 2 total                                  (exit 0)
+```
+
+Os apps não mudaram nesta fase; E2E não rodados de novo (último resultado na T018).
