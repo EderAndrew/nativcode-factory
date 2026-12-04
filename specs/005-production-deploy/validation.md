@@ -489,3 +489,21 @@ $ pnpm --filter @nativcode/precifica-web exec playwright test
 Workflow: o passo de E2E passou a usar `turbo run test:e2e --continue=dependencies-successful`
 (docs do turbo 2.11.13, `reference/run.mdx`): a falha de um app não interrompe o E2E do
 outro, e o passo continua falhando. `actionlint`: sem erros.
+
+### T026 — segunda execução no PR #6 (run 47374176480, commit `f4d135d`)
+
+`principal` concluído com **sucesso** em 4 min 21 s (16:17:01Z → 16:21:22Z). `verificar`
+passou inteiro; `publicar-site-api`, `publicar-site` e `publicar-precifica` ficaram
+`skipped` (PR nunca publica nem recebe os segredos do ambiente `production`).
+
+```text
+Vulnerabilidades (sem alta nem crítica)   No known vulnerabilities found
+pnpm lint        Tasks: 3 successful, 3 total
+pnpm typecheck   Tasks: 3 successful, 3 total
+pnpm test        ℹ tests 14 (fronteiras) · ℹ tests 88 (infra)
+                 precifica 177 passed · site 47 passed · site-api 83 passed
+pnpm build       Tasks: 2 successful, 2 total
+E2E              precifica 118 passed · site 189 passed, 13 skipped · Tasks: 4 successful
+Pacotes          site-api.tar.gz 1563096 bytes · site.tar.gz 355155 bytes · precifica.tar.gz 216691 bytes
+Artefatos        pacote-site-api, pacote-site, pacote-precifica (retenção de 7 dias)
+```
