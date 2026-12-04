@@ -13,6 +13,10 @@ import { SiteFooter } from "./site-footer";
 const precificaReal = produtos.find((p) => p.id === "precifica");
 if (!precificaReal) throw new Error("Precifica ausente do registro");
 const precifica: Produto = { ...precificaReal, situacao: "disponivel" };
+const precificaNaoPublicado: Produto = {
+  ...precificaReal,
+  situacao: "nao-publicado",
+};
 
 /** HTML → texto com espaços normalizados, para procurar os textos do contrato. */
 function texto(html: string): string {
@@ -54,8 +58,21 @@ describe("Products com o Precifica disponível (US2)", () => {
   });
 });
 
+describe("Products com o registro real (spec 005, FR-027)", () => {
+  it("lista o Precifica, sem o estado vazio", () => {
+    const html = renderToStaticMarkup(<Products registro={produtos} />);
+    expect(html).toMatch(/<h3[^>]*>Precifica<\/h3>/);
+    expect(html).toContain('href="https://precifica.nativcode.com.br"');
+    expect(texto(html)).not.toContain(
+      "Nosso primeiro produto está quase pronto.",
+    );
+  });
+});
+
 describe("Products sem produto disponível (US2)", () => {
-  const html = renderToStaticMarkup(<Products registro={produtos} />);
+  const html = renderToStaticMarkup(
+    <Products registro={[precificaNaoPublicado]} />,
+  );
 
   it("mostra a mensagem de estado vazio com o convite ao contato", () => {
     expect(texto(html)).toContain(
@@ -78,8 +95,16 @@ describe("SiteFooter (US2)", () => {
     );
   });
 
-  it("sem disponíveis, não tem a lista de produtos", () => {
+  it("com o registro real, lista o Precifica (spec 005, FR-027)", () => {
     const html = renderToStaticMarkup(<SiteFooter registro={produtos} />);
+    expect(html).toContain('id="rodape-produtos"');
+    expect(html).toContain('href="https://precifica.nativcode.com.br"');
+  });
+
+  it("sem disponíveis, não tem a lista de produtos", () => {
+    const html = renderToStaticMarkup(
+      <SiteFooter registro={[precificaNaoPublicado]} />,
+    );
     expect(html).not.toContain("precifica.nativcode.com.br");
     expect(html).not.toContain('id="rodape-produtos"');
   });

@@ -210,7 +210,7 @@ Atualizados: contracts/publicar.md (`ativar`, passo 4), research §5 e §7, T029
 - `infra/nginx/nativcode-cabecalhos.conf`, `nativcode.com.br.conf`,
   `precifica.nativcode.com.br.conf`; `infra/servidor/ecosystem.config.cjs`.
 - `ecosystem.config.cjs` carregado com Node: `nativcode-site-api`, `cwd`
-  `/srv/nativcode/site-api/current`, `interpreter` `/opt/nativcode/node/bin/node`,
+  `/srv/nativcode/site-api/current`, `interpreter` `/opt/nativcode/node/bin/node` (trocado na T017),
   `node_args` `--env-file=/etc/nativcode/site-api.env`, fork, 1 instância, 200M.
 - **Sem conferência local do Nginx**: não há `nginx` nesta máquina e o Docker não estava
   rodando. A sintaxe é conferida com `nginx -t` no servidor antes de recarregar
@@ -255,3 +255,91 @@ $ prettier --check "**/*.{ts,tsx,md}"   All matched files use Prettier code styl
 ```
 
 Pendentes: T017 (responsável, no servidor) e T018 (depois do Precifica no ar).
+
+## Phase 3 — US1 (T017 no servidor, T018)
+
+### T017 — Preparação do servidor e primeira publicação manual (2026-12-04)
+
+Feita pelo responsável no terminal do navegador da Hostinger, guiada passo a passo, com o
+agente rodando as partes locais. Sem IP, chave, e-mail nem senha neste registro.
+
+Antes (para provar que nada do outro sistema mudou): Node e pm2 do `root` `v24.13.0` e
+`6.0.14`; `/usr/bin/node` `v18.19.1`; unidades `pm2-devtrack` e `pm2-root`; Nginx
+1.24.0 com `default` e `devtrack` em `sites-enabled`; certbot 2.9.0 com timer; devtrack
+`307`, shop-pilot `200`.
+
+| Passo                  | Conferido                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Envio dos arquivos     | `sha256sum -c` dos três pacotes: `OK`. Identidade do servidor conferida pelo fingerprint ED25519 visto no próprio servidor antes de aceitar a chave.                                                                                                                                                                                                                                                       |
+| 1. DNS                 | `@`, `www` e `precifica` com o IPv4 do VPS; sem `AAAA`.                                                                                                                                                                                                                                                                                                                                                    |
+| 2. Conta e pastas      | `nativcode` só no próprio grupo, senha bloqueada (`L`), sem `sudo`; `/srv/nativcode` `nativcode:nativcode 755`, `/etc/nativcode` `root:nativcode 750`, `/var/www/letsencrypt` `root:root 755`.                                                                                                                                                                                                             |
+| 3. Node e pm2          | Node `v24.23.0` (`gpgv`: Good signature; `sha256sum`: OK) e pm2 `7.1.3` em `/opt/nativcode`; `pm2-nativcode` `enabled` e `active`. Node/pm2 do `root` iguais ao "antes".                                                                                                                                                                                                                                   |
+| 4. Programa e chave    | `publicar.mjs` `root` 644 (`touch` pela `nativcode`: Permission denied); `estado` com tudo `null`; `sshd -T`: `permituserenvironment no`, `acceptenv LANG LC_*`, sem `allowusers`/`allowgroups`. Chave nova e exclusiva (`nativcode-ci`), `authorized_keys` `root:root 644` com `restrict,command=…`. Pela chave: `estado` → JSON; `ls` → `pedido recusado (código 2)`; sem comando → recusado, sem shell. |
+| 5. Certificados        | `nativcode.com.br` + `www` e `precifica.nativcode.com.br` até 2027-03-04; `renew --dry-run --cert-name` dos dois: succeeded; os dois certificados antigos sem mudança.                                                                                                                                                                                                                                     |
+| 6. Nginx               | `nginx -t` ok; `http://`, `www` e `http://precifica` → `301` para o `https://` certo; HSTS, CSP do Nginx, `X-Frame-Options`; `Server: nginx` sem versão; devtrack `307` e shop-pilot `200` como antes.                                                                                                                                                                                                     |
+| 7. Arquivo de ambiente | `root:nativcode 640`, legível pela `nativcode`, 7 variáveis (só os nomes conferidos).                                                                                                                                                                                                                                                                                                                      |
+
+Publicação manual do commit `43dd6ca0158fdb068bb359397e4ab71bc458521e` (verificação local
+completa antes: `pnpm audit` sem vulnerabilidades; lint, typecheck, testes, build; E2E
+Precifica 118 passed, site 189 passed e 13 skipped por projeto):
+
+- `site-api` e `precifica`: `receber` conferido/extraído/guardado e `ativar: no ar`.
+- **Achado**: o `site-api` ficou `online` no pm2 (0 reinícios, logs vazios) sem ouvir na
+  4310 (`saude 000`). Causa: com `interpreter: node` o pm2 carrega `src/servidor.ts` por
+  dentro do processo dele, e `if (import.meta.main) principal();` não roda. Reproduzido
+  localmente com o pm2 7.1.3 (`interpreter: node` → `000`; Node como programa,
+  `interpreter: "none"` → `200`, inclusive com `startOrRestart` duas vezes). Corrigido em
+  `infra/servidor/ecosystem.config.cjs` com teste antes (`infra/servidor/ecosystem.test.mjs`,
+  visto falhando) e no exemplo de `apps/site/api/README.md`. No servidor: arquivo
+  reinstalado, `pm2 delete` + `start` + `save` → `saude 200`.
+- "Verificar o envio": `verificar` → `ok`; `enviar-teste` → mensagem recebida.
+- `verify:release -- --envio-confirmado` (site igual ao `43dd6ca`): exit 0, nenhum bloqueio
+  automático.
+- `site`: `receber` e `ativar: no ar`.
+
+Conferido pelo agente nos endereços públicos:
+
+```text
+https://nativcode.com.br/                    200   <title>NativCode — Problemas reais. Soluções simples.</title>
+https://nativcode.com.br/privacidade/        200
+https://nativcode.com.br/nao-existe-123      404   <title>Página não encontrada — NativCode</title>
+https://precifica.nativcode.com.br/          200   <title>Precifica — calcule o preço de venda do seu produto</title>
+https://precifica.nativcode.com.br/nao-…     404
+https://nativcode.com.br/api/contato/saude   200
+http://nativcode.com.br/x, http://www…/x, https://www…/x   301 → https://nativcode.com.br/x
+http://precifica.nativcode.com.br/x          301 → https://precifica.nativcode.com.br/x
+https://nativcode.com.br/privacidade         301 → https://nativcode.com.br/privacidade/
+Cabeçalhos: HSTS, CSP (frame-ancestors/object-src/base-uri), X-Frame-Options DENY, nosniff,
+Referrer-Policy, Permissions-Policy, COOP; páginas no-cache; /_next/static immutable.
+Certificado: CN nativcode.com.br, SAN nativcode.com.br e www, até 2027-03-04.
+```
+
+No navegador (responsável): `http://` e `www` terminam em `https://nativcode.com.br`;
+endereço inexistente mostra a página "não encontrada"; formulário enviado com confirmação na
+página e mensagem recebida; Precifica usado no navegador.
+
+Pendente fora desta tarefa: o teste de encaminhamento de porta da chave da CI
+(`-L 10022:localhost:22` deve ser recusado) e a limpeza dos pacotes em `/tmp` do servidor.
+
+### T018 — Precifica disponível no site
+
+Testes primeiro (`derive.test.ts`, `render.test.tsx`, `e2e/us2-produtos.spec.ts`,
+`e2e/seo.spec.ts`), vistos falhando (3 testes de unidade). Um quarto teste
+(`derive.test.ts`, "estado real: … makesOffer") só apareceu na verificação completa depois
+da mudança e foi atualizado em seguida. `situacao: "disponivel"` em
+`apps/site/web/src/content/produtos.ts`. O estado vazio continua coberto com registros de
+teste.
+
+```text
+$ pnpm lint && pnpm typecheck && pnpm test && pnpm build   (exit 0)
+ℹ tests 14 ℹ fail 0      # check-boundaries
+ℹ tests 51 ℹ fail 0      # infra (com ecosystem.test.mjs)
+@nativcode/precifica-web:test:  Tests  177 passed (177)
+@nativcode/site-web:test:       Tests  47 passed (47)
+@nativcode/site-api:test:       Tests  83 passed (83)
+$ pnpm exec turbo run test:e2e --filter=@nativcode/site-web   (exit 0)
+189 passed, 13 skipped
+```
+
+O site publicado ainda é o do `43dd6ca` (sem o card do Precifica): a versão com a T018
+precisa ser publicada.

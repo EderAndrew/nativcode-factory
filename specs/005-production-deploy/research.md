@@ -133,9 +133,12 @@ foram vistos ficam para o levantamento da preparação (quickstart §1) e estão
   primeira publicação, quando `restart` falharia por não haver processo — achado da
   US1); espera até 10 s por `200` em
   `http://127.0.0.1:4310/api/contato/saude`. Se não vier, volta o link à versão anterior,
-  reinicia de novo e termina com erro (US3, cenário 3). O `ecosystem.config.cjs` aponta
-  `cwd` e `script` para `/srv/nativcode/site-api/current/…`, com
-  `node_args: "--env-file=/etc/nativcode/site-api.env"`.
+  reinicia de novo e termina com erro (US3, cenário 3). O `ecosystem.config.cjs` usa
+  `cwd` `/srv/nativcode/site-api/current` e roda o Node da conta como programa
+  (`interpreter: "none"`, `script` `/opt/nativcode/node/bin/node`, `args`
+  `--env-file=/etc/nativcode/site-api.env src/servidor.ts`). Com `interpreter: node` o pm2
+  carrega o arquivo por dentro do processo dele, `import.meta.main` fica falso e o serviço
+  nunca escuta (achado da primeira publicação, T017).
 - **Motivo**: NFR-003 (≤ 10 s). O reinício em fork leva ~1 s; o Node lê o link na nova
   partida. O arquivo de ambiente fica fora das versões (FR-010) e é recarregado a cada
   reinício.

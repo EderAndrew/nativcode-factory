@@ -43,8 +43,8 @@ export const produtos: readonly Produto[] = [
     gratuito: true,
     categoriaAplicacao: "BusinessApplication",
     url: "https://precifica.nativcode.com.br",
-    // Passa a "disponivel" quando o Precifica for publicado e verificado.
-    situacao: "nao-publicado",
+    // Publicado e verificado em produção em 2026-12-04 (spec 005, T017 e FR-027).
+    situacao: "disponivel",
     identidade: { cor: "#1e3b30", icone: "etiqueta-preco" },
   },
 ];

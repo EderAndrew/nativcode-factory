@@ -2,15 +2,18 @@ import { expect, test } from "@playwright/test";
 
 import { abrir, verificarAcessibilidade } from "./helpers";
 
-// US2 — Conhecer os produtos, no estado real: o Precifica está `nao-publicado`, então a
-// seção mostra o estado vazio (FR-007; contracts/ui.md, "Produtos"). O card com produto
-// disponível é verificado em `src/components/render.test.tsx`.
+// US2 — Conhecer os produtos, no estado real: o Precifica está `disponivel` desde a
+// publicação em produção (spec 005, FR-027), então a seção mostra o card dele
+// (contracts/ui.md, "Produtos"). O estado vazio é verificado com registros de teste em
+// `src/components/render.test.tsx`.
 
 test.beforeEach(async ({ page }) => {
   await abrir(page);
 });
 
-test("seção de produtos com título, apoio e estado vazio", async ({ page }) => {
+test("seção de produtos com título, apoio e o card do Precifica", async ({
+  page,
+}) => {
   const secao = page.locator("section#produtos");
   await expect(
     secao.getByRole("heading", { level: 2, name: "Nossos produtos" }),
@@ -18,23 +21,31 @@ test("seção de produtos com título, apoio e estado vazio", async ({ page }) =
   await expect(secao).toContainText(
     "Ferramentas simples para resolver tarefas do dia a dia.",
   );
-  await expect(secao).toContainText(
-    "Nosso primeiro produto está quase pronto. Enquanto isso, fale com a gente.",
+  await expect(secao).not.toContainText(
+    "Nosso primeiro produto está quase pronto.",
   );
-  const contato = secao.getByRole("link", { name: "Fale com a gente" });
-  await expect(contato).toHaveAttribute("href", "#contato");
-  await expect(secao.getByRole("heading", { level: 3 })).toHaveCount(0);
+  await expect(secao.getByRole("heading", { level: 3 })).toHaveText([
+    "Precifica",
+  ]);
+  await expect(secao).toContainText("Ferramenta de precificação");
+  await expect(secao).toContainText("Gratuito");
 });
 
-test("nenhum link para o Precifica na página nem no rodapé", async ({
-  page,
-}) => {
-  await expect(
-    page.locator('a[href*="precifica.nativcode.com.br"]'),
-  ).toHaveCount(0);
-  await expect(page.locator("footer")).not.toContainText("Precifica");
-  // A vitrine (decorativa) é o único lugar com o nome; não é link (FR-002a).
-  await expect(page.locator("main a", { hasText: "Precifica" })).toHaveCount(0);
+test("o card e o rodapé levam ao Precifica", async ({ page }) => {
+  const card = page
+    .locator("section#produtos")
+    .getByRole("link", { name: "Acessar Precifica, site externo" });
+  await expect(card).toHaveAttribute(
+    "href",
+    "https://precifica.nativcode.com.br",
+  );
+  const rodape = page
+    .locator("footer")
+    .getByRole("link", { name: "Precifica", exact: true });
+  await expect(rodape).toHaveAttribute(
+    "href",
+    "https://precifica.nativcode.com.br",
+  );
 });
 
 test("sem avaliações, depoimentos, números de usuários ou métricas (FR-004)", async ({

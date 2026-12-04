@@ -69,7 +69,7 @@ test.describe("<head> de /", () => {
     expect(bytes.readUInt32BE(20)).toBe(630);
   });
 
-  test("JSON-LD válido, sem email nem makesOffer no estado atual", async ({
+  test("JSON-LD válido, sem email, com o Precifica em makesOffer", async ({
     page,
   }) => {
     const scripts = page.locator('script[type="application/ld+json"]');
@@ -81,6 +81,21 @@ test.describe("<head> de /", () => {
       name: "NativCode",
       url: `${BASE}/`,
       slogan: "Problemas reais. Soluções simples.",
+      makesOffer: [
+        {
+          "@type": "Offer",
+          price: "0",
+          priceCurrency: "BRL",
+          itemOffered: {
+            "@type": "WebApplication",
+            name: "Precifica",
+            url: "https://precifica.nativcode.com.br",
+            applicationCategory: "BusinessApplication",
+            description:
+              "Calcule o preço de venda dos seus produtos considerando custos, taxas e margem de lucro. Simples, rápido e gratuito.",
+          },
+        },
+      ],
     });
   });
 });
