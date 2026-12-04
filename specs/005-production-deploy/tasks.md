@@ -117,14 +117,14 @@ do serviço quando a saúde falha.
 **Independent Test**: provocar falha do smoke test e ver a anterior voltar; pedir o
 rollback manual de um app e ver só ele mudar (quickstart §2, linhas US3).
 
-- [ ] T028 [P] [US3] Acrescentar a `infra/servidor/publicar.test.mjs`: `reverter` sem commit volta à "anterior" do `historico.log`; com commit guardado vai a ele; sem anterior → 10 e nada muda; commit inexistente → 8; evento `reverter` registrado; reverter uma unidade não muda as outras
-- [ ] T029 [P] [US3] Acrescentar a `infra/servidor/publicar.test.mjs`: `ativar site-api` chama `pm2 startOrRestart ~/ecosystem.config.cjs --only nativcode-site-api` e `pm2 save` (pm2 falso em `NATIVCODE_PM2` registra a chamada) e espera `200` na saúde (porta local de teste via `NATIVCODE_SAUDE_URL` só nos testes); sem `200` em 10 s volta o link, reinicia de novo, registra `falha` e sai com 9
-- [ ] T030 [P] [US3] Acrescentar a `infra/ci/smoke.test.mjs`: com `SMOKE_FALHAR=<unidade>` o smoke procura um texto inexistente e falha só para aquela unidade
-- [ ] T031 [US3] Implementar `reverter` em `infra/servidor/publicar.mjs` até T028 passar
-- [ ] T032 [US3] Implementar `SMOKE_FALHAR` em `infra/ci/smoke.mjs` até T030 passar
-- [ ] T033 [US3] Implementar a verificação de saúde e a volta automática do `site-api` em `infra/servidor/publicar.mjs` até T029 passar (NFR-003: reinício e saúde em até 10 s)
-- [ ] T034 [US3] Em `.github/workflows/principal.yml`: nos três jobs de publicação, se o smoke falhar, `ssh … reverter <unidade>` e o job termina com erro, registrando a reversão no resumo; job `reverter` para `workflow_dispatch` com `acao=reverter` (recusa `unidade=todas`; `versao` opcional validada como 40 hexadecimais), seguido do smoke da unidade; `SMOKE_FALHAR` lido da variável do ambiente `production`
-- [ ] T035 [US3] Acrescentar a `infra/README.md` a seção "Rollback": pelo GitHub (`acao=reverter`), no servidor como `nativcode` (`node /usr/local/lib/nativcode/publicar.mjs reverter <unidade> [<commit>]`), e a correção definitiva por novo commit
+- [x] T028 [P] [US3] Acrescentar a `infra/servidor/publicar.test.mjs`: `reverter` sem commit volta à "anterior" do `historico.log`; com commit guardado vai a ele; sem anterior → 10 e nada muda; commit inexistente → 8; evento `reverter` registrado; reverter uma unidade não muda as outras
+- [x] T029 [P] [US3] Acrescentar a `infra/servidor/publicar.test.mjs`: `ativar site-api` chama `pm2 startOrRestart ~/ecosystem.config.cjs --only nativcode-site-api` e `pm2 save` (pm2 falso em `NATIVCODE_PM2` registra a chamada) e espera `200` na saúde (porta local de teste via `NATIVCODE_SAUDE_URL` só nos testes); sem `200` em 10 s volta o link, reinicia de novo, registra `falha` e sai com 9
+- [x] T030 [P] [US3] Acrescentar a `infra/ci/smoke.test.mjs`: com `SMOKE_FALHAR=<unidade>` o smoke procura um texto inexistente e falha só para aquela unidade
+- [x] T031 [US3] Implementar `reverter` em `infra/servidor/publicar.mjs` até T028 passar
+- [x] T032 [US3] Implementar `SMOKE_FALHAR` em `infra/ci/smoke.mjs` até T030 passar
+- [x] T033 [US3] Implementar a verificação de saúde e a volta automática do `site-api` em `infra/servidor/publicar.mjs` até T029 passar (NFR-003: reinício e saúde em até 10 s)
+- [x] T034 [US3] Em `.github/workflows/principal.yml`: nos três jobs de publicação, se o smoke falhar, `ssh … reverter <unidade>` e o job termina com erro, registrando a reversão no resumo; job `reverter` para `workflow_dispatch` com `acao=reverter` (recusa `unidade=todas`; `versao` opcional validada como 40 hexadecimais), seguido do smoke da unidade; `SMOKE_FALHAR` lido da variável do ambiente `production`
+- [x] T035 [US3] Acrescentar a `infra/README.md` a seção "Rollback": pelo GitHub (`acao=reverter`), no servidor como `nativcode` (`node /usr/local/lib/nativcode/publicar.mjs reverter <unidade> [<commit>]`), e a correção definitiva por novo commit
 - [ ] T036 [US3] **(responsável)** Executar os cenários US3 do quickstart §2 (falha provocada com `SMOKE_FALHAR=precifica` e remoção da variável depois; rollback manual do Precifica com tempo medido; durante uma publicação do `site-api`, enviar o formulário e confirmar a mensagem de falha da spec 004 na janela do reinício, NFR-003) e registrar em `validation.md`
 
 **Checkpoint**: publicação automática com volta garantida.

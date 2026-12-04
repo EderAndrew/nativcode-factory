@@ -10,6 +10,9 @@
 // SMOKE_TENTATIVAS (3) tentativas, com SMOKE_INTERVALO_MS (5000) entre elas. Não envia
 // mensagem pelo formulário (FR-013). Só imprime endereços públicos e resultados.
 //
+// SMOKE_FALHAR=<unidade> (variável do ambiente `production`, só para o teste de rollback,
+// quickstart §2): a unidade nomeada procura um texto que não existe e falha.
+//
 // Só para os testes: SMOKE_BASE_SITE, SMOKE_BASE_WWW, SMOKE_BASE_PRECIFICA (bases dos
 // endereços) e SMOKE_AGORA (relógio, ISO 8601).
 //
@@ -119,7 +122,16 @@ const intervalo = inteiro("SMOKE_INTERVALO_MS", 5000, 0);
 const agora = process.env.SMOKE_AGORA ? new Date(process.env.SMOKE_AGORA) : new Date();
 if (Number.isNaN(agora.getTime())) recusar("SMOKE_AGORA inválido");
 
-const { paginas, certificados } = CONFERENCIAS[unidade];
+const falhar = process.env.SMOKE_FALHAR ?? "";
+if (falhar !== "" && !Object.hasOwn(CONFERENCIAS, falhar)) recusar(`SMOKE_FALHAR: ${falhar}`);
+
+const { certificados } = CONFERENCIAS[unidade];
+let { paginas } = CONFERENCIAS[unidade];
+if (falhar === unidade) {
+  console.log(`smoke ${unidade}: SMOKE_FALHAR=${unidade}, falha provocada para o teste de rollback`);
+  const [primeira, ...outras] = paginas;
+  paginas = [{ ...primeira, textos: [...primeira.textos, "SMOKE_FALHAR: texto que não existe"] }, ...outras];
+}
 for (let tentativa = 1; tentativa <= tentativas; tentativa++) {
   console.log(`smoke ${unidade}: tentativa ${tentativa}/${tentativas}`);
   const falhas = [];

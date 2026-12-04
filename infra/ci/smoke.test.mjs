@@ -167,6 +167,28 @@ test("site-api: GET /api/contato/saude = 200 → 0; outro status → falha", asy
   assert.match(r2.saida, /502/);
 });
 
+test("SMOKE_FALHAR=<unidade>: procura um texto inexistente e falha só para aquela unidade", async (t) => {
+  const { base } = await servidor(t, {
+    ...producao(),
+    "/": html("<title>NativCode — Problemas reais.</title> Precifica"),
+    404: naoEncontrada("<title>Página não encontrada — NativCode</title> Precifica"),
+  });
+  const env = { SMOKE_FALHAR: "precifica", SMOKE_TENTATIVAS: "1" };
+
+  const falha = await smoke("precifica", base, env);
+  assert.equal(falha.status, 1, falha.saida);
+  assert.match(falha.saida, /SMOKE_FALHAR/);
+
+  // As outras unidades não são afetadas pela variável.
+  for (const unidade of ["site", "site-api"]) {
+    const r = await smoke(unidade, base, env);
+    assert.equal(r.status, 0, `${unidade}: ${r.saida}`);
+  }
+  // Vazia: nenhuma unidade falha.
+  const vazia = await smoke("precifica", base, { SMOKE_FALHAR: "", SMOKE_TENTATIVAS: "1" });
+  assert.equal(vazia.status, 0, vazia.saida);
+});
+
 test("tentativas: falha nas duas primeiras e passa na terceira → 0", async (t) => {
   const { base, pedidos } = await servidor(t, {
     "/api/contato/saude": (n) =>

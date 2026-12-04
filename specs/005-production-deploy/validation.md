@@ -641,3 +641,53 @@ em 4 min 6 s (os outros dois "sem mudança"); `estado` antes e depois mostra só
 mudando; outros sistemas do servidor sem reinício; merge só em `specs/` sem nenhuma
 publicação. Pendências fora da US2: volta automática quando o smoke falha (T034) e
 exigência de `SITE_ENVIO_CONFIRMADO` no `publicar-site` (T049).
+
+## US3 — rollback (T028–T035)
+
+Testes escritos antes do código (T028–T030). Primeira execução, sem a implementação:
+
+| Arquivo                            | Resultado                                                              |
+| ---------------------------------- | ---------------------------------------------------------------------- |
+| `infra/servidor/publicar.test.mjs` | 34 passaram, **12 falharam** (todos os novos de `reverter` e da saúde) |
+| `infra/ci/smoke.test.mjs`          | 14 passaram, **1 falhou** (`SMOKE_FALHAR`)                             |
+
+O teste novo "site e precifica não consultam a saúde" já passava (o código antigo não
+consultava nada); ele protege contra regressão.
+
+Depois da implementação (T031–T033): `publicar.test.mjs` 46/46 e `smoke.test.mjs` 15/15.
+Uma primeira versão da espera da saúde parava ~250 ms antes do prazo (o teste "sem 200
+no prazo" pegou); corrigida para consultar até o fim do prazo.
+
+- **`reverter <unidade> [<commit>]`** (T031): sem commit, volta à "anterior" da última
+  ativação bem-sucedida; com commit, a uma versão guardada. Sem anterior → 10; versão não
+  guardada → 8; já no ar → 0 sem mudar nada; registra `reverter … ok|falha`; não aplica a
+  retenção (nenhuma versão é apagada ao reverter); só a unidade pedida muda.
+- **Saúde do `site-api`** (T033): depois de `pm2 startOrRestart` e `pm2 save`, consulta
+  `http://127.0.0.1:4310/api/contato/saude` a cada 250 ms por até 10 s (NFR-003). Sem
+  `200` (inclusive conexão recusada) → volta o link, reinicia de novo, registra `falha` e
+  sai com 9. Vale para `ativar` e `reverter`. Nos testes, o prazo é 1,5 s
+  (`NATIVCODE_SAUDE_ESPERA_MS`, acrescentada ao contrato junto com `NATIVCODE_SAUDE_URL`).
+- **`SMOKE_FALHAR`** (T032): com o nome de uma unidade, o smoke dela procura um texto que
+  não existe e falha; as outras unidades não mudam; vazia não faz nada; valor que não é
+  unidade → código 2 (erro de digitação não passa em silêncio).
+- **Workflow** (T034), `actionlint` 1.7.12 (com shellcheck) sem erros:
+  - nos três jobs de publicação, o passo "Reverter (smoke com falha)" roda só quando o
+    smoke falhou, pede `reverter <unidade> <versão que estava no ar>` e o job termina com
+    erro; o resumo mostra "Revertido para `<commit>`" ou "Reversão falhou";
+  - `SMOKE_FALHAR` vem de `vars.SMOKE_FALHAR` (ambiente `production`) só no passo do smoke
+    da publicação;
+  - job `reverter` (só `workflow_dispatch`, `acao=reverter`, `main`): recusa `todas`, valida
+    `versao` (vazio ou 40 hexadecimais), mostra o `estado` antes e depois e roda o smoke da
+    unidade. Os valores do formulário chegam aos comandos só por variáveis de ambiente.
+  - Passos expandidos das âncoras YAML conferidos: os três jobs de publicação com
+    "Reverter (smoke com falha)"; o `reverter` com "Pedido → checkout → setup-node →
+    Acesso ao servidor → Reverter → Smoke test → Apagar a chave → Resumo".
+- **README** (T035): seção "Rollback" (automático, pelo GitHub, no servidor, correção
+  definitiva) e "Atualizar o programa no servidor".
+
+Verificação completa no Mac (Node 24): `pnpm format:check`, `pnpm lint`, `pnpm typecheck`
+e `pnpm test` passaram (infra: 103 testes, 0 falhas; fronteiras: 14).
+
+**Antes do T036**, o `publicar.mjs` do servidor precisa ser reinstalado com a versão
+deste commit (infra/README.md, "Atualizar o programa no servidor"): o instalado na T017
+recusa `reverter` (código 2) e não confere a saúde.

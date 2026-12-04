@@ -88,6 +88,39 @@ function pacoteApi() {
 
 // -------------------------------------------------------------------- ambiente ---
 
+// Saúde falsa do serviço de envio, num processo à parte (o `spawnSync` dos testes
+// bloqueia este processo). Responde com o status gravado no arquivo de estado e anota
+// cada pedido; a porta vai para o arquivo de porta quando o servidor está ouvindo.
+const SERVIDOR_SAUDE = `
+const http = require("node:http");
+const fs = require("node:fs");
+const [estado, porta] = process.argv.slice(1);
+const srv = http.createServer((req, res) => {
+  fs.appendFileSync(estado + ".pedidos", req.url + "\\n");
+  res.writeHead(Number(fs.readFileSync(estado, "utf8")) || 500, { "Content-Type": "application/json" });
+  res.end("{}");
+});
+srv.listen(0, "127.0.0.1", () => fs.writeFileSync(porta, String(srv.address().port)));
+`;
+
+const dormir = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+function subirSaude(t, base) {
+  const estado = path.join(base, "saude");
+  const porta = path.join(base, "saude.porta");
+  fs.writeFileSync(estado, "200");
+  const filho = spawn(process.execPath, ["-e", SERVIDOR_SAUDE, estado, porta], { stdio: "ignore" });
+  t.after(() => filho.kill());
+  for (let i = 0; i < 200 && !fs.existsSync(porta); i++) dormir(25);
+  assert.ok(fs.existsSync(porta), "servidor de saúde não subiu");
+  return {
+    url: `http://127.0.0.1:${fs.readFileSync(porta, "utf8")}/api/contato/saude`,
+    responder: (status) => fs.writeFileSync(estado, String(status)),
+    pedidos: () =>
+      fs.existsSync(`${estado}.pedidos`) ? fs.readFileSync(`${estado}.pedidos`, "utf8").split("\n").filter(Boolean) : [],
+  };
+}
+
 function ambiente(t) {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), "publicar-"));
   t.after(() => fs.rmSync(base, { recursive: true, force: true }));
@@ -96,6 +129,7 @@ function ambiente(t) {
   const registroPm2 = path.join(base, "pm2.log");
   const pm2 = path.join(base, "pm2");
   fs.writeFileSync(pm2, `#!/bin/sh\necho "$@" >> "${registroPm2}"\n`, { mode: 0o755 });
+  const saude = subirSaude(t, base);
   const env = {
     PATH: process.env.PATH,
     NATIVCODE_RAIZ: raiz,
@@ -103,6 +137,8 @@ function ambiente(t) {
     NATIVCODE_ECOSYSTEM: path.join(base, "ecosystem.config.cjs"),
     NATIVCODE_TRAVA_INTERVALO_MS: "50",
     NATIVCODE_TRAVA_ESPERA_MS: "5000",
+    NATIVCODE_SAUDE_URL: saude.url,
+    NATIVCODE_SAUDE_ESPERA_MS: "1500",
     NATIVCODE_TESTE_SEGREDO: SEGREDO,
   };
 
@@ -172,7 +208,7 @@ function ambiente(t) {
     return lista.sort();
   };
 
-  return { raiz, ecosystem: env.NATIVCODE_ECOSYSTEM, rodar, rodarAssincrono, receber, publicar, historico, noAr, guardadas, chamadasPm2, fotografia };
+  return { raiz, ecosystem: env.NATIVCODE_ECOSYSTEM, saude, rodar, rodarAssincrono, receber, publicar, historico, noAr, guardadas, chamadasPm2, fotografia };
 }
 
 const DATA = String.raw`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z`;
@@ -200,6 +236,11 @@ test("pedidos fora do contrato terminam com 2 e não mudam nada", (t) => {
     ["receber", "site", commit(2)],
     ["estado", "site", "extra"],
     ["estado", "../site"],
+    ["reverter"],
+    ["reverter", "todas"],
+    ["reverter", "outro"],
+    ["reverter", "site", "abc"],
+    ["reverter", "site", commit(1), "extra"],
   ]) {
     const r = amb.rodar(argumentos, { entrada: pacote });
     assert.equal(r.status, 2, `esperava 2 para ${JSON.stringify(argumentos)}: ${r.stderr}`);
@@ -398,6 +439,184 @@ test("ativar site-api: inicia ou reinicia pelo ecosystem e salva a lista do pm2"
   // Outras unidades não mexem no pm2.
   amb.publicar("site", commit(1));
   assert.equal(amb.chamadasPm2().length, 2);
+});
+
+// ------------------------------------------------------------- saúde (T029) ---
+
+test("ativar site-api: espera 200 da saúde depois de reiniciar", (t) => {
+  const amb = ambiente(t);
+  amb.publicar("site-api", commit(1));
+  assert.deepEqual(amb.saude.pedidos(), ["/api/contato/saude"]);
+});
+
+test("ativar site-api: a saúde que demora a responder 200 ainda conta (dentro do prazo)", async (t) => {
+  const amb = ambiente(t);
+  amb.publicar("site-api", commit(1));
+  const r1 = amb.receber("site-api", commit(2), pacoteApi());
+  assert.equal(r1.status, 0, r1.stderr);
+  amb.saude.responder(503);
+  const pedido = amb.rodarAssincrono(["ativar", "site-api", commit(2)]);
+  setTimeout(() => amb.saude.responder(200), 400);
+  const r = await pedido;
+  assert.equal(r.status, 0, r.saida);
+  assert.equal(amb.noAr("site-api"), `releases/${commit(2)}`);
+  assert.ok(amb.saude.pedidos().length > 2, "consultou a saúde mais de uma vez");
+});
+
+test("ativar site-api: sem 200 no prazo → volta o link, reinicia de novo, registra falha e sai com 9", (t) => {
+  const amb = ambiente(t);
+  amb.publicar("site-api", commit(1));
+  const r1 = amb.receber("site-api", commit(2), pacoteApi());
+  assert.equal(r1.status, 0, r1.stderr);
+  amb.saude.responder(503);
+  const chamadasAntes = amb.chamadasPm2().length;
+
+  const inicio = Date.now();
+  const r = amb.rodar(["ativar", "site-api", commit(2)]);
+  assert.equal(r.status, 9, r.stderr);
+  assert.ok(Date.now() - inicio >= 1500, "esperou o prazo da saúde");
+  assert.match(r.stderr, /saúde/);
+  assert.equal(amb.noAr("site-api"), `releases/${commit(1)}`);
+  const reinicio = [`startOrRestart ${amb.ecosystem} --only nativcode-site-api`, "save"];
+  assert.deepEqual(amb.chamadasPm2().slice(chamadasAntes), [...reinicio, ...reinicio]);
+  assert.match(
+    amb.historico("site-api").at(-1),
+    new RegExp(`^${DATA} ativar site-api ${commit(2)} anterior=${commit(1)} falha$`),
+  );
+  // A versão com falha continua guardada; o estado segue apontando a anterior como no ar.
+  assert.ok(amb.guardadas("site-api").includes(commit(2)));
+  const estado = JSON.parse(amb.rodar(["estado", "site-api"]).stdout)["site-api"];
+  assert.equal(estado.no_ar, commit(1));
+});
+
+test("ativar site-api: serviço que não atende (conexão recusada) também é falha de saúde", (t) => {
+  const amb = ambiente(t);
+  amb.publicar("site-api", commit(1));
+  const r1 = amb.receber("site-api", commit(2), pacoteApi());
+  assert.equal(r1.status, 0, r1.stderr);
+  const r = amb.rodar(["ativar", "site-api", commit(2)], {
+    extra: { NATIVCODE_SAUDE_URL: "http://127.0.0.1:9/api/contato/saude", NATIVCODE_SAUDE_ESPERA_MS: "500" },
+  });
+  assert.equal(r.status, 9, r.stderr);
+  assert.equal(amb.noAr("site-api"), `releases/${commit(1)}`);
+});
+
+test("ativar site e precifica: não consultam a saúde do serviço", (t) => {
+  const amb = ambiente(t);
+  amb.saude.responder(503);
+  amb.publicar("site", commit(1));
+  amb.publicar("precifica", commit(1));
+  assert.deepEqual(amb.saude.pedidos(), []);
+});
+
+// ------------------------------------------------------------ reverter (T028) ---
+
+test("reverter sem commit: volta à anterior da última ativação e registra o evento", (t) => {
+  const amb = ambiente(t);
+  amb.publicar("precifica", commit(1));
+  amb.publicar("precifica", commit(2));
+
+  const r = amb.rodar(["reverter", "precifica"]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /reverter: no ar/);
+  assert.equal(amb.noAr("precifica"), `releases/${commit(1)}`);
+  assert.match(
+    amb.historico("precifica").at(-1),
+    new RegExp(`^${DATA} reverter precifica ${commit(1)} anterior=${commit(2)} ok$`),
+  );
+  // A versão revertida continua guardada (pode voltar com `reverter <commit>`).
+  assert.deepEqual(amb.guardadas("precifica"), [commit(1), commit(2)]);
+  const estado = JSON.parse(amb.rodar(["estado", "precifica"]).stdout).precifica;
+  assert.equal(estado.no_ar, commit(1));
+  assert.equal(estado.anterior, commit(2));
+});
+
+test("reverter com commit guardado: vai a ele", (t) => {
+  const amb = ambiente(t);
+  for (const n of [1, 2, 3]) amb.publicar("site", commit(n));
+  const r = amb.rodar(["reverter", "site", commit(1)]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(amb.noAr("site"), `releases/${commit(1)}`);
+  assert.match(amb.historico("site").at(-1), new RegExp(`reverter site ${commit(1)} anterior=${commit(3)} ok$`));
+});
+
+test("reverter também aceita o pedido por SSH_ORIGINAL_COMMAND", (t) => {
+  const amb = ambiente(t);
+  amb.publicar("site", commit(1));
+  amb.publicar("site", commit(2));
+  const r = amb.rodar([], { extra: { SSH_ORIGINAL_COMMAND: `reverter site ${commit(1)}` } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(amb.noAr("site"), `releases/${commit(1)}`);
+});
+
+test("reverter sem versão anterior → 10, nada muda", (t) => {
+  const amb = ambiente(t);
+  // Nada publicado.
+  assert.equal(amb.rodar(["reverter", "site"]).status, 10);
+  // Só uma ativação: anterior=-.
+  amb.publicar("site", commit(1));
+  const antes = amb.fotografia();
+  const r = amb.rodar(["reverter", "site"]);
+  assert.equal(r.status, 10, r.stderr);
+  assert.match(r.stderr, /anterior/);
+  assert.deepEqual(amb.fotografia(), antes);
+});
+
+test("reverter para commit que não está guardado → 8, nada muda", (t) => {
+  const amb = ambiente(t);
+  amb.publicar("site", commit(1));
+  amb.publicar("site", commit(2));
+  const antes = amb.fotografia();
+  const r = amb.rodar(["reverter", "site", commit(9)]);
+  assert.equal(r.status, 8, r.stderr);
+  assert.deepEqual(amb.fotografia(), antes);
+});
+
+test("reverter para a versão já no ar → 0 sem mudar nada", (t) => {
+  const amb = ambiente(t);
+  amb.publicar("site", commit(1));
+  amb.publicar("site", commit(2));
+  const antes = amb.fotografia();
+  const r = amb.rodar(["reverter", "site", commit(2)]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /reverter: já no ar/);
+  assert.deepEqual(amb.fotografia(), antes);
+});
+
+test("reverter uma unidade não muda as outras", (t) => {
+  const amb = ambiente(t);
+  for (const unidade of ["site", "precifica", "site-api"]) {
+    amb.publicar(unidade, commit(1));
+    amb.publicar(unidade, commit(2));
+  }
+  const chamadas = amb.chamadasPm2().length;
+  const r = amb.rodar(["reverter", "precifica"]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(amb.noAr("precifica"), `releases/${commit(1)}`);
+  assert.equal(amb.noAr("site"), `releases/${commit(2)}`);
+  assert.equal(amb.noAr("site-api"), `releases/${commit(2)}`);
+  assert.equal(amb.chamadasPm2().length, chamadas, "não reinicia o serviço de envio");
+});
+
+test("reverter site-api: reinicia, confere a saúde e, sem 200, volta ao que estava (9)", (t) => {
+  const amb = ambiente(t);
+  amb.publicar("site-api", commit(1));
+  amb.publicar("site-api", commit(2));
+  const chamadas = amb.chamadasPm2().length;
+
+  const ok = amb.rodar(["reverter", "site-api"]);
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(amb.noAr("site-api"), `releases/${commit(1)}`);
+  assert.equal(amb.chamadasPm2().length, chamadas + 2);
+
+  amb.saude.responder(503);
+  const falha = amb.rodar(["reverter", "site-api", commit(2)]);
+  assert.equal(falha.status, 9, falha.stderr);
+  assert.equal(amb.noAr("site-api"), `releases/${commit(1)}`);
+  assert.match(
+    amb.historico("site-api").at(-1),
+    new RegExp(`reverter site-api ${commit(2)} anterior=${commit(1)} falha$`),
+  );
 });
 
 test("ativar: a troca nunca deixa `current` ausente (rename atômico)", { timeout: 30_000 }, async (t) => {
