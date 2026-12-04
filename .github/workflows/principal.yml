@@ -63,6 +63,8 @@ jobs:
             echo "::error::chave privada versionada (acima); remova-a e troque a chave"
             exit 1
           fi
+      - name: Levantamento do servidor (shellcheck)
+        run: shellcheck infra/servidor/levantamento.sh
       - run: pnpm install --frozen-lockfile
       - name: Vulnerabilidades (sem alta nem crítica)
         run: pnpm audit --prod --audit-level high
@@ -128,6 +130,19 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+      # Só o site: liberação única depois de conferir o envio do contato no servidor
+      # (research §14, FR-025). Sem ela, falha antes de acessar o servidor ou enviar
+      # arquivos. O verify:release roda direto pelo Node (não precisa de dependências).
+      - name: Liberação do site
+        if: env.UNIDADE == 'site'
+        env:
+          SITE_ENVIO_CONFIRMADO: ${{ vars.SITE_ENVIO_CONFIRMADO }}
+        run: |
+          if [ "$SITE_ENVIO_CONFIRMADO" != true ]; then
+            echo "::error::site não liberado. No servidor, rode verificar e enviar-teste do site-api e confira a mensagem na caixa de entrada; depois crie a variável SITE_ENVIO_CONFIRMADO=true no ambiente production e rode Run workflow com unidade=site (infra/README.md, \"Liberação do site\")"
+            exit 1
+          fi
+          node apps/site/web/scripts/verify-release.mjs --envio-confirmado
       - &acesso-ao-servidor
         name: Acesso ao servidor
         env:

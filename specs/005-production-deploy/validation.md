@@ -868,3 +868,56 @@ repositório: 0 chaves privadas; as 2 ocorrências de `@gmail.com` são o padrã
 citado na spec 004. A busca pelos valores reais (destino do contato e endereço do
 servidor) foi feita pelo responsável, sem os valores passarem por aqui: nada encontrado,
 segundo o responsável.
+
+## US5 — preparação única do servidor (T047–T050)
+
+Testes escritos antes do código; primeira execução, sem a implementação:
+
+| Teste                                      | Resultado sem a implementação                                         |
+| ------------------------------------------ | --------------------------------------------------------------------- |
+| `infra/ci/workflow.test.mjs` (3 novos)     | 2 falharam (sem `shellcheck` no `verificar`; sem "Liberação do site") |
+| `infra/servidor/levantamento.test.mjs` (4) | escritos junto com o script; conferidos por mutação (abaixo)          |
+
+Depois da implementação:
+
+- **Levantamento** (T047): `infra/servidor/levantamento.sh` (bash, `set -euo pipefail`,
+  só como root). `shellcheck` sem avisos. Rodado num contêiner Ubuntu 24.04 (nginx,
+  sshd, Node 18 do sistema, um pm2 falso cujo `jlist` traz um aviso antes do JSON e
+  variáveis "secretas"; `--cap-add SYS_PTRACE`, que o root de um servidor de verdade já
+  tem):
+  - 9 seções, código 0. Portas sem pid. `sshd -T` com `permituserenvironment no` e
+    `acceptenv LANG`/`LC_*`. Hash do `nginx -T` e `server_name`. Certbot "(ausente)".
+  - pm2: uma linha por processo, em ordem de nome (`alfa stopped reinícios=0
+memória=0MB`, `zeta online reinícios=3 memória=50MB`). Variáveis do `jlist` na
+    saída: 0 ocorrências. Conta sem daemon: "(daemon parado)", sem chamar o pm2. `pm2.pid`
+    apontando para um processo que não é Node: recusado.
+  - Sem root: mensagem e código 2.
+  - Testes estáticos (4/4): só leitura (redirecionamento só para `/dev/null`; nada de
+    `rm`, `systemctl` fora de `--failed`, `nginx -s`, `certbot` fora de `certificates`),
+    `jlist` sempre pelo filtro, só com o daemon no ar, seções do research §16. Conferidos
+    por mutação: `echo x > /tmp/a`, `systemctl restart nginx`, `"$pm2" jlist` sem filtro
+    e `"$pm2" jlist | cat` fazem o teste falhar.
+- **Workflow** (T048, T049): passo "Levantamento do servidor (shellcheck)" no
+  `verificar`; passo "Liberação do site" nos passos de publicação, só com
+  `env.UNIDADE == 'site'`, depois do `setup-node` e **antes** de "Acesso ao servidor".
+  Sem `vars.SITE_ENVIO_CONFIRMADO == true`: `::error::` com a explicação e `exit 1`. Com
+  ela: `node apps/site/web/scripts/verify-release.mjs --envio-confirmado` (o mesmo
+  script do `pnpm --filter @nativcode/site-web verify:release`, sem precisar de pnpm nem
+  dependências no job). Mutações: tirar o `if`, a flag ou o `shellcheck` faz o teste
+  falhar. `actionlint` sem erros.
+- **README** (T050): seções "Antes de começar" (cópia de `infra/` e levantamento "antes"
+  em `~/levantamento-antes.txt` no servidor, fora do repositório), "GitHub → 4. Liberação
+  do site" e "Depois da preparação" (levantamento "depois", `diff` e a tabela das
+  diferenças esperadas). Cada passo da preparação e do GitHub tem conferir e desfazer; a
+  "Publicação manual" aponta como conferir (`pub estado`, smoke) e desfazer (Rollback).
+  `apps/site/api/README.md` "Produção" aponta para `infra/README.md` e para os modelos
+  de `infra/` no lugar dos blocos de exemplo.
+
+Verificação completa no Mac (Node 24): `pnpm format:check`, `lint` (fronteiras: 6
+pacotes, nenhuma violação), `typecheck`, `test` (fronteiras: 14; infra: 132) e `build`
+(`csp-estatica`: site 8 páginas e 9 hashes; Precifica 3 e 4) passaram.
+
+**Atenção ao integrar:** depois do merge, todo push na `main` falha no job
+`publicar-site` até a variável `SITE_ENVIO_CONFIRMADO=true` existir no ambiente
+`production`. O envio já foi conferido em produção (US1, "Verificar o envio"), então a
+variável pode ser criada **antes** do merge.

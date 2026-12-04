@@ -13,27 +13,57 @@ infra/
 ├── ci/smoke.mjs               # verificação depois de publicar, de fora (research §12)
 ├── servidor/publicar.mjs      # comando forçado da chave da CI (contracts/publicar.md)
 ├── servidor/ecosystem.config.cjs   # pm2 da conta nativcode
+├── servidor/levantamento.sh   # retrato do servidor, só leitura (research §16)
 └── nginx/                     # um arquivo por domínio + cabeçalhos comuns
 ```
 
 O servidor já roda outro sistema em produção. Nenhum passo abaixo altera o `nginx.conf`
 global, o Node, o pm2 ou os certificados desse sistema. Em caso de dúvida, pare e
-confira com o levantamento (spec 005, quickstart §1, item 1).
+compare com o levantamento "antes" (seção seguinte).
 
 Convenções: `$` roda no computador do responsável; `#` roda no servidor com a conta de
 administrador (com `sudo`). `<…>` é um valor a preencher; nenhum deles (IP, chave,
 e-mail, senha) vai para o repositório, para o `validation.md` ou para o chat.
 
-## Preparação do servidor
+## Antes de começar
 
-Uma vez, na ordem. Cada passo tem **fazer**, **conferir** e **desfazer**.
-
-Antes de começar, copie a pasta `infra/` do commit da `main` que será publicado para o
-servidor com o seu acesso de administrador, por exemplo:
+**Fazer**: copie a pasta `infra/` do commit da `main` que será publicado para o servidor,
+com o seu acesso de administrador, e tire o levantamento "antes":
 
 ```sh
 $ scp -r infra <admin>@<servidor>:/tmp/nativcode-infra
+# sudo bash /tmp/nativcode-infra/servidor/levantamento.sh > ~/levantamento-antes.txt
 ```
+
+O `levantamento.sh` só lê: versões de SO, Node do sistema, Nginx e certbot; portas em
+escuta; processos do pm2 de cada conta (nome, estado, reinícios e memória, sem variáveis
+de ambiente); `sshd -T` (`permituserenvironment` e `acceptenv`); o hash do `nginx -T` e os
+`server_name`; certificados (nomes e validade); disco; memória; unidades com falha. Não
+inicia nem reinicia nada (com o daemon do pm2 parado, a conta aparece como "daemon
+parado").
+
+A saída fica **fora do repositório**: no diretório da sua conta de administrador no
+servidor (`~/levantamento-antes.txt`). Ela mostra portas, nomes de processos e domínios
+do outro sistema: não vai para commits nem para o chat; no `validation.md` entra só o
+resumo do `diff`, sem esses detalhes.
+
+**Conferir**:
+
+```sh
+# head -n 1 ~/levantamento-antes.txt          # "# levantamento — <data UTC>"
+# grep -c '^## ' ~/levantamento-antes.txt     # 9 seções
+```
+
+Leia a seção do pm2 e a das portas: o outro sistema precisa aparecer ali como está hoje
+(processos `online`). Se aparecer "pm2 não encontrado", rode de novo com o caminho do pm2
+dele: `# sudo PM2_BIN=<caminho do pm2> bash /tmp/nativcode-infra/servidor/levantamento.sh > ~/levantamento-antes.txt`.
+
+**Desfazer**: nada a desfazer (só leitura); o arquivo pode ser apagado depois da
+comparação em "Depois da preparação".
+
+## Preparação do servidor
+
+Uma vez, na ordem. Cada passo tem **fazer**, **conferir** e **desfazer**.
 
 ### 1. DNS
 
@@ -299,6 +329,9 @@ Primeira subida (antes da automação da US2) e caminho de emergência sem GitHu
 seu acesso de administrador, **nunca** a chave da CI. A ordem é `site-api`, `precifica`
 e, só depois de "Verificar o envio", `site`.
 
+**Conferir**: `pub estado` no servidor e, no seu computador, `node infra/ci/smoke.mjs
+<unidade>` para cada unidade publicada. **Desfazer**: "Rollback" (no servidor, manual).
+
 ### 1. Verificação obrigatória (Constitution), no seu computador
 
 A partir de um checkout limpo do commit a publicar. Se qualquer comando falhar, **não
@@ -411,6 +444,9 @@ e os PRs não os recebem):
 | `DEPLOY_KNOWN_HOSTS` | segredo  | Saída do `ssh-keyscan` conferida                                                        |
 | `DEPLOY_PORT`        | variável | Porta SSH, se não for 22                                                                |
 
+A variável `SITE_ENVIO_CONFIRMADO` também fica neste ambiente, mas só é criada no fim, em
+"Liberação do site".
+
 A chave é a exclusiva da publicação (ed25519, sem senha, comentário `nativcode-ci`),
 instalada no servidor com `restrict,command=…`. Se ainda não existir, gere-a como em
 "Programa de publicação e chave da CI" e instale a parte pública lá antes de seguir.
@@ -457,6 +493,33 @@ falhando não mostra o botão de merge habilitado.
 
 **Desfazer**: desativar o ruleset (Enforcement status: Disabled).
 
+### 4. Liberação do site
+
+O site tem o formulário de contato, então só é publicado depois de o envio ser conferido
+no servidor (spec 005 FR-025, research §14; quickstart §1, itens 10 e 11). O `site-api`
+e o Precifica não dependem disso. Sem a liberação, o job `publicar-site` falha no passo
+"Liberação do site", **antes** de acessar o servidor ou enviar qualquer arquivo, e o
+site continua na versão que estiver no ar. Isso acontece em todo push na `main`, mesmo
+sem mudança no site: crie a variável logo depois de conferir o envio.
+
+**Fazer**:
+
+1. Com o `site-api` já publicado, siga "Verificar o envio" (em "Publicação manual"):
+   `verificar` → `ok`, `enviar-teste` → `enviado`, e a mensagem "[Site NativCode]
+   Mensagem de teste" na caixa de entrada.
+2. Settings → Environments → `production` → "Environment variables" → Add variable:
+   `SITE_ENVIO_CONFIRMADO` = `true`.
+3. Actions → principal → Run workflow, `acao=publicar` e `unidade=site`.
+
+**Conferir**: no job `publicar-site`, o passo "Liberação do site" termina com "Nenhum
+bloqueio automático" (o `verify:release` com `--envio-confirmado`), o resumo mostra
+"Publicado" e o smoke test passa. A variável aparece no ambiente `production` e não em
+Settings → Secrets and variables → Actions → "Repository variables".
+
+**Desfazer**: apagar a variável. O site fica na versão no ar e as publicações dele voltam a
+falhar no passo "Liberação do site" até a variável ser criada de novo. Para voltar o site
+a uma versão anterior, use "Rollback".
+
 ### Como a publicação decide
 
 Em cada job de publicação: `estado <unidade>` no servidor → `infra/ci/precisa-publicar.mjs
@@ -472,6 +535,40 @@ Para conferir à mão a decisão de uma unidade (na raiz do repositório, com hi
 $ node infra/ci/precisa-publicar.mjs precifica <commit-no-ar> "$(git rev-parse HEAD)"
 $ node infra/ci/smoke.mjs precifica           # contra os endereços públicos
 ```
+
+## Depois da preparação
+
+Confere que só mudou o que esta spec prevê (SC-005). Rode depois da primeira publicação
+das três unidades e, de novo, depois de uma publicação automática qualquer.
+
+**Fazer**, no servidor:
+
+```sh
+# sudo bash /tmp/nativcode-infra/servidor/levantamento.sh > ~/levantamento-depois.txt
+# diff ~/levantamento-antes.txt ~/levantamento-depois.txt
+```
+
+**Conferir**: no `diff`, só podem aparecer:
+
+| Seção         | Diferença esperada                                                                |
+| ------------- | --------------------------------------------------------------------------------- |
+| cabeçalho     | data                                                                              |
+| Portas        | `127.0.0.1:4310` do `node` (serviço de envio)                                     |
+| pm2           | conta `nativcode` com `nativcode-site-api online`                                 |
+| Nginx         | hash do `nginx -T`; `server_name` `nativcode.com.br`, `www.…` e `precifica.…`     |
+| Certificados  | os dos três domínios (se o certbot já existia; senão, a versão dele em "Versões") |
+| Disco/Memória | números de uso                                                                    |
+
+Qualquer outra diferença (processos, estado ou reinícios do pm2 do outro sistema, portas
+dele, `sshd`, Node do sistema, unidades com falha) é motivo para parar: confira o passo
+que a causou e use o **desfazer** dele. O outro sistema também precisa responder como
+antes, pelos endereços dele.
+
+No `validation.md` vai só o resumo do `diff` (quais seções mudaram e por quê), sem
+endereços, portas ou nomes do outro sistema.
+
+**Desfazer**: nada a desfazer (só leitura). Os arquivos `~/levantamento-*.txt` podem ser
+apagados depois do registro.
 
 ## Rollback
 
