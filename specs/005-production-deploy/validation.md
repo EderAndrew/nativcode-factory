@@ -921,3 +921,45 @@ pacotes, nenhuma violação), `typecheck`, `test` (fronteiras: 14; infra: 132) e
 `publicar-site` até a variável `SITE_ENVIO_CONFIRMADO=true` existir no ambiente
 `production`. O envio já foi conferido em produção (US1, "Verificar o envio"), então a
 variável pode ser criada **antes** do merge.
+
+### T051 — liberação do site e levantamento em produção (SC-005)
+
+Feito em 2026-12-04 pelo responsável (servidor e GitHub), depois do merge do PR #15
+(`67e3314`). A spec 004 já estava na `main` (serviço de envio no ar desde a US1).
+
+**Liberação do site.** O envio já tinha sido conferido em produção na US1 ("Verificar o
+envio"). O responsável criou `SITE_ENVIO_CONFIRMADO=true` no ambiente `production` antes
+do merge.
+
+| Run           | Pedido                         | Resultado                                                                                                                                      |
+| ------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `47432812701` | push do merge                  | `site-api` e `precifica` publicados em `67e3314`, smoke ok. `site`: "Liberação do site" ok (variável `true`), falha em "Versão no ar" (abaixo) |
+| `47442112250` | `workflow_dispatch` `site`     | "Liberação do site": "Nenhum bloqueio automático"; `c61b80e` → `67e3314`; smoke ok                                                             |
+| `47443191609` | `workflow_dispatch` `todas`    | as três já em `67e3314`: `receber`/`ativar` "já no ar" (nada trocado); smoke ok nas três                                                       |
+| `47444975501` | `reverter` `site-api`          | `67e3314` → `c61b80e`; smoke ok                                                                                                                |
+| `47445106348` | `workflow_dispatch` `site-api` | `c61b80e` → `67e3314` (recebido, conferido, ativado); smoke ok                                                                                 |
+
+Achado: na run do merge, o SSH do job `publicar-site` deu `Connection timed out` cerca de
+35 s depois das conexões dos outros dois jobs. Como falhou antes da decisão, nada foi
+enviado e o site ficou em `c61b80e`. Nas runs seguintes, a mesma sequência conectou
+normalmente. Causa não confirmada; tratado como caso isolado. Se voltar a acontecer,
+conferir no servidor ufw, fail2ban e `journalctl -u ssh` nesse horário.
+
+**Levantamento** (`infra/servidor/levantamento.sh`, como root, saídas só no servidor, em
+`~/levantamento-*.txt`). Comparado seção por seção (md5 de cada seção); no
+`validation.md` entram só os nomes das seções e as contagens.
+
+| Comparação                                                               | Seções que mudaram | Detalhe                                                                                                       |
+| ------------------------------------------------------------------------ | ------------------ | ------------------------------------------------------------------------------------------------------------- |
+| "antes" (23:00 UTC) × "depois" de `todas` sem troca (23:06)              | Memória            | Pedido de versão já no ar não muda nada no servidor                                                           |
+| "antes" (23:00 UTC) × "depois2", após reverter e republicar o `site-api` | pm2, Memória       | No pm2, 2 linhas diferentes, as 2 do `nativcode-site-api`. Outro sistema igual (processos, estado, reinícios) |
+
+Iguais nas duas comparações: Versões, Portas, sshd, Nginx (hash do `nginx -T` e
+`server_name`), Certificados, Disco e Unidades com falha. O levantamento encontrou o pm2
+de todas as contas (0 "não encontrado").
+
+**Pendência explícita:** não há levantamento de **antes da preparação**. O script foi
+escrito depois de o servidor estar preparado (US1 a US4), então esse retrato não existe
+mais. O SC-005 fica comprovado para publicações e rollbacks (troca real de versão e
+reinício do serviço sem afetar o outro sistema). Para a preparação, a evidência é a do
+"conferir" de cada passo, registrada na US1.

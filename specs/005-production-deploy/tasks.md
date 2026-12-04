@@ -172,7 +172,7 @@ só os itens desta spec mudaram e o outro sistema responde (quickstart §1, iten
 - [x] T048 [US5] Acrescentar `shellcheck infra/servidor/levantamento.sh` ao job `verificar` de `.github/workflows/principal.yml` e corrigir os avisos
 - [x] T049 [US5] Em `.github/workflows/principal.yml`, no job `publicar-site`: sem `vars.SITE_ENVIO_CONFIRMADO == 'true'`, terminar com erro e a mensagem que explica a liberação **antes** de enviar arquivos; com ela, rodar `pnpm --filter @nativcode/site-web verify:release -- --envio-confirmado` (research §14; `data-model.md` Liberação do site)
 - [x] T050 [US5] Completar `infra/README.md`: "Antes de começar" (levantamento "antes", com o comando exato e onde guardar a saída fora do repositório), "Liberação do site" (quickstart §1 itens 10–11), "Depois" (levantamento "depois" e `diff`), e revisar que **cada** passo tem conferir e desfazer; apontar este README em `apps/site/api/README.md` "Produção" no lugar dos modelos (que passam a ser os de `infra/`)
-- [ ] T051 [US5] **(responsável)** Integrar a spec 004 à `main`; rodar o levantamento antes e depois da preparação e depois de uma publicação; criar `SITE_ENVIO_CONFIRMADO`; publicar o `site` pelo `workflow_dispatch`; registrar o `diff` resumido (sem segredos) em `validation.md` (SC-005)
+- [x] T051 [US5] **(responsável)** Integrar a spec 004 à `main`; rodar o levantamento antes e depois da preparação e depois de uma publicação; criar `SITE_ENVIO_CONFIRMADO`; publicar o `site` pelo `workflow_dispatch`; registrar o `diff` resumido (sem segredos) em `validation.md` (SC-005)
 
 **Checkpoint**: todas as histórias entregues e conferidas em produção.
 
