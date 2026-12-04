@@ -77,49 +77,12 @@ O destino é só configuração do servidor: **não exige novo build do site**.
 3. Rode `verificar` e `enviar-teste` com o mesmo arquivo de ambiente e confira a nova
    caixa de entrada.
 
-## Produção (exemplos)
+## Produção
 
-A publicação é de outra spec e só acontece com autorização explícita do responsável; o
-servidor já roda outro sistema, que não pode ser afetado. Os blocos abaixo são modelos.
-
-pm2 (a configuração de produção está em `infra/servidor/ecosystem.config.cjs`, spec 005;
-o modelo abaixo é para rodar o serviço a partir de um checkout):
-
-```js
-module.exports = {
-  apps: [
-    {
-      name: "nativcode-site-api",
-      cwd: "/caminho/para/nativcode-factory/apps/site/api",
-      // O Node como programa: com `interpreter: "node"` o pm2 carrega o arquivo por
-      // dentro do processo dele, `import.meta.main` fica falso e o serviço nunca escuta.
-      script: "node",
-      args: ["--env-file=/caminho/seguro/site-api.env", "src/servidor.ts"],
-      interpreter: "none",
-      env: { NODE_ENV: "production" },
-      max_memory_restart: "200M",
-    },
-  ],
-};
-```
-
-Nginx (dentro do `server` de `nativcode.com.br`, que já serve o `out/` do site):
-
-```nginx
-location = /api/contato {
-    client_max_body_size 16k;
-    proxy_pass http://127.0.0.1:4310;
-    proxy_http_version 1.1;
-    proxy_set_header Host $host;
-    proxy_set_header X-Real-IP $remote_addr;   # substitui o que vier do visitante
-    proxy_read_timeout 15s;
-}
-
-location = /api/contato/saude {
-    proxy_pass http://127.0.0.1:4310;
-    proxy_set_header Host $host;
-}
-```
+Preparação do servidor, publicação automática, verificação do envio e liberação do site:
+[`infra/README.md`](../../../infra/README.md) (spec 005). Os modelos de produção ficam em
+`infra/`: pm2 em `infra/servidor/ecosystem.config.cjs` e Nginx em
+`infra/nginx/nativcode.com.br.conf` (rotas `/api/contato` e `/api/contato/saude`).
 
 O serviço confia em `X-Real-IP` para o limite por origem porque só ouve em `127.0.0.1`:
 apenas o Nginx fala com ele. `Origin` e `Referer` passam sem mudança (verificação de

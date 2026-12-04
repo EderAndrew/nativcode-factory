@@ -79,3 +79,46 @@ test("nenhum set -x nem pull_request_target; permissões só de leitura", () => 
 test("o verificar procura chaves privadas versionadas", () => {
   assert.match(jobs().verificar, /git grep -nIE -- '-----BEGIN \[A-Z \]\*PRIVATE KEY-----'/);
 });
+
+test("o verificar roda o shellcheck no levantamento (T048)", () => {
+  assert.match(jobs().verificar, /^ +run: shellcheck infra\/servidor\/levantamento\.sh$/m);
+});
+
+/** Passos compartilhados pelos jobs de publicação (âncora `passos-de-publicacao`). */
+function passosDePublicacao() {
+  const inicio = texto.indexOf("steps: &passos-de-publicacao");
+  assert.ok(inicio >= 0, "âncora passos-de-publicacao não encontrada");
+  return texto.slice(inicio, texto.indexOf("\n  publicar-site:\n", inicio));
+}
+
+/** Passo (`- name: …` ou `- &ancora`) que contém `trecho`, até o passo seguinte. */
+function passoCom(passos, trecho) {
+  const posicao = passos.indexOf(trecho);
+  assert.ok(posicao >= 0, `passo com ${trecho} não encontrado`);
+  const inicio = passos.lastIndexOf("\n      - ", posicao);
+  const fim = passos.indexOf("\n      - ", posicao);
+  return passos.slice(inicio, fim < 0 ? undefined : fim);
+}
+
+test("publicar-site exige a liberação antes de acessar o servidor (T049)", () => {
+  const passos = passosDePublicacao();
+  const liberacao = passoCom(passos, "name: Liberação do site");
+  assert.match(liberacao, /if: env\.UNIDADE == 'site'/, "só o site depende da liberação");
+  assert.match(liberacao, /SITE_ENVIO_CONFIRMADO: \$\{\{ vars\.SITE_ENVIO_CONFIRMADO \}\}/);
+  assert.match(liberacao, /\[ "\$SITE_ENVIO_CONFIRMADO" != true \]/);
+  assert.match(liberacao, /::error::/);
+  assert.match(liberacao, /exit 1/);
+  assert.match(liberacao, /apps\/site\/web\/scripts\/verify-release\.mjs --envio-confirmado/);
+  assert.doesNotMatch(liberacao, /secrets\./, "a liberação não precisa de segredos");
+  const ordem = ["name: Liberação do site", "name: Acesso ao servidor", "name: Receber e ativar"];
+  const posicoes = ordem.map((nome) => passos.indexOf(nome));
+  assert.deepEqual(
+    [...posicoes].sort((a, b) => a - b),
+    posicoes,
+    "a liberação vem antes do acesso ao servidor e do envio",
+  );
+});
+
+test("publicar-site usa os passos compartilhados (com a liberação)", () => {
+  assert.match(jobs()["publicar-site"], /^ {4}steps: \*passos-de-publicacao$/m);
+});
