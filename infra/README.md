@@ -461,7 +461,7 @@ falhando não mostra o botão de merge habilitado.
 
 Em cada job de publicação: `estado <unidade>` no servidor → `infra/ci/precisa-publicar.mjs
 <unidade> <no-ar> <commit>` → se sim, `receber` e `ativar` → `infra/ci/smoke.mjs
-<unidade>`. Sem mudança na unidade, o job termina com sucesso e o resumo do workflow
+<unidade>` → (smoke com falha) `reverter` (seção "Rollback"). Sem mudança na unidade, o job termina com sucesso e o resumo do workflow
 mostra "Sem mudança desde `<commit>`". O `site-api` publica antes do `site`; o
 `precifica` publica em paralelo. Para republicar sem mudança: Actions → principal → Run
 workflow, `acao=publicar` e a unidade.
@@ -472,3 +472,68 @@ Para conferir à mão a decisão de uma unidade (na raiz do repositório, com hi
 $ node infra/ci/precisa-publicar.mjs precifica <commit-no-ar> "$(git rev-parse HEAD)"
 $ node infra/ci/smoke.mjs precifica           # contra os endereços públicos
 ```
+
+## Rollback
+
+Voltar uma unidade à versão anterior é trocar o link `current` para uma versão já
+guardada no servidor (as 5 mais recentes): não baixa nem empacota nada. No `site-api`, o
+serviço reinicia e precisa responder `200` na saúde em até 10 s; sem isso, o link volta
+ao que estava e o pedido termina com código 9.
+
+### Automático (smoke test com falha)
+
+Em cada job de publicação, se o smoke test falhar depois de `ativar`, o job pede
+`reverter <unidade> <versão que estava no ar>` e termina com erro. O resumo do workflow
+mostra "Revertido para `<commit>`". Se não havia versão no ar antes (primeira
+publicação), não há para onde voltar: o job falha e a versão nova fica no ar.
+
+Só para testar (quickstart §2): a variável `SMOKE_FALHAR` do ambiente `production`, com o
+nome de uma unidade, faz o smoke dela procurar um texto que não existe. Apague a variável
+logo depois do teste.
+
+### Pelo GitHub (manual)
+
+Actions → principal → Run workflow, na `main`:
+
+- `acao`: `reverter`;
+- `unidade`: `site`, `site-api` ou `precifica` (um app por vez; `todas` é recusado);
+- `versao`: vazio para a anterior, ou o commit de 40 caracteres de uma versão guardada
+  (veja `guardadas` no `estado`).
+
+O job `reverter` não verifica nem empacota: mostra o `estado` antes, reverte, mostra o
+`estado` depois e roda o smoke test da unidade.
+
+### No servidor (manual)
+
+Com o acesso de administrador, como a conta `nativcode`:
+
+```sh
+# sudo -u nativcode -H /opt/nativcode/node/bin/node /usr/local/lib/nativcode/publicar.mjs estado precifica
+# sudo -u nativcode -H /opt/nativcode/node/bin/node /usr/local/lib/nativcode/publicar.mjs reverter precifica
+# sudo -u nativcode -H /opt/nativcode/node/bin/node /usr/local/lib/nativcode/publicar.mjs reverter precifica <commit>
+```
+
+Códigos: `10` sem versão anterior; `8` versão não guardada; `9` o `site-api` não
+respondeu à saúde (link restaurado); `11` outra publicação em andamento por mais de 120 s.
+
+### Correção definitiva
+
+O rollback só ganha tempo. A correção vem por um novo commit na `main` (PR com a
+verificação passando), que publica de novo pela regra de sempre. Enquanto ela não chega,
+o próximo merge que mudar a unidade republica a versão nova: reverta o commit com
+problema na `main` (`git revert`) se a correção demorar.
+
+### Atualizar o programa no servidor
+
+O `publicar.mjs` do servidor é instalado à mão pelo `root` (a CI não consegue alterá-lo).
+Quando `infra/servidor/publicar.mjs` mudar (por exemplo, para ganhar `reverter`), copie o
+arquivo do commit da `main` e reinstale:
+
+```sh
+$ scp infra/servidor/publicar.mjs <admin>@<servidor>:/tmp/publicar.mjs
+# install -o root -g root -m 644 /tmp/publicar.mjs /usr/local/lib/nativcode/publicar.mjs && rm /tmp/publicar.mjs
+# sha256sum /usr/local/lib/nativcode/publicar.mjs     # igual ao do arquivo no repositório
+# sudo -u nativcode -H /opt/nativcode/node/bin/node /usr/local/lib/nativcode/publicar.mjs estado
+```
+
+**Desfazer**: reinstalar o arquivo do commit anterior do mesmo jeito.

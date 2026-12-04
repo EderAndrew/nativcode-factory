@@ -6,8 +6,9 @@
 // `nativcode` por /opt/nativcode/node/bin/node. Só módulos `node:`.
 //
 //   receber <unidade> <commit> <sha256>   (tar.gz pela entrada padrão)
-//   ativar  <unidade> <commit>
-//   estado  [<unidade>]
+//   ativar   <unidade> <commit>
+//   reverter <unidade> [<commit>]   (sem commit: a anterior da última ativação)
+//   estado   [<unidade>]
 //
 // O pedido vem de SSH_ORIGINAL_COMMAND; rodado à mão no servidor, dos argumentos.
 // Variáveis NATIVCODE_* existem só para os testes. A sessão SSH da CI não consegue
@@ -36,6 +37,9 @@ const PM2 = process.env.NATIVCODE_PM2 || "/opt/nativcode/pm2/bin/pm2";
 const ECOSYSTEM = process.env.NATIVCODE_ECOSYSTEM || path.join(os.homedir(), "ecosystem.config.cjs");
 const TRAVA_ESPERA_MS = numero(process.env.NATIVCODE_TRAVA_ESPERA_MS, 120_000);
 const TRAVA_INTERVALO_MS = numero(process.env.NATIVCODE_TRAVA_INTERVALO_MS, 2_000);
+const SAUDE_URL = process.env.NATIVCODE_SAUDE_URL || "http://127.0.0.1:4310/api/contato/saude";
+const SAUDE_ESPERA_MS = numero(process.env.NATIVCODE_SAUDE_ESPERA_MS, 10_000);
+const SAUDE_INTERVALO_MS = 250;
 
 const CONTEUDO_MINIMO = {
   site: { arquivos: ["index.html"], pastas: [] },
@@ -78,6 +82,9 @@ function validar(partes) {
     return { pedido, unidade, commit, sha256 };
   }
   if (pedido === "ativar" && partes.length === 3 && unidadeOk && commitOk) {
+    return { pedido, unidade, commit };
+  }
+  if (pedido === "reverter" && unidadeOk && (partes.length === 2 || (partes.length === 3 && commitOk))) {
     return { pedido, unidade, commit };
   }
   if (pedido === "estado" && partes.length <= 2 && (partes.length === 1 || unidadeOk)) {
@@ -446,6 +453,27 @@ function reiniciarServico() {
   return pm2("startOrRestart", ECOSYSTEM, "--only", "nativcode-site-api") && pm2("save");
 }
 
+/** Espera `200` da saúde do serviço por até SAUDE_ESPERA_MS (NFR-003: 10 s). */
+async function servicoSaudavel() {
+  const limite = Date.now() + SAUDE_ESPERA_MS;
+  for (;;) {
+    const restante = limite - Date.now();
+    try {
+      const resposta = await fetch(SAUDE_URL, {
+        redirect: "manual",
+        signal: AbortSignal.timeout(Math.max(100, Math.min(2_000, restante))),
+      });
+      await resposta.body?.cancel();
+      if (resposta.status === 200) return true;
+    } catch {
+      // Ainda subindo (conexão recusada) ou lento: tenta de novo até o prazo.
+    }
+    const falta = limite - Date.now();
+    if (falta <= 0) return false;
+    await esperar(Math.min(SAUDE_INTERVALO_MS, falta));
+  }
+}
+
 function aplicarRetencao(unidade) {
   const ultima = ativacoesOk(lerHistorico(unidade)).at(-1);
   const manter = new Set([noAr(unidade), ultima?.anterior].filter(Boolean));
@@ -472,17 +500,29 @@ async function ativar({ unidade, commit }, evento = "ativar") {
   apontar(unidade, commit);
   avisar(`${evento}: no ar`);
 
-  if (unidade === "site-api" && !reiniciarServico()) {
-    if (anterior) {
-      apontar(unidade, anterior);
-      reiniciarServico();
+  if (unidade === "site-api") {
+    const reiniciou = reiniciarServico();
+    if (!reiniciou || !(await servicoSaudavel())) {
+      if (anterior) {
+        apontar(unidade, anterior);
+        reiniciarServico();
+      }
+      registrar(unidade, `${evento} ${unidade} ${commit} anterior=${anterior ?? "-"} falha`);
+      const motivo = reiniciou ? `a saúde não respondeu 200 em ${SAUDE_ESPERA_MS / 1000} s` : "o serviço não reiniciou";
+      throw new Falha(9, `${motivo}; ${anterior ? "versão anterior restaurada" : "sem versão anterior"}`);
     }
-    registrar(unidade, `${evento} ${unidade} ${commit} anterior=${anterior ?? "-"} falha`);
-    throw new Falha(9, "o serviço não reiniciou; versão anterior restaurada");
   }
 
   registrar(unidade, `${evento} ${unidade} ${commit} anterior=${anterior ?? "-"} ok`);
-  aplicarRetencao(unidade);
+  // Retenção só ao ativar: reverter volta a uma versão guardada sem apagar nenhuma.
+  if (evento === "ativar") aplicarRetencao(unidade);
+}
+
+/** Volta à versão indicada ou, sem commit, à anterior da última ativação bem-sucedida. */
+async function reverter({ unidade, commit }) {
+  const alvo = commit ?? ativacoesOk(lerHistorico(unidade)).at(-1)?.anterior;
+  if (!alvo) throw new Falha(10, `sem versão anterior para reverter: ${unidade}`);
+  await ativar({ unidade, commit: alvo }, "reverter");
 }
 
 function estado({ unidade }) {
@@ -507,6 +547,7 @@ try {
   const pedido = validar(lerPedido());
   if (pedido.pedido === "estado") estado(pedido);
   else if (pedido.pedido === "receber") await comTrava(() => receber(pedido));
+  else if (pedido.pedido === "reverter") await comTrava(() => reverter(pedido));
   else await comTrava(() => ativar(pedido));
 } catch (erro) {
   if (erro instanceof Falha) {

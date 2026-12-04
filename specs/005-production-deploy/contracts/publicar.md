@@ -24,8 +24,8 @@ Validação (antes de qualquer efeito):
 
 Raiz: `/srv/nativcode` (nos testes, `NATIVCODE_RAIZ`). pm2: `/opt/nativcode/pm2/bin/pm2`,
 executado com o Node deste programa à frente do `PATH` (nos testes, `NATIVCODE_PM2`).
-As variáveis `NATIVCODE_*` (inclusive `NATIVCODE_TRAVA_ESPERA_MS` e
-`NATIVCODE_TRAVA_INTERVALO_MS`) existem só para os testes; a sessão SSH não as define
+As variáveis `NATIVCODE_*` (inclusive `NATIVCODE_TRAVA_ESPERA_MS`,
+`NATIVCODE_TRAVA_INTERVALO_MS`, `NATIVCODE_SAUDE_URL` e `NATIVCODE_SAUDE_ESPERA_MS`) existem só para os testes; a sessão SSH não as define
 porque o `sshd` mantém `PermitUserEnvironment no` e `AcceptEnv` sem elas (padrões do
 Ubuntu; conferir no levantamento, T047).
 

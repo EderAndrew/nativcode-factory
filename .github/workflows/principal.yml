@@ -4,7 +4,9 @@
 # - push em main: `verificar` e, depois, um job por unidade, que publica só se a unidade
 #   mudou desde a versão no ar (infra/ci/precisa-publicar.mjs).
 # - workflow_dispatch em main: acao=publicar publica a unidade pedida (ou todas) mesmo
-#   sem mudança.
+#   sem mudança; acao=reverter só reverte uma unidade (job `reverter`), sem verificar.
+# - Smoke test com falha depois de publicar: a unidade volta à versão que estava no ar e o
+#   job termina com erro.
 #
 # Ações fixadas pelo SHA do commit da versão (regra das 24 h do ADR 0003; versão → SHA em
 # specs/005-production-deploy/validation.md, T023). O servidor só aceita os pedidos de
@@ -120,7 +122,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-      - name: Acesso ao servidor
+      - &acesso-ao-servidor
+        name: Acesso ao servidor
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
@@ -176,8 +179,24 @@ jobs:
       - name: Smoke test
         id: smoke
         if: steps.decisao.outputs.publicar == 'true'
+        env:
+          # Só para o teste de rollback (quickstart §2); variável removida depois.
+          SMOKE_FALHAR: ${{ vars.SMOKE_FALHAR }}
         run: node infra/ci/smoke.mjs "$UNIDADE"
-      - name: Apagar a chave
+      - name: Reverter (smoke com falha)
+        id: reverter
+        if: failure() && steps.smoke.outcome == 'failure'
+        env:
+          NO_AR: ${{ steps.estado.outputs.no_ar }}
+        run: |
+          if [ "$NO_AR" = - ] || [ -z "$NO_AR" ]; then
+            echo "::error::smoke com falha e nenhuma versão anterior no ar para voltar"
+            exit 1
+          fi
+          ssh -F "$RUNNER_TEMP/ssh/config" producao reverter "$UNIDADE" "$NO_AR"
+          echo "::error::smoke com falha: $UNIDADE voltou para $NO_AR"
+      - &apagar-a-chave
+        name: Apagar a chave
         if: always()
         run: rm -rf "$RUNNER_TEMP/ssh"
       - name: Resumo
@@ -186,6 +205,7 @@ jobs:
           NO_AR: ${{ steps.estado.outputs.no_ar }}
           PUBLICAR: ${{ steps.decisao.outputs.publicar }}
           SMOKE: ${{ steps.smoke.outcome }}
+          REVERTIDO: ${{ steps.reverter.outcome }}
         run: |
           {
             echo "### $UNIDADE"
@@ -194,6 +214,11 @@ jobs:
               echo "- Publicado: \`$GITHUB_SHA\`"
               echo "- Anterior: \`${NO_AR:--}\`"
               echo "- Smoke test: ${SMOKE:-não rodou}"
+              if [ "$REVERTIDO" = success ]; then
+                echo "- **Revertido** para \`$NO_AR\` (smoke com falha)"
+              elif [ "$REVERTIDO" = failure ]; then
+                echo "- **Reversão falhou**: conferir \`estado\` no servidor"
+              fi
             elif [ "$PUBLICAR" = false ]; then
               echo "- Sem mudança desde \`$NO_AR\`"
             else
@@ -239,3 +264,60 @@ jobs:
     env:
       UNIDADE: precifica
     steps: *passos-de-publicacao
+
+  # Rollback manual: um app por vez, sem verificar nem empacotar (contracts/workflow.md).
+  reverter:
+    if: github.event_name == 'workflow_dispatch' && inputs.acao == 'reverter' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: production
+    concurrency:
+      group: producao-${{ inputs.unidade }}
+      cancel-in-progress: false
+    env:
+      UNIDADE: ${{ inputs.unidade }}
+      VERSAO: ${{ inputs.versao }}
+    steps:
+      - name: Pedido
+        run: |
+          case "$UNIDADE" in
+            site | site-api | precifica) ;;
+            *) echo "::error::reverter um app por vez: escolha site, site-api ou precifica"; exit 1 ;;
+          esac
+          if [ -n "$VERSAO" ] && ! [[ "$VERSAO" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::versao: commit de 40 caracteres hexadecimais minúsculos, ou vazio"
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - *acesso-ao-servidor
+      - name: Reverter
+        id: reverter
+        run: |
+          ssh -F "$RUNNER_TEMP/ssh/config" producao estado "$UNIDADE" | tee "$RUNNER_TEMP/antes.json"
+          alvo=()
+          if [ -n "$VERSAO" ]; then alvo=("$VERSAO"); fi
+          ssh -F "$RUNNER_TEMP/ssh/config" producao reverter "$UNIDADE" "${alvo[@]}"
+          ssh -F "$RUNNER_TEMP/ssh/config" producao estado "$UNIDADE" | tee "$RUNNER_TEMP/depois.json"
+      - name: Smoke test
+        id: smoke
+        run: node infra/ci/smoke.mjs "$UNIDADE"
+      - *apagar-a-chave
+      - name: Resumo
+        if: always()
+        env:
+          REVERTER: ${{ steps.reverter.outcome }}
+          SMOKE: ${{ steps.smoke.outcome }}
+        run: |
+          noar() { [ -f "$1" ] && node -e 'const [a, u] = process.argv.slice(1); console.log(JSON.parse(require("node:fs").readFileSync(a, "utf8"))[u].no_ar ?? "-")' "$1" "$UNIDADE" || echo "?"; }
+          {
+            echo "### $UNIDADE (reverter)"
+            echo
+            echo "- Antes: \`$(noar "$RUNNER_TEMP/antes.json")\`"
+            echo "- Depois: \`$(noar "$RUNNER_TEMP/depois.json")\`"
+            echo "- Pedido: ${VERSAO:-versão anterior}; reverter: ${REVERTER:-não rodou}; smoke test: ${SMOKE:-não rodou}"
+          } >> "$GITHUB_STEP_SUMMARY"
