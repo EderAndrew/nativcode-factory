@@ -561,3 +561,47 @@ receber: conferido / extraído / guardado   (publicar.mjs, NATIVCODE_RAIZ tempor
 $ pnpm lint   (exit 0)
 $ pnpm test   (exit 0)  ℹ tests 14 · ℹ tests 89 (infra) · site 47 · site-api 83 · precifica 177
 ```
+
+### Merge do PR #7 (run 47386727173, commit `65a7340`) — primeira publicação automática completa
+
+Merge às 17:24:45Z; run concluído com sucesso às 17:29:12Z (**4 min 27 s** do merge ao fim
+do último smoke test). Nenhuma ação manual.
+
+```text
+verificar           success  17:24:52Z → 17:28:17Z
+publicar-site-api   success  no ar 43dd6ca… → receber/ativar 65a7340… → smoke site-api: ok (saúde 200, certificado)
+publicar-precifica  success  no ar 90cb539… → receber/ativar 65a7340… → smoke precifica: ok (/, 404 do app, certificado)
+publicar-site       success  no ar 43dd6ca… → receber/ativar 65a7340… → smoke site: ok (/, /privacidade/, 404, certificados nativcode e www)
+```
+
+Decisão: as três publicaram porque `infra/ci/empacotar.mjs` (automação de publicação)
+mudou desde a versão no ar. O `site-api` saiu antes do `site`; o `precifica` em paralelo.
+O site no ar agora tem o card do Precifica (T018): `href="https://precifica.nativcode.com.br"`
+na página inicial.
+
+### Merge só no Precifica — PR #8 (run 47387883037, commit `74bb1b6`)
+
+PR #8 (página 404 do Precifica em português) muda só `apps/precifica/web`. Merge às
+17:31:14Z; run concluído às 17:35:20Z: **4 min 6 s** do merge ao Precifica no ar e
+conferido (NFR-001: ≤ 20 min). Nenhuma ação manual.
+
+```text
+verificar           success  17:31:21Z → 17:34:40Z
+publicar-precifica  success  no ar 65a7340… → sim: apps/precifica/web/e2e/nao-encontrada.spec.ts mudou (pasta da unidade)
+                             receber: conferido / extraído / guardado (74bb1b6…) · ativar: no ar
+                             smoke precifica: ok (/, 404 do app, certificado até 2027-03-04)
+publicar-site-api   success  não: site-api: sem mudança desde 65a7340…   (download, receber/ativar e smoke pulados)
+publicar-site       success  não: site: sem mudança desde 65a7340…       (download, receber/ativar e smoke pulados)
+$ curl -s https://precifica.nativcode.com.br/nao-existe-x | grep -o '<title>[^<]*</title>'
+<title>Página não encontrada — Precifica</title>
+```
+
+`estado` no servidor (colado pelo responsável), antes e depois do run:
+
+```text
+                antes (depois do PR #7)              depois (PR #8)
+site            no_ar 65a7340… anterior 43dd6ca…     igual
+site-api        no_ar 65a7340… anterior 43dd6ca…     igual
+precifica       no_ar 65a7340… anterior 90cb539…     no_ar 74bb1b6… (desde 17:35:13Z) anterior 65a7340…
+                                                     guardadas: 74bb1b6, 65a7340, 90cb539, 43dd6ca
+```
