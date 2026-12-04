@@ -507,3 +507,57 @@ E2E              precifica 118 passed · site 189 passed, 13 skipped · Tasks: 4
 Pacotes          site-api.tar.gz 1563096 bytes · site.tar.gz 355155 bytes · precifica.tar.gz 216691 bytes
 Artefatos        pacote-site-api, pacote-site, pacote-precifica (retenção de 7 dias)
 ```
+
+## T027 — primeira publicação automática
+
+### Merge do PR #6 antes dos segredos (run 47376128635, commit `90cb539`)
+
+O merge foi feito antes de configurar o ambiente `production`. `verificar` passou;
+`publicar-site-api` e `publicar-precifica` falharam em "Versão no ar"
+(`ssh/config line 2: no argument after keyword "hostname"`: `DEPLOY_HOST` ainda não existia),
+antes de qualquer conexão; `publicar-site` foi pulado. Nada mudou no servidor.
+
+Configuração do GitHub conferida com `gh api` depois: ambiente `production` com política
+de branch só `main`; segredos do ambiente `DEPLOY_HOST`, `DEPLOY_KNOWN_HOSTS`,
+`DEPLOY_SSH_KEY` (só nomes) e nenhum segredo de repositório; ruleset `main` ativo no branch
+padrão, sem bypass, com `deletion`, `non_fast_forward`, `pull_request` (0 aprovações) e
+`required_status_checks` (`verificar`, GitHub Actions, sem exigir branch atualizado). A
+impressão digital ed25519 do servidor no `known_hosts` foi conferida pelo responsável.
+
+### Reexecução dos jobs com falha (2026-12-04T17:18Z)
+
+```text
+publicar-precifica  success
+  no ar: 43dd6ca…  →  sim: precifica: .github/workflows/principal.yml mudou (automação de publicação)
+  precifica.tar.gz: OK · receber: conferido · extraído · guardado (90cb539…)
+  trava: outra operação em andamento, aguardando     # site-api ao mesmo tempo: fila, sem erro
+  ativar: no ar
+  smoke precifica: ok (/, 404 do app, certificado até 2027-03-04)
+publicar-site-api   failure
+  receber: conferido
+  conteúdo recusado: tipo de entrada não suportado (./node_modules/.pnpm/nodemailer@10.6.3/
+    node_modules/nodemailer/dist/cjs/addressparser/index.d.ts) (código 6)
+publicar-site       skipped (site-api falhou)
+```
+
+**Achado**: o pacote do `site-api` gerado na CI tinha 215 entradas de vínculo físico
+(`tar -tvzf … | grep ' link to '`): no Linux o pnpm liga arquivos de conteúdo igual ao
+mesmo arquivo do store (os `.d.ts` de `dist/cjs` e `dist/esm` do nodemailer), e o GNU tar
+grava o segundo como vínculo. O servidor recusou corretamente (contracts/publicar.md); no
+Mac (T017) o pnpm usa clones do APFS e o problema não aparecia. O `site-api` no ar continua
+o da T017.
+
+Correção: `infra/ci/empacotar.mjs` empacota uma cópia da pasta (`fs.cpSync`,
+`verbatimSymlinks`), que cria arquivos independentes e mantém os links simbólicos. Teste
+antes (`empacotar.test.mjs`, "vínculos físicos viram arquivos comuns"), visto falhando
+(16/17) e depois passando (17/17). Prova com o pacote real da CI, no Linux:
+
+```text
+# mcr.microsoft.com/playwright:v1.65.2-noble, tar (GNU tar) 1.35
+vínculos na origem: 282          # pacote da CI extraído
+empacotar: site-api site-api.tar.gz 1608428 bytes
+entradas de vínculo no pacote novo: 0
+receber: conferido / extraído / guardado   (publicar.mjs, NATIVCODE_RAIZ temporária)  exit 0
+$ pnpm lint   (exit 0)
+$ pnpm test   (exit 0)  ℹ tests 14 · ℹ tests 89 (infra) · site 47 · site-api 83 · precifica 177
+```

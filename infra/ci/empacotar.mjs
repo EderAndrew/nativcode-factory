@@ -11,9 +11,15 @@
 // node_modules/.pnpm/node_modules/@nativcode/<pacote>, um link para a pasta do monorepo
 // (quebrado no servidor e com o caminho da máquina). O serviço não o usa; fica fora do
 // pacote. Qualquer outro link para fora continua recusado.
+//
+// O tar é feito de uma cópia da pasta: no Linux, o pnpm liga arquivos de conteúdo igual ao
+// mesmo arquivo do store (vínculos físicos), o tar gravaria o segundo como entrada de
+// vínculo e o servidor recusa esse tipo de entrada (contracts/publicar.md, `receber`). A
+// cópia cria arquivos independentes e mantém os links simbólicos como estão.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 const FORA_DO_PACOTE = {
@@ -86,12 +92,23 @@ if (recusas.length > 0) {
 }
 
 fs.mkdirSync(path.dirname(path.resolve(destino)), { recursive: true });
-const exclusoes = ignorar.map((item) => `--exclude=./${item}`);
-const tar = spawnSync("tar", ["-czf", path.resolve(destino), ...exclusoes, "-C", pasta, "."], {
-  // Sem metadados do macOS (arquivos ._*) quando empacotado localmente.
-  env: { ...process.env, COPYFILE_DISABLE: "1" },
-  stdio: ["ignore", "inherit", "inherit"],
-});
+const copia = fs.mkdtempSync(path.join(os.tmpdir(), `empacotar-${unidade}-`));
+let tar;
+try {
+  const origem = path.resolve(pasta);
+  fs.cpSync(origem, copia, {
+    recursive: true,
+    verbatimSymlinks: true,
+    filter: (arquivo) => !ignorar.includes(path.relative(origem, arquivo).split(path.sep).join("/")),
+  });
+  tar = spawnSync("tar", ["-czf", path.resolve(destino), "-C", copia, "."], {
+    // Sem metadados do macOS (arquivos ._*) quando empacotado localmente.
+    env: { ...process.env, COPYFILE_DISABLE: "1" },
+    stdio: ["ignore", "inherit", "inherit"],
+  });
+} finally {
+  fs.rmSync(copia, { recursive: true, force: true });
+}
 if (tar.status !== 0) {
   fs.rmSync(destino, { force: true });
   falhar(`tar terminou com ${tar.status ?? tar.signal}`);
