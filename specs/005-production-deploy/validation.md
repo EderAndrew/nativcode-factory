@@ -605,3 +605,22 @@ site-api        no_ar 65a7340… anterior 43dd6ca…     igual
 precifica       no_ar 65a7340… anterior 90cb539…     no_ar 74bb1b6… (desde 17:35:13Z) anterior 65a7340…
                                                      guardadas: 74bb1b6, 65a7340, 90cb539, 43dd6ca
 ```
+
+Outros sistemas do servidor depois das publicações (17:28Z e 17:35Z), conferidos pelo
+responsável às ~17:45Z (só leitura; sem nomes de processos):
+
+```text
+$ ps -eo user,pid,etime,cmd | grep -E 'PM2 v|pm2'
+nativcode   PM2 v7.1.3  03:31:25        # o desta spec (T017)
+root        PM2 v6.0.14 20-11:22:42
+devtrack    PM2 v7.1.0  11:09:41
+$ pm2 ls                                # conta root
+1 processo, online, uptime 20D, ↺ 0
+$ ps --ppid <daemon devtrack> -o pid,etime,stat,cmd
+2 processos, Ssl, ELAPSED 11:13:57 e 11:13:56
+$ nginx -T 2>/dev/null | sha256sum      # referência para as próximas publicações
+702350ed9ab56cd566ef29835de3e5cde5dc3d88eb8d35a6268ddd1db5ed0f0d
+```
+
+Nenhum processo de outra conta foi reiniciado pelas publicações; a publicação não recarrega
+o Nginx (FR-019, FR-026).
