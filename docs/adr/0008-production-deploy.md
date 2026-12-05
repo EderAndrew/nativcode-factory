@@ -127,3 +127,37 @@ versão, então publicar e reverter nunca deixam página e política desencontra
   [ADR 0005](0005-precifica-architecture.md), [ADR 0006](0006-institutional-site.md),
   [ADR 0007](0007-site-contact-service.md).
 - Análise da spec 005 (`/speckit-analyze`, 2026-12-04): F1, F2, F3, U1, C2.
+
+## Evidências da implementação
+
+Nota de evidência; as decisões acima não mudam. Saídas completas em
+[validation.md da 005](../../specs/005-production-deploy/validation.md).
+
+- **Preparação e primeira publicação manual** (2026-12-04, T017): servidor preparado
+  pelo responsável seguindo [`infra/README.md`](../../infra/README.md); as três unidades
+  no ar, com o outro sistema do servidor intacto.
+- **Publicação automática** (decisões 1 e 2): merge do PR #7 (run `47386727173`) publicou
+  as três unidades em 4 min 27 s do merge ao último smoke test; merge só no Precifica
+  (PR #8, run `47387883037`) publicou só o Precifica em 4 min 6 s; merge só em `specs/`
+  (PR #9) não publicou nada.
+- **Rollback** (decisão 5): manual do Precifica em 38 s e 28 s (runs `47407021583`,
+  `47408753063`); automático com falha provocada no smoke (run `47408978282`): versão com
+  falha no ar por ~17 s, depois de volta à anterior, sem tocar nas outras unidades.
+  Reversão e republicação do `site-api` (runs `47444975501`, `47445106348`) com smoke ok.
+- **Credencial restrita** (decisão 3): com uma chave de teste com o mesmo prefixo da CI,
+  `estado` funcionou e `ls`, unidade inválida, sessão sem comando e túnel foram
+  recusados (T046).
+- **CSP e cabeçalhos** (decisão 6): `csp-estatica` com site 8 páginas / 9 hashes e
+  Precifica 3 / 4, sem `'unsafe-inline'` em scripts; smoke contra produção com
+  cabeçalhos, `<meta>` de CSP, cache imutável, 301 e certificados válidos até 2027-03-04.
+- **Segredos**: 0 chaves, 0 `@gmail.com` e 0 valores `SMTP_*`/`CONTATO_DESTINO` nos logs das runs
+  `47418240350` e `47417636749`; segredos aparecem como `***`.
+- **Liberação do site** (decisão 9): `SITE_ENVIO_CONFIRMADO=true` criada pelo
+  responsável; site publicado pelo `workflow_dispatch` (run `47442112250`, T051).
+- **Levantamento** (controle 3): antes × depois de reverter e republicar o `site-api`,
+  só as linhas do `nativcode-site-api` no pm2 e a memória mudaram; Nginx (hash do
+  `nginx -T`), portas, sshd, certificados e o outro sistema ficaram iguais.
+- **Pendências**: não há levantamento de antes da preparação (o script veio depois);
+  a mensagem do formulário durante o reinício do `site-api` (NFR-003) não foi medida em
+  produção (dispensa do responsável, T036). Na run do merge do PR #15, o SSH do
+  `publicar-site` deu timeout uma vez (nada enviado; causa não confirmada).

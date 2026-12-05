@@ -231,6 +231,12 @@ conferir que descrevem exatamente o que o formulário faz.
   envio de teste recebido). Como o build não acessa o servidor, a confirmação é dada por
   quem publica, depois de rodar as verificações no servidor. A verificação NÃO PODE exibir
   o endereço.
+  > **Nota (spec 005, 2026-12-04)**: com a publicação automática, a confirmação a cada
+  > publicação virou uma liberação única: a variável `SITE_ENVIO_CONFIRMADO=true` no
+  > ambiente `production` do GitHub, criada depois de `verificar` e `enviar-teste` no
+  > servidor ([spec 005](../005-production-deploy/spec.md) FR-025;
+  > [ADR 0008](../../docs/adr/0008-production-deploy.md), decisão 9). O `verify:release`
+  > continua exigindo `--envio-confirmado`; a CI o passa quando a variável existe.
 - **FR-021**: DEVE existir uma forma documentada de enviar uma mensagem de teste e de
   verificar se o serviço está no ar, sem expor o destino.
 

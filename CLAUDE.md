@@ -144,6 +144,19 @@ e os de `infra/**/*.test.mjs`; para rodar só um deles:
 `node --test scripts/check-boundaries.test.mjs` ou
 `node --test infra/ci/precisa-publicar.test.mjs`.
 
+`infra/` (sem build nem dependências; servidor e GitHub só pelo responsável,
+`infra/README.md`):
+
+```sh
+node --test "infra/**/*.test.mjs"                       # todos os testes de infra/
+shellcheck infra/servidor/levantamento.sh               # também roda no job verificar
+node infra/ci/empacotar.mjs site apps/site/web/out /tmp/site.tar.gz   # + .sha256
+```
+
+Rollback: automático quando o smoke test falha; manual pelo `workflow_dispatch` com
+`reverter` e uma unidade (sem `versao`, volta para a anterior) ou, sem a CI, pelo
+servidor (`infra/README.md`, "Rollback").
+
 Precifica (Vitest no domínio, Playwright + axe nos E2E):
 
 ```sh
