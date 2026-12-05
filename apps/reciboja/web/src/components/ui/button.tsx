@@ -3,10 +3,10 @@ import type { ComponentProps } from "react";
 
 import { cn } from "../../lib/utils";
 
-// Altura mínima de 44 px nas ações (NFR-010); primária só nas ações principais
+// Altura mínima de 48 px (guia `forms`; NFR-010 pede ao menos 44 px nas ações); primária só nas ações principais
 // (plan.md, "Identidade visual").
 export const buttonVariants = cva(
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 [&_svg]:size-5 [&_svg]:shrink-0",
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-4 py-2 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 [&_svg]:size-5 [&_svg]:shrink-0",
   {
     variants: {
       variant: {

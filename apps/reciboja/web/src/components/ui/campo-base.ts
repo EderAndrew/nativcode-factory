@@ -1,6 +1,6 @@
 /**
  * Classes comuns a input, select e textarea: borda de controle com 3:1 (NFR-009),
- * `font-size: max(1rem, 1em)` contra o zoom automático do iOS, altura mínima de 44 px
+ * `font-size: max(1rem, 1em)` contra o zoom automático do iOS, altura mínima de 48 px (guia `forms`)
  * e borda de erro com `aria-invalid`.
  */
 export const classesCampo =

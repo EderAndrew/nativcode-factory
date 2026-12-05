@@ -12,7 +12,7 @@ export function Input({
   return (
     <input
       type={type}
-      className={cn(classesCampo, "min-h-11", className)}
+      className={cn(classesCampo, "min-h-12", className)}
       {...props}
     />
   );

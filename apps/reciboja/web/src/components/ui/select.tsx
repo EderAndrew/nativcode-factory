@@ -9,6 +9,6 @@ import { classesCampo } from "./campo-base";
  */
 export function Select({ className, ...props }: ComponentProps<"select">) {
   return (
-    <select className={cn(classesCampo, "min-h-11", className)} {...props} />
+    <select className={cn(classesCampo, "min-h-12", className)} {...props} />
   );
 }

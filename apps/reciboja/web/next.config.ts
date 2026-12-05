@@ -6,6 +6,16 @@ const nextConfig: NextConfig = {
   output: "export",
   images: { unoptimized: true },
   reactStrictMode: true,
+  turbopack: {
+    // Dependências opcionais do jsPDF que não são instaladas
+    // (`ignoredOptionalDependencies`): o import dinâmico delas aponta para um módulo
+    // que só falha se for usado (research §2).
+    resolveAlias: {
+      html2canvas: "./src/lib/modulo-ausente.ts",
+      dompurify: "./src/lib/modulo-ausente.ts",
+      canvg: "./src/lib/modulo-ausente.ts",
+    },
+  },
 };
 
 export default nextConfig;

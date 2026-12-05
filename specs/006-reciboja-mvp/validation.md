@@ -327,3 +327,72 @@ $ pnpm exec turbo run test:e2e --filter=@nativcode/reciboja-web
 $ pnpm format:check
 All matched files use Prettier code style!
 ```
+
+## Phase 3 — US1: gerar um recibo (T023–T030)
+
+Base: `9e9df3c`. Node v24.23.0, pnpm 11.25.0. Guias modern-web-guidance consultados antes
+da tela (versão `2026_11_26-0b45137d`): `forms`, `accessible-error-announcement`,
+`validate-input-after-interaction`.
+
+### T023–T024 — Testes primeiro
+
+- `src/domain/layout-pdf.test.ts` (10 testes) falhou antes da implementação com
+  `Cannot find module './layout-pdf'`.
+- `e2e/us1-gerar.spec.ts` (9 cenários × 2 projetos) falhou antes: 18 falhas
+  (`toHaveAttribute`, `toBeVisible`).
+- O medidor falso do teste de layout usa 0,62 em por caractere, mais largo que a Inter
+  real: com todos os campos no limite, logotipo de 48 × 20 mm e valor máximo, o
+  recibo coube em 265 mm.
+
+### T025–T029 — Implementação
+
+- `layout-pdf.ts`: função pura que devolve as operações de desenho em mm (blocos na
+  ordem de contracts/documento.md, quebra por palavra sem quebrar no espaço não
+  separável, logotipo contido em 48 × 20 mm sem distorcer).
+- `lib/pdf.ts`: `import("jspdf")` e as fontes de `/fontes/` só no primeiro pedido, com
+  cache em memória e nova tentativa depois de falha; texto como texto (Inter do
+  subconjunto); metadados só com `title: "Recibo de pagamento"` e `creator: "ReciboJá"`.
+  `lib/baixar.ts`: link temporário com `download` e `URL.revokeObjectURL` depois de 10 s.
+- `next.config.ts`: `turbopack.resolveAlias` aponta `html2canvas`, `dompurify` e `canvg`
+  (os `import()` opcionais do jsPDF, não instalados) para `lib/modulo-ausente.ts`, que só
+  falha se for chamado. Conferido na documentação do Next 16.4.6
+  (`dist/docs/.../turbopack.md`, "Resolving aliases").
+- Formulário (`gerador.tsx`, `formulario/*`): estado com `useReducer`; "hoje" por
+  `useSyncExternalStore` (vazio no HTML estático, data local depois da hidratação); erro
+  visível depois de editar e sair do campo ou de pedir o PDF, e some no `input` quando o
+  valor fica válido; `aria-invalid="false"` até o erro aparecer; a mensagem entra no
+  `aria-describedby` só enquanto existe; CPF/CNPJ válido ganha a máscara ao sair do campo.
+  Pedido com erro: foco no primeiro campo inválido na ordem da página e anúncio
+  "Corrija N campos para gerar o recibo." numa região `role=status`.
+- `acoes.tsx`: "Baixar PDF" com `aria-busy` e texto "Gerando PDF…"; cliques durante a
+  geração ignorados (`useRef`); falha mostra a mensagem e "Tentar de novo" sem mexer nos
+  dados; nada vai para o console.
+
+Ajustes durante a implementação:
+
+1. A conferência final do PDF comparava a altura da página com `!== 297`, e o jsPDF guarda
+   297,000… mm: todo PDF era recusado. Passou a aceitar diferença de até 0,5 mm.
+2. O axe acusou `label-content-name-mismatch` (WCAG 2.5.3) nas 27 opções de estado:
+   o `aria-label` só com o nome ("Acre") não contém o texto visível ("AC"). O
+   `aria-label` passou a ser "AC (Acre)", sem mudar o que aparece.
+3. Controles e botões com altura mínima de 48 px (`min-h-12`), como pede o guia `forms`;
+   a NFR-010 pede 44 px nas ações, e 48 px atende aos dois.
+4. Sem typecheck: `let y = AREA_UTIL.y` herdava o tipo literal `16`; virou `number`.
+
+Conferência visual de um PDF gerado pelo E2E (renderizado com `sips`): uma página A4,
+blocos na ordem do contrato, acentos corretos, CPF formatado, número à direita.
+
+### T030 — Verificação
+
+| Verificação                               | Resultado                                    |
+| ----------------------------------------- | -------------------------------------------- |
+| `pnpm format:check` (raiz)                | "All matched files use Prettier code style!" |
+| `pnpm lint` (app)                         | sem erros                                    |
+| `pnpm typecheck` (app)                    | sem erros                                    |
+| `vitest run` (app)                        | 8 arquivos, 224 testes passando              |
+| `pnpm build` (app)                        | `csp-estatica: 3 páginas, 4 hashes`          |
+| `playwright test` (app, os dois projetos) | 20 passed (inicial + US1)                    |
+
+Tamanho medido no `out/` (referência para a T033): JavaScript do carregamento inicial
+189,8 KB com gzip (8 arquivos); o jsPDF fica num chunk separado de 129,3 KB com gzip,
+que só é baixado no primeiro "Baixar PDF".
