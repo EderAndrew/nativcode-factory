@@ -963,3 +963,130 @@ escrito depois de o servidor estar preparado (US1 a US4), então esse retrato n�
 mais. O SC-005 fica comprovado para publicações e rollbacks (troca real de versão e
 reinício do serviço sem afetar o outro sistema). Para a preparação, a evidência é a do
 "conferir" de cada passo, registrada na US1.
+
+## Final Phase — Polish (T052–T056)
+
+### T052, T053 — documentação
+
+- `README.md` da raiz: estado dos três apps (no ar), estrutura com `infra/`, `.github/` e
+  `packages/shared/csp-estatica`, `pnpm test` com os testes de `infra/`, fronteiras em CI
+  e a seção "Publicação" (unidades, PR × push × `workflow_dispatch`, comando forçado,
+  liberação do site), apontando para `infra/README.md`.
+- `CLAUDE.md`: comandos de `infra/` (`node --test "infra/**/*.test.mjs"`, `shellcheck`,
+  `empacotar.mjs`) e rollback; estrutura e publicação automática já estavam lá.
+- Notas de evidência, sem mudar decisões: ADR 0006 "Evidências da spec 005" (CSP de
+  produção por `<meta>` em cada página); spec 004 FR-020 (virou liberação única, spec 005
+  FR-025); ADR 0008 "Evidências da implementação" (no fim).
+
+### T054 — verificação completa (2026-12-05, commit base `a6b8702` + T052/T053)
+
+Mac, Node `v24.23.0`, pnpm `11.25.0`. As tarefas `lint`, `typecheck`, `test` e `build`
+vieram do cache do Turborepo (só documentação mudou desde a última execução); os E2E
+rodaram com `--force`, com build novo.
+
+```text
+$ pnpm format:check
+All matched files use Prettier code style!      # depois de `prettier --write README.md`
+
+$ pnpm lint && pnpm typecheck && pnpm test && pnpm build      # exit 0
+check-boundaries: 6 pacote(s) verificado(s), nenhuma violação.
+lint       Tasks: 4 successful, 4 total
+typecheck  Tasks: 4 successful, 4 total
+test       ℹ tests 14 / pass 14 / fail 0            (fronteiras)
+           ℹ tests 132 / pass 132 / fail 0          (infra/**/*.test.mjs)
+           csp-estatica 18 passed · precifica 177 passed · site 47 passed · site-api 83 passed
+build      @nativcode/precifica-web:build: csp-estatica: 3 páginas, 4 hashes
+           @nativcode/site-web:build: csp-estatica: 8 páginas, 9 hashes
+           Tasks: 2 successful, 2 total
+
+$ shellcheck infra/servidor/levantamento.sh        # sem avisos
+
+$ pnpm exec turbo run test:e2e --force --continue=dependencies-successful \
+    --filter=@nativcode/precifica-web --filter=@nativcode/site-web           # exit 0
+@nativcode/precifica-web:test:e2e:   130 passed (19.0s)
+@nativcode/site-web:test:e2e:   13 skipped
+@nativcode/site-web:test:e2e:   203 passed (31.1s)
+ Tasks:    4 successful, 4 total
+```
+
+Os 13 pulados do site são os mesmos de antes (US4).
+
+### T055 — cobertura da spec
+
+"Testes" são automáticos (`pnpm test`, E2E, `workflow.test.mjs`); "Produção" são as
+conferências registradas acima, com a seção ou run.
+
+| Item    | Tarefas                | Evidência                                                                                                                                                               |
+| ------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FR-001  | T024, T027             | Produção: merges dos PRs #7 e #8 publicaram sem ação manual (runs `47386727173`, `47387883037`)                                                                         |
+| FR-002  | T024, T026             | Job `verificar` (lint com fronteiras, typecheck, testes, build, E2E); PR #6 com E2E vermelho não publicou (run `47370542460`)                                           |
+| FR-003  | T024, T026             | PR #6: `publicar-*` `skipped` (runs `47370542460`, `47374176480`); `workflow.test.mjs`                                                                                  |
+| FR-004  | T019, T021, T027       | `precisa-publicar.test.mjs`; produção: PR #8 só Precifica, PR #9 (só `specs/`) nada publicado                                                                           |
+| FR-005  | T024, T051             | `workflow_dispatch` `site`, `todas` e `site-api` (runs `47442112250`, `47443191609`, `47445106348`)                                                                     |
+| FR-006  | T005, T008, T024       | `publicar.test.mjs` (trava: espera, tempo limite, trava abandonada); `concurrency` por unidade; produção: "trava: … aguardando" na reexecução do PR #6                  |
+| FR-007  | T004, T006, T007, T024 | `empacotar.test.mjs`; pacotes da CI com SHA-256 conferido no `receber`; o servidor não compila (T017, US2)                                                              |
+| FR-008  | T005, T008             | `publicar.test.mjs` ("rename atômico", `releases/<commit>`, SHA-256 diferente → nada gravado)                                                                           |
+| FR-009  | T006, T013, T029, T033 | `files` + `pnpm deploy --prod` (T006); `ecosystem.test.mjs`; `pm2 startOrRestart --only nativcode-site-api`; outros pm2 sem reinício (US2, PR #8)                       |
+| FR-010  | T004, T013, T017       | `empacotar.mjs` e `publicar.mjs` recusam `.env`; arquivo `root:nativcode 640` fora das versões (T017)                                                                   |
+| FR-011  | T005, T008             | `publicar.test.mjs` ("retenção guarda 5 versões e nunca apaga a no ar nem a anterior")                                                                                  |
+| FR-012  | T008, T024, T034       | Resumo do job (`GITHUB_STEP_SUMMARY`) e `historico.log`/`estado` no servidor (US2, PR #8)                                                                               |
+| FR-013  | T020, T022, T040, T043 | `smoke.test.mjs` (32); smoke em toda publicação, sem enviar mensagem                                                                                                    |
+| FR-014  | T030, T032, T034, T036 | Produção: falha provocada (run `47408978282`), Precifica de volta em ~17 s                                                                                              |
+| FR-015  | T028, T031, T034, T035 | `publicar.test.mjs` (reverter); produção: runs `47407021583`, `47408753063`, `47444975501`                                                                              |
+| FR-016  | T011, T012, T017, T043 | Smoke: 301 de `http://` e `www` preservando caminho; HTTPS nos dois domínios (T046)                                                                                     |
+| FR-017  | T014, T017             | Certbot com timer; `renew --dry-run` dos dois certificados ok (T017); válidos até 2027-03-04                                                                            |
+| FR-018  | T011, T017             | `location = /api/contato` e `/api/contato/saude` em `nativcode.com.br.conf`; serviço só em `127.0.0.1:4310`                                                             |
+| FR-019  | T014, T024             | `publicar.mjs` não toca Nginx/certificados; hash do `nginx -T` igual antes e depois (US2, T051)                                                                         |
+| FR-020  | T011, T012, T040, T043 | Smoke: HTML `no-cache`, `/_next/static/` `immutable` (T046)                                                                                                             |
+| FR-021  | T037–T043              | `csp.test.mjs` (18); `csp.spec.ts` site 14/14 e Precifica 6/6; smoke com `<meta>` em produção; 0 violações no DevTools, segundo o responsável                           |
+| FR-022  | T014, T017, T045, T046 | Conta sem senha nem `sudo`; chave com `restrict,command=…`; testes da credencial (T046)                                                                                 |
+| FR-023  | T024, T025             | Segredos só no ambiente `production`; `StrictHostKeyChecking yes` com `known_hosts`; `workflow.test.mjs`                                                                |
+| FR-024  | T014, T015, T047, T050 | `infra/README.md` (preparação com conferir e desfazer, levantamento antes/depois)                                                                                       |
+| FR-025  | T049, T051             | `workflow.test.mjs`; `SITE_ENVIO_CONFIRMADO` criada; site publicado (run `47442112250`)                                                                                 |
+| FR-026  | T014, T017, T051       | Outros pm2 sem reinício (US2); levantamento: outro sistema igual (T051)                                                                                                 |
+| FR-027  | T018                   | Card do Precifica `disponivel` com link no site em produção (PR #7)                                                                                                     |
+| NFR-001 | T027                   | 4 min 27 s (PR #7) e 4 min 6 s (PR #8), meta ≤ 20 min                                                                                                                   |
+| NFR-002 | T031, T036             | Rollback manual 38 s e 28 s; troca por `rename` atômico                                                                                                                 |
+| NFR-003 | T029, T033, T036       | `publicar.test.mjs` (saúde em até 10 s, volta do link). **Pendência**: mensagem do formulário durante o reinício não medida em produção (dispensa do responsável, T036) |
+| NFR-004 | T008, T017             | Servidor só extrai e troca links; sem compilação nem `install` (contracts/publicar.md)                                                                                  |
+| NFR-005 | T044, T046             | Busca nos logs e no repositório (SC-007, T046)                                                                                                                          |
+| NFR-006 | T023, T024             | Ações por SHA (T023); `permissions: contents: read`; `workflow.test.mjs`                                                                                                |
+| NFR-007 | T010–T015, T050        | `infra/nginx/`, `infra/servidor/`, `infra/ci/` versionados; `infra/README.md` cita cada um                                                                              |
+| SC-001  | T017, T046             | HTTPS válido nos dois; `enviar-teste` recebido (T017, "Verificar o envio")                                                                                              |
+| SC-002  | T027                   | Merges dos PRs #7, #8, #11, #13 e #15 no ar sem ação manual (exceto o timeout de SSH do site no #15, T051)                                                              |
+| SC-003  | T024, T026             | `publicar-*` dependem de `verificar`; PR #6 vermelho sem publicação                                                                                                     |
+| SC-004  | T036                   | Rollback automático (run `47408978282`) e manual < 1 min                                                                                                                |
+| SC-005  | T047, T051             | Levantamento antes × depois de publicação e rollback. **Pendência**: sem levantamento de antes da preparação (T051)                                                     |
+| SC-006  | T043, T046             | Smoke contra produção; 0 violações de CSP, segundo o responsável                                                                                                        |
+| SC-007  | T044, T046             | Runs `47418240350`, `47417636749`: 0 chaves, 0 `@gmail.com`, segredos como `***`                                                                                        |
+| SC-008  | T046                   | Chave de teste: `estado` ok; `ls`, unidade inválida, sem comando e túnel recusados                                                                                      |
+
+Pendências explícitas (nenhuma bloqueia a publicação):
+
+1. **NFR-003**: a mensagem do formulário durante a janela de reinício do `site-api` não
+   foi medida em produção; roteiro no quickstart §2.
+2. **SC-005**: não há levantamento de antes da preparação; a evidência da preparação é o
+   "conferir" de cada passo (T017).
+3. **Timeout de SSH** no `publicar-site` do merge do PR #15: isolado, sem causa
+   confirmada (T051).
+4. **README do Precifica** (`apps/precifica/web/README.md`, "Limitações e pendências")
+   ainda diz "Não publicado"; fora do escopo de T052, fica para o responsável decidir
+   junto com a pendência de métricas que o mesmo item cita.
+
+### T056 — Definition of Done (rascunho do agente; aguarda o responsável)
+
+| Item da Constitution                                        | Situação                                                                                    |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Dor principal resolvida e critérios de aceitação atendidos  | Sim, com as pendências de T055                                                              |
+| Escopo mínimo preservado e dependências justificadas        | Sim: só `csp-estatica` novo (2 consumidores, ADR 0008); `infra/` não é pacote               |
+| Identidade própria e fluxo principal responsivo e acessível | Não se aplica: infraestrutura, sem interface nova (E2E com axe dos apps continuam passando) |
+| Regras críticas e casos limite testados; fluxo principal    | Sim: `infra/` 132 testes; publicação e rollback em produção                                 |
+| Lint, typecheck, testes e build aprovados                   | Sim (T054)                                                                                  |
+| Controles de segurança verificados; riscos bloqueadores     | Sim: SC-006, SC-007, SC-008 (T046)                                                          |
+| Dados, credenciais e dependências isolados                  | Sim: conta, Node, pm2 e pastas próprios; segredos só em `production`                        |
+| ADRs e instruções de execução/deploy atualizados            | Sim: ADR 0008 com evidências; `infra/README.md`; README e CLAUDE.md (T052, T053)            |
+| Publicação e rollback independentes verificados             | Sim: PR #8 só Precifica; rollback do Precifica e do `site-api` sem mudar os outros          |
+| Métricas mínimas e hipótese comercial                       | Sim: hipótese na spec; métrica do histórico da CI (tempo merge → no ar), plan.md VIII       |
+| Smoke test em produção após a publicação                    | Sim: em toda publicação; última em `67e3314` (runs `47443191609`, `47445106348`)            |
+
+**Pendente**: confirmação do responsável (T056 é tarefa dele).

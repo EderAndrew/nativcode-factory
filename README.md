@@ -6,15 +6,16 @@ resolvendo uma dor principal.
 Este repositório contém a fundação da fábrica (workspace, configurações compartilhadas e
 documentação), os produtos e o site institucional:
 
-| Aplicação                                           | O que resolve                                                             | Estado                                                             |
-| --------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| [Precifica](apps/precifica/web/README.md) (web)     | Preço de venda a partir de custos, margem e taxas, calculado no navegador | MVP, ainda não publicado                                           |
-| [Site institucional](apps/site/web/README.md) (web) | Apresenta a NativCode, os produtos disponíveis e o contato                | Pronto; publicação bloqueada até o envio do contato ser confirmado |
-| [Envio do contato](apps/site/api/README.md) (api)   | Repassa o formulário do site ao e-mail da NativCode, sem guardar nada     | Pronto; aguardando configuração no servidor                        |
+| Aplicação                                           | O que resolve                                                             | Estado                                |
+| --------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------- |
+| [Precifica](apps/precifica/web/README.md) (web)     | Preço de venda a partir de custos, margem e taxas, calculado no navegador | No ar em `precifica.nativcode.com.br` |
+| [Site institucional](apps/site/web/README.md) (web) | Apresenta a NativCode, os produtos disponíveis e o contato                | No ar em `nativcode.com.br`           |
+| [Envio do contato](apps/site/api/README.md) (api)   | Repassa o formulário do site ao e-mail da NativCode, sem guardar nada     | No ar, atrás do site (`/api/contato`) |
 
 O site institucional não é um produto: fica em `apps/site/web` por exceção de nomenclatura
 ([ADR 0006](docs/adr/0006-institutional-site.md)), com o serviço de envio do formulário de
-contato em `apps/site/api` ([ADR 0007](docs/adr/0007-site-contact-service.md)).
+contato em `apps/site/api` ([ADR 0007](docs/adr/0007-site-contact-service.md)). A
+publicação em produção é automática a cada push na `main` (seção "Publicação").
 
 - Como trabalhar (pessoas e agentes): [CLAUDE.md](CLAUDE.md)
 - Segurança: [SECURITY.md](SECURITY.md)
@@ -55,7 +56,8 @@ Os detalhes e as obrigações de cada princípio estão somente na Constitution.
   corepack enable pnpm
   ```
 
-Nenhuma credencial, token ou privilégio de administrador é necessário.
+Nenhuma credencial, token ou privilégio de administrador é necessário para desenvolver.
+Publicar exige acesso ao servidor e ao GitHub (seção "Publicação").
 
 ## Instalação
 
@@ -93,7 +95,7 @@ Execute na raiz do repositório:
 | `pnpm build`     | Compila os pacotes, depois de compilar as dependências internas.    |
 | `pnpm lint`      | Verifica as fronteiras entre produtos e executa o lint dos pacotes. |
 | `pnpm typecheck` | Verifica os tipos de cada pacote.                                   |
-| `pnpm test`      | Testa a verificação de fronteiras e executa os testes dos pacotes.  |
+| `pnpm test`      | Testa as fronteiras e `infra/`, depois os testes dos pacotes.       |
 | `pnpm clean`     | Remove os artefatos gerados pelos pacotes e o cache `.turbo/`.      |
 
 As seis tarefas são orquestradas pelo Turborepo (`turbo.json`). Para executar uma tarefa
@@ -117,7 +119,8 @@ Hoje o Precifica (`@nativcode/precifica-web`) e o site institucional
 (`@nativcode/site-web`) declaram essas tarefas; o serviço de envio
 (`@nativcode/site-api`) declara `lint`, `typecheck`, `test` e `clean`. Além delas,
 `pnpm lint` roda a verificação de fronteiras e `pnpm test` roda os testes dela, descritos
-em "Fronteiras entre produtos".
+em "Fronteiras entre produtos", além dos testes de `infra/` (`node --test
+"infra/**/*.test.mjs"`, seção "Publicação").
 
 Os testes E2E (Playwright) ficam na tarefa `test:e2e`, que **não** faz parte do
 `pnpm test`: ela exige o build e um navegador. Para rodar um único teste do Vitest ou do
@@ -130,9 +133,20 @@ pnpm exec turbo run test:e2e --filter=@nativcode/site-web        # build + E2E d
 
 ## Estrutura do monorepo
 
-Os diretórios são criados conforme a necessidade. Hoje existem `packages/shared/`,
-`apps/precifica/web`, `apps/site/web` (site institucional, ADR 0006) e `apps/site/api`
-(envio do formulário de contato, ADR 0007).
+Os diretórios são criados conforme a necessidade. Hoje existem:
+
+```text
+apps/precifica/web                 # @nativcode/precifica-web
+apps/site/web                      # @nativcode/site-web (site institucional, ADR 0006)
+apps/site/api                      # @nativcode/site-api (envio do contato, ADR 0007)
+packages/shared/csp-estatica       # @nativcode/shared-csp-estatica (CSP por página no build)
+packages/shared/eslint-config      # @nativcode/eslint-config
+packages/shared/typescript-config  # @nativcode/typescript-config
+infra/                             # publicação em produção (não é pacote; ADR 0008)
+.github/workflows/principal.yml    # única workflow: verificar + publicar/reverter
+```
+
+Destino de cada pacote novo:
 
 | Destino                                | O que guarda                                                            |
 | -------------------------------------- | ----------------------------------------------------------------------- |
@@ -212,7 +226,7 @@ Limitações:
 - imports dinâmicos montados em tempo de execução não são detectados;
 - imports de pacotes não declarados no `package.json` não são verificados pelo script: o
   isolamento do pnpm faz a resolução falhar no build ou no typecheck;
-- a verificação ainda não roda em CI; a spec de CI vai invocar o mesmo `pnpm lint`.
+- em CI, roda pelo mesmo `pnpm lint`, no job `verificar` (seção "Publicação").
 
 ## Configuração por produto
 
@@ -296,6 +310,38 @@ Critério para criar uma nova biblioteca em `packages/shared/<nome>`:
 - não contém regra de negócio de nenhum produto: o que é de um produto fica em
   `apps/<produto>/` ou `packages/products/<produto>/`;
 - depende apenas de outras bibliotecas compartilhadas (verificado por `pnpm lint`).
+
+## Publicação
+
+Spec [005](specs/005-production-deploy/spec.md) e
+[ADR 0008](docs/adr/0008-production-deploy.md). O passo a passo do servidor (preparação
+única, publicação manual, levantamento e rollback) está em
+[`infra/README.md`](infra/README.md).
+
+- **Unidades**: `site` (estático, `nativcode.com.br`), `site-api` (serviço Node com pm2,
+  atrás do site) e `precifica` (estático, `precifica.nativcode.com.br`). Cada uma é
+  publicada e revertida sozinha.
+- **Pull request para `main`**: roda só o job `verificar` (lint, typecheck, testes,
+  build, E2E, `pnpm audit`, `shellcheck` e busca de chaves privadas), que nunca lê
+  segredos.
+- **Push na `main`**: cada unidade é empacotada (`infra/ci/empacotar.mjs`) e publicada só
+  se mudou desde a versão no ar (`infra/ci/precisa-publicar.mjs`). Depois roda o smoke
+  test (`infra/ci/smoke.mjs`); se falhar, a unidade volta sozinha para a versão anterior.
+- **Manual**: `workflow_dispatch` com `publicar` (uma unidade ou `todas`, mesmo sem
+  mudança) ou `reverter` (uma unidade por vez; sem versão, volta para a anterior).
+- **Servidor**: a chave da CI só executa `infra/servidor/publicar.mjs` (comando forçado).
+  Nginx, certificados, pm2 e a conta `nativcode` são configurados à mão; a CI nunca
+  aplica `infra/` no servidor.
+- **Site**: a publicação do `site` exige a variável `SITE_ENVIO_CONFIRMADO=true` no
+  ambiente `production`, criada depois de conferir o envio do contato no servidor.
+
+Testes de `infra/` (rodam em `pnpm test`):
+
+```sh
+node --test "infra/**/*.test.mjs"
+node --test infra/ci/precisa-publicar.test.mjs   # um só
+shellcheck infra/servidor/levantamento.sh
+```
 
 ## Extração de um produto
 

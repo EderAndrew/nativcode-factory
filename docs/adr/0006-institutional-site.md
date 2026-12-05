@@ -139,6 +139,23 @@ O site continua exportação estática; o envio vai ao serviço `apps/site/api`
   KB; antes da 004, 176.304), scripts inline 4.816 bytes gzip, CSS 5.622 bytes gzip. O
   formulário acrescentou cerca de 4 KB de JavaScript, dentro do orçamento.
 
+### Evidências da spec 005 (publicação em produção, 2026-12-04)
+
+Nota de evidência; a decisão acima não muda. Detalhes em
+[validation.md da 005](../../specs/005-production-deploy/validation.md) (US4, T046) e no
+[ADR 0008](0008-production-deploy.md), decisão 6.
+
+- **CSP de produção resolvida**: o risco de os hashes mudarem a cada build foi resolvido
+  gerando a CSP no próprio build, como `<meta http-equiv="Content-Security-Policy">` em
+  cada HTML exportado, com os hashes SHA-256 dos scripts inline daquela página
+  (`@nativcode/shared-csp-estatica`, `csp-estatica out --form-action self`). Scripts só
+  por hash, sem `'unsafe-inline'`; `connect-src` e `form-action 'self'`, como pedido
+  acima. O Nginx acrescenta os cabeçalhos fixos (HSTS, `frame-ancestors`, `nosniff`).
+- **Conferido em produção**: `csp-estatica: 8 páginas, 9 hashes` no build do site;
+  `csp.spec.ts` 14/14 com a CSP ativa (tema, menu, formulário com e sem JavaScript);
+  smoke test contra `nativcode.com.br` com a `<meta>` de CSP e os cabeçalhos; 0 violações
+  no DevTools, segundo o responsável.
+
 ## Implicações de segurança
 
 - **CSP**: um único script inline executável, liberado por hash; nenhum `unsafe-inline`.
