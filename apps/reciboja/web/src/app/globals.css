@@ -1,6 +1,188 @@
 @import "tailwindcss";
 
-/* Base mínima da Phase 1. Tokens, temas e impressão entram na T020 e na T050. */
-@theme {
+/* Identidade Indigo & Slate (spec "Identidade visual"; plan.md "Identidade visual").
+   Tema pelos guias modern-web-guidance `component-specific-light-dark-theme` e
+   `dark-mode-toggle`, no mesmo padrão do site (research §12):
+   1. Valores brutos de cada tema (`--*-claro`, `--*-escuro`).
+   2. Tokens com `light-dark()`, que segue o `color-scheme` da raiz.
+   3. Sem `light-dark()` (Baseline 2024): fallback por `prefers-color-scheme` e pelo
+      atributo `data-color-scheme` do `<html>`.
+   Contraste de cada par: validation.md, T020. Ajustes em relação à spec:
+   - `--sucesso-claro` #15803D (o #16A34A tem 3,30:1 sobre o card);
+   - `--controle-*` (borda de campo, 3:1 de componente): #64748B / #78859B, porque a
+     borda decorativa `--borda` não chega a 3:1;
+   - `--secundaria-escuro` #A5B4FC (a spec não define o secundário escuro). */
+:root {
+  --primaria-claro: #4f46e5;
+  --primaria-escuro: #818cf8;
+  --primaria-texto-claro: #ffffff;
+  --primaria-texto-escuro: #0f172a;
+  --secundaria-claro: #3730a3;
+  --secundaria-escuro: #a5b4fc;
+  --destaque-claro: #eef2ff;
+  --destaque-escuro: #312e81;
+  --fundo-claro: #f8fafc;
+  --fundo-escuro: #0f172a;
+  --cartao-claro: #ffffff;
+  --cartao-escuro: #1e293b;
+  --texto-claro: #1e1b4b;
+  --texto-escuro: #f8fafc;
+  --texto-suave-claro: #64748b;
+  --texto-suave-escuro: #94a3b8;
+  --borda-claro: #e2e8f0;
+  --borda-escuro: #334155;
+  --controle-claro: #64748b;
+  --controle-escuro: #78859b;
+  --sucesso-claro: #15803d;
+  --sucesso-escuro: #4ade80;
+  --erro-claro: #dc2626;
+  --erro-escuro: #f87171;
+  --aviso-claro: #b45309;
+  --aviso-escuro: #fbbf24;
+
+  /* A base é sempre `light dark` (segue o sistema); o script de tema só fixa o
+     atributo quando há escolha salva. Sem JavaScript, nada quebra. */
+  color-scheme: light dark;
+
+  &[data-color-scheme="dark"] {
+    color-scheme: dark;
+  }
+  &[data-color-scheme="light"] {
+    color-scheme: light;
+  }
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --primaria: light-dark(var(--primaria-claro), var(--primaria-escuro));
+    --primaria-texto: light-dark(
+      var(--primaria-texto-claro),
+      var(--primaria-texto-escuro)
+    );
+    --secundaria: light-dark(var(--secundaria-claro), var(--secundaria-escuro));
+    --destaque: light-dark(var(--destaque-claro), var(--destaque-escuro));
+    --fundo: light-dark(var(--fundo-claro), var(--fundo-escuro));
+    --cartao: light-dark(var(--cartao-claro), var(--cartao-escuro));
+    --texto: light-dark(var(--texto-claro), var(--texto-escuro));
+    --texto-suave: light-dark(
+      var(--texto-suave-claro),
+      var(--texto-suave-escuro)
+    );
+    --borda: light-dark(var(--borda-claro), var(--borda-escuro));
+    --controle: light-dark(var(--controle-claro), var(--controle-escuro));
+    --sucesso: light-dark(var(--sucesso-claro), var(--sucesso-escuro));
+    --erro: light-dark(var(--erro-claro), var(--erro-escuro));
+    --aviso: light-dark(var(--aviso-claro), var(--aviso-escuro));
+  }
+}
+
+/* Fallback sem `light-dark()`: claro por padrão, escuro pela mídia e, por cima, a escolha
+   salva no `<html>`. */
+@supports not (color: light-dark(white, black)) {
+  :root,
+  :root[data-color-scheme="light"] {
+    --primaria: var(--primaria-claro);
+    --primaria-texto: var(--primaria-texto-claro);
+    --secundaria: var(--secundaria-claro);
+    --destaque: var(--destaque-claro);
+    --fundo: var(--fundo-claro);
+    --cartao: var(--cartao-claro);
+    --texto: var(--texto-claro);
+    --texto-suave: var(--texto-suave-claro);
+    --borda: var(--borda-claro);
+    --controle: var(--controle-claro);
+    --sucesso: var(--sucesso-claro);
+    --erro: var(--erro-claro);
+    --aviso: var(--aviso-claro);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-color-scheme="light"]) {
+      --primaria: var(--primaria-escuro);
+      --primaria-texto: var(--primaria-texto-escuro);
+      --secundaria: var(--secundaria-escuro);
+      --destaque: var(--destaque-escuro);
+      --fundo: var(--fundo-escuro);
+      --cartao: var(--cartao-escuro);
+      --texto: var(--texto-escuro);
+      --texto-suave: var(--texto-suave-escuro);
+      --borda: var(--borda-escuro);
+      --controle: var(--controle-escuro);
+      --sucesso: var(--sucesso-escuro);
+      --erro: var(--erro-escuro);
+      --aviso: var(--aviso-escuro);
+    }
+  }
+
+  :root[data-color-scheme="dark"] {
+    --primaria: var(--primaria-escuro);
+    --primaria-texto: var(--primaria-texto-escuro);
+    --secundaria: var(--secundaria-escuro);
+    --destaque: var(--destaque-escuro);
+    --fundo: var(--fundo-escuro);
+    --cartao: var(--cartao-escuro);
+    --texto: var(--texto-escuro);
+    --texto-suave: var(--texto-suave-escuro);
+    --borda: var(--borda-escuro);
+    --controle: var(--controle-escuro);
+    --sucesso: var(--sucesso-escuro);
+    --erro: var(--erro-escuro);
+    --aviso: var(--aviso-escuro);
+  }
+}
+
+/* Utilitários do Tailwind sobre os tokens (`bg-cartao`, `text-texto-suave`…). `inline`
+   mantém a referência à variável, para o `light-dark()` continuar resolvendo. */
+@theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --color-primaria: var(--primaria);
+  --color-primaria-texto: var(--primaria-texto);
+  --color-secundaria: var(--secundaria);
+  --color-destaque: var(--destaque);
+  --color-fundo: var(--fundo);
+  --color-cartao: var(--cartao);
+  --color-texto: var(--texto);
+  --color-texto-suave: var(--texto-suave);
+  --color-borda: var(--borda);
+  --color-controle: var(--controle);
+  --color-sucesso: var(--sucesso);
+  --color-erro: var(--erro);
+  --color-aviso: var(--aviso);
+}
+
+html {
+  background-color: var(--fundo);
+  color: var(--texto);
+  accent-color: var(--primaria);
+}
+
+/* Foco sempre visível, na cor primária (6:1 sobre o fundo nos dois temas, NFR-008). */
+:focus-visible {
+  outline: 2px solid var(--primaria);
+  outline-offset: 2px;
+}
+
+/* O documento do recibo é sempre branco, inclusive no tema escuro (FR-043, FR-074):
+   `only light` também nos controles nativos que ele contenha; as cores herdadas são
+   declaradas de novo (guia `component-specific-light-dark-theme`). Cores fixas de
+   contracts/documento.md: texto 15,99:1 e secundário 4,76:1 sobre o branco. */
+.documento-recibo {
+  color-scheme: only light;
+  background-color: #ffffff;
+  color: #1e1b4b;
+  accent-color: #4f46e5;
+  --documento-secundario: #64748b;
+  --documento-linha: #e2e8f0;
+  --documento-faixa: #818cf8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }

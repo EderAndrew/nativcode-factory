@@ -187,3 +187,143 @@ Atenção para o merge: esta fase altera `pnpm-lock.yaml` e `pnpm-workspace.yaml
 entre os arquivos da raiz que disparam a publicação de todas as unidades
 (`infra/ci/precisa-publicar.mjs`). Sem mudança de conteúdo, mas o merge vai republicar
 `site`, `site-api` e `precifica` (com smoke e rollback).
+
+## Phase 2 — Foundational
+
+### T009–T014 — Testes do domínio, escritos antes
+
+Escritos antes dos módulos e vistos falhando (módulos inexistentes):
+
+```text
+$ pnpm exec vitest run
+ FAIL  src/domain/data.test.ts
+ FAIL  src/domain/documento.test.ts
+ FAIL  src/domain/extenso.test.ts
+ FAIL  src/domain/recibo.test.ts
+ FAIL  src/domain/texto.test.ts
+ FAIL  src/domain/valor.test.ts
+ Test Files  6 failed | 1 passed (7)
+```
+
+- `valor.test.ts`: aceitos, recusados e limites (E1–E6), cada recusa com o `TipoErro`.
+  Decisão de classificação: ponto + exatamente 3 dígitos sem centavos (`1.234`) e
+  formato americano (`1,234.56`) são `valor-ambiguo`; vírgula + 3 ou mais dígitos
+  (`10,505`, `1,234`) é `valor-casas` (a vírgula é decimal no Brasil, então não há
+  ambiguidade). `formatarValor` usa espaço não separável depois de `R$`.
+- `extenso.test.ts`: a tabela da spec, 11–19, centenas, "cem"/"cento", "e" depois de
+  "mil", milhões com e sem "de", o máximo.
+- `documento.test.ts`: os números de teste foram calculados à parte (script Python
+  independente do código do app); `12ABC34501DE35` confere com o exemplo publicado pela
+  Receita para o CNPJ alfanumérico.
+
+```text
+cpf("529982247") → 52998224725    cnpj("112223330001") → 11222333000181
+cnpj("12ABC34501DE") → 12ABC34501DE35    cnpj("A1B2C3D4E5F6") → A1B2C3D4E5F668
+cpf("123456789") → 12345678909
+```
+
+Correção de teste durante a implementação: `AAAAAAAAAAAAAA` estava na lista "todos
+iguais" (esperando `documento-digitos`), mas os dígitos verificadores do CNPJ são
+sempre números, então é erro de estrutura (`documento-tamanho`); o caso saiu dessa
+lista (o caso `12ABC34501DEAB` já cobre DV com letras).
+
+- `texto.test.ts`: espaços, NFC, controles, quebras, limites, caracteres fora da fonte.
+- `data.test.ts`: `hojeLocal` com `TZ` trocado no próprio teste (São Paulo 23h30 e
+  Tóquio 0h05), datas inexistentes, futuras, anteriores a 1900, 29/02.
+- `recibo.test.ts`: `validarRecibo`, `montarRecibo` (preenchido, omissões, exemplos de
+  contracts/documento.md, inválidos usando exemplo só no bloco) e `nomeDoArquivo`.
+
+### T015–T019 — Implementação do domínio
+
+`tipos.ts` (tipos de data-model.md; `Campo` inválido carrega `detalhe` para o limite, o
+caractere ou o tipo de documento), `valor.ts`, `extenso.ts`, `documento.ts`, `texto.ts`,
+`data.ts` e `recibo.ts` (também `interpretarCampos` e `errosDoFormulario`, usados pela
+interface para mostrar o erro de cada campo).
+
+Ajustes de lint: o ` ` nos fontes ficou como escape (o caractere literal é
+`no-irregular-whitespace`); a regex que remove controles tem `eslint-disable-next-line
+no-control-regex` com o motivo; o teste de datas desliga `turbo/no-undeclared-env-vars`
+(só troca `TZ` dentro do processo de teste); um genérico em arrow function virou função
+(conflita com o JSX no parser).
+
+```text
+$ pnpm exec turbo run lint typecheck test build --filter=@nativcode/reciboja-web --force
+ ✓ src/domain/caracteres.test.ts (3 tests)
+ ✓ src/domain/documento.test.ts (33 tests)
+ ✓ src/domain/texto.test.ts (10 tests)
+ ✓ src/domain/data.test.ts (24 tests)
+ ✓ src/domain/extenso.test.ts (62 tests)
+ ✓ src/domain/valor.test.ts (63 tests)
+ ✓ src/domain/recibo.test.ts (19 tests)
+ Test Files  7 passed (7)
+      Tests  214 passed (214)
+csp-estatica: 3 páginas, 4 hashes
+ Tasks:    4 successful, 4 total
+```
+
+### T020 — Tokens e contraste
+
+Guias consultados de novo antes da tarefa (modern-web-guidance `2026_11_26-0b45137d`):
+`component-specific-light-dark-theme` e `dark-mode-toggle`. Mantido o atributo
+`data-color-scheme` do site em vez do `<meta>` do guia (o React 19 duplica o meta na
+hidratação, validation.md da spec 004, T042); a base continua `light dark` e funciona
+sem JavaScript. Fallback para navegadores sem `light-dark()` por `prefers-color-scheme`
+e pelo atributo. O documento usa `color-scheme: only light` com fundo e cores próprios.
+
+Contraste (WCAG 2.x), calculado com a fórmula de luminância relativa:
+
+| Par                            | Claro | Escuro | Mínimo  | Resultado             |
+| ------------------------------ | ----- | ------ | ------- | --------------------- |
+| texto / fundo                  | 15,28 | 17,06  | 4,5     | ok                    |
+| texto / cartão                 | 15,99 | 13,98  | 4,5     | ok                    |
+| texto suave / fundo            | 4,55  | 6,96   | 4,5     | ok                    |
+| texto suave / cartão           | 4,76  | 5,71   | 4,5     | ok                    |
+| texto da primária / primária   | 6,29  | 5,98   | 4,5     | ok                    |
+| primária / fundo (foco, links) | 6,01  | 5,98   | 3 / 4,5 | ok                    |
+| primária / cartão              | 6,29  | 4,90   | 4,5     | ok                    |
+| secundária / cartão            | 9,93  | 7,34   | 4,5     | ok (escuro: #A5B4FC)  |
+| secundária / destaque          | 8,88  | 5,73   | 4,5     | ok                    |
+| texto / destaque               | 14,30 | 10,92  | 4,5     | ok                    |
+| erro / cartão                  | 4,83  | 5,29   | 4,5     | ok                    |
+| erro / fundo                   | 4,62  | 6,45   | 4,5     | ok                    |
+| sucesso / cartão               | 3,30  | 8,40   | 4,5     | **ajustado** no claro |
+| aviso / cartão                 | 5,02  | 8,76   | 4,5     | ok                    |
+| borda / cartão                 | 1,23  | 1,41   | 3       | só decorativa         |
+| documento: texto / branco      | 15,99 | —      | 4,5     | ok                    |
+| documento: secundário / branco | 4,76  | —      | 4,5     | ok                    |
+
+Ajustes registrados (spec "Identidade visual" permite):
+
+- Sucesso claro `#16A34A` → `#15803D` (5,02 sobre o cartão, 4,79 sobre o fundo).
+- Novo token `--controle` para a borda dos campos (componente, 3:1): `#64748B` no claro
+  (4,76 sobre o cartão, 4,55 sobre o fundo) e `#78859B` no escuro (3,92 sobre o
+  cartão, 4,78 sobre o fundo). A `--borda` da spec fica só nas divisórias decorativas.
+- Secundária escura (a spec não define): `#A5B4FC`.
+
+### T021 — Componentes e ícones
+
+`components/ui/` com `Button` (primária, secundária, fantasma; mínimo de 44 px),
+`Input`, `Label`, `Select` (nativo) e `Textarea`, sobre `lib/utils.ts` (`cn`) e classes
+comuns de campo (`campo-base.ts`). `components/icones.tsx` com 12 ícones do Lucide
+1.88.0 (release mais recente, baixado pela API do GitHub com o `LICENSE`, ISC, copiado no
+topo do arquivo): recibo, cadeado, olho, baixar, impressora, desfazer, enviar, sol, lua,
+calendário, alerta e fechar. O `circle-alert` não está no repositório com esse nome nessa
+versão; o ícone de alerta segue o desenho dele (círculo, traço e ponto).
+
+### T022 — Verificação da fase
+
+```text
+$ pnpm exec turbo run lint typecheck test build --filter=@nativcode/reciboja-web --force
+ Test Files  7 passed (7)
+      Tests  214 passed (214)
+csp-estatica: 3 páginas, 4 hashes
+ Tasks:    4 successful, 4 total
+
+$ pnpm exec turbo run test:e2e --filter=@nativcode/reciboja-web
+  ✓  1 [computador] › e2e/inicial.spec.ts:6:1 › página inicial abre com o título e sem violações de acessibilidade
+  ✓  2 [celular] › e2e/inicial.spec.ts:6:1 › página inicial abre com o título e sem violações de acessibilidade
+  2 passed (1.2s)
+
+$ pnpm format:check
+All matched files use Prettier code style!
+```
