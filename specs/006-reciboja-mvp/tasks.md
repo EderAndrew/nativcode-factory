@@ -136,10 +136,10 @@ exemplo"; PDF com o mesmo texto da prévia.
 **Independent Test**: PDF com dados longos e acentuados abre em leitores comuns, texto
 selecionável, sem cortes, nome correto.
 
-- [ ] T036 [P] [US4] Escrever `apps/reciboja/web/src/lib/pdf.test.ts` (Vitest, ambiente que permita jsPDF; fontes lidas de `public/fontes/`): gera o PDF de um recibo mínimo e de um com todos os campos no limite; com `pdfjs-dist`: 1 página, 595 × 842 pt (A4), textos e acentos presentes (`ç`, `ã`, `é`, `º`, `·`), nenhum texto de exemplo, metadados sem nome, documento ou valor
-- [ ] T037 [P] [US4] Escrever `apps/reciboja/web/e2e/us4-pdf.spec.ts`: botão "Gerando PDF…" com `aria-busy` e anúncio; cliques repetidos geram um único download; falha simulada (fonte indisponível via `page.route`) mostra a mensagem com "Tentar de novo" e mantém os dados; nova tentativa funciona; nenhuma requisição além de `/fontes/` e do chunk do jsPDF durante a geração
-- [ ] T038 [US4] Implementar em `apps/reciboja/web/src/components/acoes.tsx` e `apps/reciboja/web/src/lib/pdf.ts` os estados de `data-model.md` EstadoGeracao (início no quadro seguinte, pedidos ignorados durante `gerando`, falha recuperável, anúncios) e o pré-carregamento do chunk no primeiro `pointerenter`/`focus` do botão (research §14), até T036 e T037 passarem
-- [ ] T039 [US4] Conferir no build que nenhum chunk referencia `html2canvas`, `dompurify` ou `canvg` e que o JS inicial não inclui o jsPDF; registrar tamanhos (inicial e chunk do PDF) e tempo de geração em `validation.md`
+- [x] T036 [P] [US4] Escrever `apps/reciboja/web/src/lib/pdf.test.ts` (Vitest, ambiente que permita jsPDF; fontes lidas de `public/fontes/`): gera o PDF de um recibo mínimo e de um com todos os campos no limite; com `pdfjs-dist`: 1 página, 595 × 842 pt (A4), textos e acentos presentes (`ç`, `ã`, `é`, `º`, `·`), nenhum texto de exemplo, metadados sem nome, documento ou valor
+- [x] T037 [P] [US4] Escrever `apps/reciboja/web/e2e/us4-pdf.spec.ts`: botão "Gerando PDF…" com `aria-busy` e anúncio; cliques repetidos geram um único download; falha simulada (fonte indisponível via `page.route`) mostra a mensagem com "Tentar de novo" e mantém os dados; nova tentativa funciona; nenhuma requisição além de `/fontes/` e do chunk do jsPDF durante a geração
+- [x] T038 [US4] Implementar em `apps/reciboja/web/src/components/acoes.tsx` e `apps/reciboja/web/src/lib/pdf.ts` os estados de `data-model.md` EstadoGeracao (início no quadro seguinte, pedidos ignorados durante `gerando`, falha recuperável, anúncios) e o pré-carregamento do chunk no primeiro `pointerenter`/`focus` do botão (research §14), até T036 e T037 passarem
+- [x] T039 [US4] Conferir no build que nenhum chunk referencia `html2canvas`, `dompurify` ou `canvg` e que o JS inicial não inclui o jsPDF; registrar tamanhos (inicial e chunk do PDF) e tempo de geração em `validation.md`
 
 **Checkpoint**: fluxo principal completo (US1–US4).
 

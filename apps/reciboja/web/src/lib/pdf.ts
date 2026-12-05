@@ -29,6 +29,15 @@ export function carregarJsPdf(): Promise<JsPdfModulo> {
   return modulo;
 }
 
+/**
+ * Pré-carrega o chunk do jsPDF (primeiro `pointerenter`/`focus` do botão; research §14).
+ * Só o código: as fontes ficam para o pedido. Uma falha aqui é ignorada; o pedido
+ * tenta de novo e, se falhar, mostra a mensagem de falha.
+ */
+export function preCarregarPdf(): void {
+  carregarJsPdf().catch(() => undefined);
+}
+
 function paraBase64(bytes: ArrayBuffer): string {
   const dados = new Uint8Array(bytes);
   let binario = "";

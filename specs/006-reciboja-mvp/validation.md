@@ -546,3 +546,91 @@ Virou um teste por linha, com página nova e um download cada.
 | `vitest run` (app)                        | 8 arquivos, 225 testes passando              |
 | `pnpm build` (app)                        | `csp-estatica: 3 páginas, 4 hashes`          |
 | `playwright test` (app, os dois projetos) | 68 passed, duas execuções seguidas           |
+
+## Phase 6 — US4: baixar o recibo em PDF (T036–T039)
+
+Data: 2026-12-05. Node 24.23.0, pnpm 11.25.0. Skill `modern-web-guidance` consultada
+antes de mexer em `acoes.tsx` (versão `2026_11_26-0b45137d`): `break-up-long-tasks`
+(ceder o quadro antes do trabalho pesado; `setTimeout` como fallback onde não há
+`scheduler.yield`), coerente com research §14 (`requestAnimationFrame` + `setTimeout`).
+
+### T036 — `src/lib/pdf.test.ts`
+
+- Vitest em ambiente `node` com o jsPDF real; `fetch` substituído por leitura de
+  `public/fontes/`. PDF lido de volta com `pdfjs-dist` (legacy).
+- Cenários: recibo mínimo (1 página, 595 × 842 pt, textos e `ç`, `ã`, `é`, `º`, `·`,
+  nenhum exemplo); metadados com "Recibo de pagamento"/"ReciboJá" e sem nome, documento,
+  valor, descrição ou cidade; todos os campos no limite (nomes 120, descrição 6 linhas /
+  300, cidade 60, número 20, "Outros" 40, R$ 999.999.999,99, CNPJ alfanumérico e CPF):
+  continua em 1 página A4 com valor, documentos e "Assinatura do emitente" presentes;
+  documento com exemplo recusado.
+- **Não falhou antes da implementação**: `pdf.ts` já existia desde a T026 (US1), e a
+  T036 caracteriza esse comportamento. Primeira execução: 1 falha no próprio teste
+  (cabeçalho e rótulos com espaçamento entre letras saem do `pdfjs` com um espaço entre
+  cada caractere, ex.: `J O S É C O N C E I Ç Ã O`); passou a compará-los sem espaços,
+  como `us2-previa.spec.ts`. Depois: 4 passed.
+
+### T037 — `e2e/us4-pdf.spec.ts`
+
+Cenários (dois projetos): "Gerando PDF…" + `aria-busy="true"` + anúncio "Gerando o PDF…"
+com as fontes seguradas por `page.route`, depois "PDF gerado."; clique triplo e mais dois
+cliques durante a geração → 1 download; fontes com `abort` → aviso com "Tentar de novo",
+anúncio, nenhum download, campos intactos; nova tentativa baixa, foco no botão
+principal; durante a geração só `/fontes/Inter-{Regular,SemiBold}.ttf` (2 pedidos) e
+`/_next/static/chunks/*.js` da própria origem, todos `GET`; foco no botão pré-carrega um
+script sem buscar fontes.
+
+Antes da implementação (build da T035): 4 falhas de 10. Pré-carregamento (2): nenhum
+script pedido no foco (`expect(received).toBeGreaterThan(expected)`). Falha (2): o
+localizador do teste casava também a região `role=status` (`strict mode violation`);
+corrigido no teste para excluir `[role=status]`, sem mudança no app.
+
+### T038 — Implementação
+
+- `lib/pdf.ts`: `preCarregarPdf()` importa só o chunk do jsPDF; erro ignorado (o pedido
+  tenta de novo, e o cache volta a `null` na falha, como antes).
+- `components/acoes.tsx`: `onPointerEnter`/`onFocus` pré-carregam uma vez; depois de
+  `setGeracao("gerando")` e do anúncio, `await depoisDaPintura()`
+  (`requestAnimationFrame` → `setTimeout(0)`) antes de `gerarPdf`; "Tentar de novo"
+  move o foco ao botão principal antes de o aviso sumir. Pedidos durante `gerando`
+  continuam ignorados pelo `useRef` (FR-056).
+
+### T039 — Build
+
+Medido no `out/` do build final:
+
+| Item                                                | Resultado                                                                                                          |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| JS inicial (8 scripts de `out/index.html`, gzip -9) | 191,3 KB (meta ≤ 200 KB)                                                                                           |
+| jsPDF no JS inicial                                 | não; o único script inicial com `addFileToVFS` é o código do app (`pdf.ts`), sem `%PDF`, `PDF-1.3` nem `jsPDF.API` |
+| Chunk do jsPDF (`3jgfrz-0dexe1.js`, sob demanda)    | 130,5 KB gzip                                                                                                      |
+| Fontes do PDF (sob demanda)                         | `Inter-Regular.ttf` 21,5 KB, `Inter-SemiBold.ttf` 21,4 KB                                                          |
+| `html2canvas`, `dompurify`, `canvg`                 | nenhum código dessas bibliotecas no build                                                                          |
+
+Sobre os nomes: o chunk do jsPDF ainda contém as palavras `html2canvas`, `DOMPurify` e
+`canvg`, mas só no carregador opcional do próprio jsPDF (`nU.html2canvas ?
+Promise.resolve(…) : t.A(33658)`) e nas mensagens "Could not load …". Os três
+`import()` apontam para o módulo 33658, cujo chunk (`3_v5lvwgxlm74.js`) é
+`src/lib/modulo-ausente.ts` (contém "Recurso do jsPDF não incluído no ReciboJá."). Não
+há referência a arquivo dessas bibliotecas; o app nunca chama `html()` nem `addSvg`.
+
+Tempo de geração (clique → evento de download, Chromium do Playwright, build servido por
+`e2e/serve-static.mjs`, 3 gerações por página; a 1ª inclui chunk e fontes):
+
+| CPU               | 1ª (fria) | 2ª    | 3ª    |
+| ----------------- | --------- | ----- | ----- |
+| sem redução       | 87 ms     | 44 ms | 49 ms |
+| reduzida 4× (CDP) | 147 ms    | 59 ms | 58 ms |
+
+Meta de 3 s em celular de referência (NFR-004) fica para a T076 (aparelho real).
+
+### Verificação da fase
+
+| Verificação                               | Resultado                           |
+| ----------------------------------------- | ----------------------------------- |
+| `prettier --write` nos arquivos da fase   | formatados                          |
+| `pnpm lint` (app)                         | sem erros                           |
+| `pnpm typecheck` (app)                    | sem erros                           |
+| `vitest run` (app)                        | 9 arquivos, 229 testes passando     |
+| `pnpm build` (app)                        | `csp-estatica: 3 páginas, 4 hashes` |
+| `playwright test` (app, os dois projetos) | 78 passed, duas execuções seguidas  |
