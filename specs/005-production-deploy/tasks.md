@@ -184,7 +184,7 @@ só os itens desta spec mudaram e o outro sistema responde (quickstart §1, iten
 - [x] T053 [P] Acrescentar notas de evidência, sem reescrever decisões: em `docs/adr/0006-institutional-site.md` (CSP de produção resolvida pela spec 005, `<meta>` por página) e em `specs/004-site-contact-form/` (FR-020 virou liberação única, spec 005 FR-025); evidências da implementação no fim de `docs/adr/0008-production-deploy.md`
 - [x] T054 Rodar a verificação completa `pnpm lint && pnpm typecheck && pnpm test && pnpm build`, `pnpm format:check` e os E2E dos dois apps; registrar as saídas em `validation.md`
 - [x] T055 Revisar a cobertura da spec em `validation.md`: cada FR, NFR e SC com a tarefa e a evidência correspondentes; pendências explícitas
-- [ ] T056 **(responsável)** Conferir a Definition of Done da Constitution (publicação e rollback independentes verificados, smoke test em produção feito) e registrar o resultado em `validation.md`
+- [x] T056 **(responsável)** Conferir a Definition of Done da Constitution (publicação e rollback independentes verificados, smoke test em produção feito) e registrar o resultado em `validation.md`
 
 ---
 

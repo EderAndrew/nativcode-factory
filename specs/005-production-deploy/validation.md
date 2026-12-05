@@ -1073,7 +1073,7 @@ Pendências explícitas (nenhuma bloqueia a publicação):
    ainda diz "Não publicado"; fora do escopo de T052, fica para o responsável decidir
    junto com a pendência de métricas que o mesmo item cita.
 
-### T056 — Definition of Done (rascunho do agente; aguarda o responsável)
+### T056 — Definition of Done (conferida pelo responsável)
 
 | Item da Constitution                                        | Situação                                                                                    |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -1089,4 +1089,4 @@ Pendências explícitas (nenhuma bloqueia a publicação):
 | Métricas mínimas e hipótese comercial                       | Sim: hipótese na spec; métrica do histórico da CI (tempo merge → no ar), plan.md VIII       |
 | Smoke test em produção após a publicação                    | Sim: em toda publicação; última em `67e3314` (runs `47443191609`, `47445106348`)            |
 
-**Pendente**: confirmação do responsável (T056 é tarefa dele).
+**T056 concluído**: Definition of Done conferida e confirmada pelo responsável em 2026-12-05, com as pendências explícitas de T055 (nenhuma bloqueia a publicação).
