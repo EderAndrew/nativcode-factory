@@ -502,3 +502,47 @@ fase de polimento, no domínio.
 | `vitest run` (app)                        | 8 arquivos, 225 testes passando              |
 | `pnpm build` (app)                        | `csp-estatica: 3 páginas, 4 hashes`          |
 | `playwright test` (app, os dois projetos) | 32 passed (inicial + US1 + US2)              |
+
+## Phase 5 — US3: valor por extenso (T034–T035)
+
+Base: `fdeb3e8`. Node v24.23.0, pnpm 11.25.0. Guia modern-web-guidance consultado antes
+da tela (versão `2026_11_26-0b45137d`): `forms` (sem orientação específica para campo
+calculado; seguido contracts/ui.md).
+
+### T034 — Teste primeiro
+
+- `e2e/us3-extenso.spec.ts` falhou antes da implementação: 6 falhas (3 cenários × 2
+  projetos; `toHaveJSProperty`, `element(s) not found`).
+- Cenários: `output` com rótulo "Valor por extenso (automático)", `aria-live="off"`, sem
+  `contenteditable`, digitar nele não muda o texto; para cada uma das 16 linhas da tabela
+  "Cenários do valor por extenso" da spec, o mesmo extenso no campo, na caixa do valor da
+  prévia, na declaração da prévia (minúsculo) e no PDF baixado (caixa e declaração,
+  `pdfjs-dist`); `abc`, `0`, `0,00`, `1.234`, `1,234` e vazio deixam o campo vazio e a
+  prévia com o exemplo (`data-exemplo`).
+
+Ajuste no teste: a primeira versão percorria a tabela numa só página e baixava 16 PDFs
+seguidos. Na suíte completa, o 11º download (R$ 1.000,00, projeto computador) nunca
+chegava: o trace mostra 10 downloads em ~0,5 s e depois o clique com "PDF gerado." na
+página, mas sem evento de download. Isolado, passava. É o limite do Chromium para
+downloads seguidos da mesma página, não comportamento do app (`baixar.ts` inalterado).
+Virou um teste por linha, com página nova e um download cada.
+
+### T035 — Implementação
+
+- `formulario/pagamento.tsx`: `<output id="valor-extenso" for="valor" aria-live="off">`
+  com `<label>`, entre a forma de pagamento e "Referente a" (ordem de contracts/ui.md).
+  Texto = `valorPorExtenso(interpretarValor(valor))` quando válido, senão vazio; as mesmas
+  funções do domínio que alimentam a prévia e o PDF (SC-003). Altura mínima de 48 px
+  também vazio (sem salto de layout), fundo e borda decorativa para não parecer
+  editável.
+
+### Verificação da fase
+
+| Verificação                               | Resultado                                    |
+| ----------------------------------------- | -------------------------------------------- |
+| `pnpm format:check` (raiz)                | "All matched files use Prettier code style!" |
+| `pnpm lint` (app)                         | sem erros                                    |
+| `pnpm typecheck` (app)                    | sem erros                                    |
+| `vitest run` (app)                        | 8 arquivos, 225 testes passando              |
+| `pnpm build` (app)                        | `csp-estatica: 3 páginas, 4 hashes`          |
+| `playwright test` (app, os dois projetos) | 68 passed, duas execuções seguidas           |

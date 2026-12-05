@@ -1,13 +1,21 @@
 import { DATA_MINIMA } from "../../domain/data";
+import { valorPorExtenso } from "../../domain/extenso";
 import { LIMITES } from "../../domain/recibo";
 import { FORMAS_PAGAMENTO, UFS } from "../../domain/tipos";
+import { interpretarValor } from "../../domain/valor";
 import { Input } from "../ui/input";
+import { Label } from "../ui/label";
 import { Select } from "../ui/select";
 import { Textarea } from "../ui/textarea";
 import { CabecalhoSecao, Campo, ID_CAMPO, type PropsBloco } from "./campo";
 
-// Bloco 02: dados do pagamento (contracts/ui.md, "Campos"). O valor por extenso entra na
-// US3.
+// Bloco 02: dados do pagamento (contracts/ui.md, "Campos").
+
+/** Extenso do valor digitado; vazio quando o valor não é válido (US3, cenário 2). */
+function extensoDoValor(texto: string): string {
+  const valor = interpretarValor(texto);
+  return valor.situacao === "valido" ? valorPorExtenso(valor.valor) : "";
+}
 
 export function BlocoPagamento({
   hoje,
@@ -93,6 +101,19 @@ export function BlocoPagamento({
           )}
         </Campo>
       )}
+      <div className="grid gap-1.5">
+        <Label htmlFor="valor-extenso">Valor por extenso (automático)</Label>
+        {/* Somente leitura, calculado do valor (FR-025). Sem anúncio próprio: quem usa
+            leitor de tela já ouve o valor digitado (contracts/ui.md, "Campos"). */}
+        <output
+          id="valor-extenso"
+          htmlFor={ID_CAMPO.valor}
+          aria-live="off"
+          className="block min-h-12 rounded-lg border border-borda bg-fundo px-3 py-2.5 text-texto"
+        >
+          {extensoDoValor(valor("valor"))}
+        </output>
+      </div>
       <Campo
         id={ID_CAMPO.descricao}
         rotulo="Referente a"

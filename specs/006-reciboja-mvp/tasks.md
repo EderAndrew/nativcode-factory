@@ -124,8 +124,8 @@ exemplo"; PDF com o mesmo texto da prévia.
 
 **Independent Test**: digitar os valores da tabela e conferir campo, prévia e PDF.
 
-- [ ] T034 [P] [US3] Escrever `apps/reciboja/web/e2e/us3-extenso.spec.ts`: para cada valor da tabela da spec, o `output` "Valor por extenso", a prévia e o PDF mostram o mesmo texto; valor inválido, vazio ou zero deixa o campo vazio e a prévia com o exemplo; o campo não é editável
-- [ ] T035 [US3] Acrescentar o `output` "Valor por extenso (automático)" em `apps/reciboja/web/src/components/formulario/pagamento.tsx` (contracts/ui.md) até T034 passar
+- [x] T034 [P] [US3] Escrever `apps/reciboja/web/e2e/us3-extenso.spec.ts`: para cada valor da tabela da spec, o `output` "Valor por extenso", a prévia e o PDF mostram o mesmo texto; valor inválido, vazio ou zero deixa o campo vazio e a prévia com o exemplo; o campo não é editável
+- [x] T035 [US3] Acrescentar o `output` "Valor por extenso (automático)" em `apps/reciboja/web/src/components/formulario/pagamento.tsx` (contracts/ui.md) até T034 passar
 
 ---
 
