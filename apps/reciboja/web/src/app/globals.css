@@ -176,6 +176,167 @@ html {
   --documento-faixa: #818cf8;
 }
 
+/* Folha da prévia em escala (contracts/documento.md; research §6). A moldura é o
+   contêiner: `1mm = 100cqi / 210` vale em toda a folha, que mantém a proporção A4 e
+   encolhe com a coluna (guia `fluid-scaling`). Sem `clamp()` de propósito: a folha é uma
+   miniatura fiel do PDF; a leitura no celular é pelo zoom do sistema (FR-044). Medidas e
+   espaçamentos iguais aos de `src/domain/layout-pdf.ts`; entrelinha 1,3. Container
+   queries são Baseline amplo (2023): sem fallback. */
+.documento-moldura {
+  container-type: inline-size;
+  border: 1px solid var(--borda);
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.documento-recibo {
+  --mm: calc(100cqi / 210);
+  --pt: calc(var(--mm) * 25.4 / 72);
+  aspect-ratio: 210 / 297;
+  padding: calc(16 * var(--mm)) calc(18 * var(--mm));
+  font-size: calc(10 * var(--pt));
+  line-height: 1.3;
+
+  & [data-exemplo] {
+    color: var(--documento-secundario);
+    font-style: italic;
+  }
+}
+
+.documento-quebra {
+  overflow-wrap: anywhere;
+}
+
+.documento-faixa {
+  height: calc(1.5 * var(--mm));
+  margin-bottom: calc(6 * var(--mm));
+  background-color: var(--documento-faixa);
+}
+
+.documento-rotulo {
+  font-size: calc(7 * var(--pt));
+  font-weight: 600;
+  letter-spacing: calc(0.3 * var(--mm));
+  color: var(--documento-secundario);
+}
+
+.documento-cabecalho {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(4 * var(--mm));
+  margin-bottom: calc(7 * var(--mm));
+  font-size: calc(8 * var(--pt));
+  font-weight: 600;
+  letter-spacing: calc(0.3 * var(--mm));
+}
+
+.documento-logotipo {
+  flex: none;
+  width: auto;
+  height: auto;
+  max-width: calc(48 * var(--mm));
+  max-height: calc(20 * var(--mm));
+  object-fit: contain;
+}
+
+.documento-emitente {
+  flex: 1;
+  min-width: 0;
+}
+
+.documento-numero {
+  flex: none;
+  max-width: calc(40 * var(--mm));
+  margin-left: calc(2 * var(--mm));
+  text-align: right;
+  color: var(--documento-secundario);
+  overflow-wrap: anywhere;
+}
+
+.documento-titulo {
+  margin-bottom: calc(1 * var(--mm));
+  font-size: calc(20 * var(--pt));
+  font-weight: 600;
+}
+
+.documento-local-data {
+  margin-bottom: calc(6 * var(--mm));
+  font-size: calc(9 * var(--pt));
+  color: var(--documento-secundario);
+}
+
+.documento-valor {
+  margin-bottom: calc(6 * var(--mm));
+  padding: calc(5 * var(--mm));
+  /* Mesma borda do PDF (`lib/pdf.ts`: 0,3 mm, raio 2 mm). */
+  border: calc(0.3 * var(--mm)) solid var(--documento-linha);
+  border-radius: calc(2 * var(--mm));
+}
+
+.documento-valor-numero {
+  margin-top: calc(1 * var(--mm));
+  font-size: calc(22 * var(--pt));
+  font-weight: 600;
+}
+
+.documento-valor-extenso {
+  margin-top: calc(0.5 * var(--mm));
+}
+
+.documento-partes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(8 * var(--mm));
+  margin-bottom: calc(6 * var(--mm));
+}
+
+.documento-parte-nome {
+  margin-top: calc(1 * var(--mm));
+  font-size: calc(11 * var(--pt));
+  font-weight: 600;
+}
+
+.documento-parte-documento {
+  font-size: calc(9 * var(--pt));
+  color: var(--documento-secundario);
+}
+
+.documento-declaracao {
+  margin-bottom: calc(5 * var(--mm));
+}
+
+.documento-descricao {
+  margin-top: calc(1 * var(--mm));
+  white-space: pre-line;
+}
+
+.documento-forma {
+  margin-top: calc(2 * var(--mm));
+}
+
+/* Linha de 80 mm centralizada; nome e rótulo usam a largura toda, como no PDF. */
+.documento-assinatura {
+  margin-top: calc(14 * var(--mm));
+  text-align: center;
+
+  &::before {
+    content: "";
+    display: block;
+    width: calc(80 * var(--mm));
+    margin: 0 auto calc(2 * var(--mm));
+    border-top: calc(0.3 * var(--mm)) solid currentColor;
+  }
+}
+
+.documento-assinatura-nome {
+  font-size: calc(9 * var(--pt));
+}
+
+.documento-assinatura-rotulo {
+  font-size: calc(8 * var(--pt));
+  color: var(--documento-secundario);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

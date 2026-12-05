@@ -16,6 +16,7 @@ import {
   type ParteDocumento,
   type Recibo,
   type ReciboDocumento,
+  type TrechoDeclaracao,
   type UF,
 } from "./tipos";
 import { formatarValor, interpretarValor } from "./valor";
@@ -259,6 +260,17 @@ export function montarRecibo(
   const descricaoNaFrase = textoDescricao
     .replace(/\s*\n\s*/g, " ")
     .replace(/\.+$/, "");
+  const declaracaoTrechos: TrechoDeclaracao[] = [
+    { texto: "Recebi de " },
+    { texto: nomePagador, item: "pagador" },
+    { texto: " a importância de " },
+    { texto: formatado, item: "valor" },
+    { texto: " (" },
+    { texto: valorPorExtenso(centavos, "minuscula"), item: "valor" },
+    { texto: "), referente a " },
+    { texto: descricaoNaFrase, item: "descricao" },
+    { texto: "." },
+  ];
 
   return {
     exemplo: Object.values(campos).includes("exemplo"),
@@ -274,7 +286,8 @@ export function montarRecibo(
       recebidoDe: parte(nomePagador, valido(c.pagadorDocumento)),
       emitente: parte(nomeEmitente, valido(c.emitenteDocumento)),
     },
-    declaracao: `Recebi de ${nomePagador} a importância de ${formatado} (${valorPorExtenso(centavos, "minuscula")}), referente a ${descricaoNaFrase}.`,
+    declaracao: declaracaoTrechos.map((t) => t.texto).join(""),
+    declaracaoTrechos,
     referente: textoDescricao,
     forma: `Forma de pagamento: ${forma ?? EXEMPLOS.forma}`,
     assinatura: { nome: nomeEmitente },

@@ -112,9 +112,9 @@ dados; com um obrigatório inválido, nada é gerado e o foco vai ao primeiro er
 **Independent Test**: alterar campos e ver a prévia mudar; página nova com "Dados de
 exemplo"; PDF com o mesmo texto da prévia.
 
-- [ ] T031 [P] [US2] Escrever `apps/reciboja/web/e2e/us2-previa.spec.ts`: página nova com selo "Dados de exemplo" e exemplos de contracts/documento.md; cada campo preenchido substitui o exemplo na hora; opcionais vazios sem rótulo; selo some com todos os obrigatórios válidos; texto da prévia contém os mesmos blocos e textos do PDF baixado (extraído com `pdfjs-dist`)
-- [ ] T032 [US2] Implementar `apps/reciboja/web/src/components/previa/documento.tsx` renderizando `ReciboDocumento` com as medidas de contracts/documento.md em `cqi` (contêiner `container-type: inline-size`, proporção A4), `color-scheme: only light`, exemplos em cor secundária e itálico, e `apps/reciboja/web/src/components/previa/previa.tsx` (título, selo, "1 página · Formato A4", notas de contracts/ui.md); prévia `sticky` no desktop quando couber; até T031 passar
-- [ ] T033 [US2] Medir o JS inicial (soma gzip dos scripts de `out/index.html`, meta ≤ 200 KB) um Lighthouse preliminar no perfil móvel e o tempo da prévia por alteração com CPU reduzida 4× no DevTools (Performance, meta ≤ 100 ms, NFR-003); registrar em `validation.md` e, se abaixo das metas, corrigir antes de seguir (plan.md, risco 1)
+- [x] T031 [P] [US2] Escrever `apps/reciboja/web/e2e/us2-previa.spec.ts`: página nova com selo "Dados de exemplo" e exemplos de contracts/documento.md; cada campo preenchido substitui o exemplo na hora; opcionais vazios sem rótulo; selo some com todos os obrigatórios válidos; texto da prévia contém os mesmos blocos e textos do PDF baixado (extraído com `pdfjs-dist`)
+- [x] T032 [US2] Implementar `apps/reciboja/web/src/components/previa/documento.tsx` renderizando `ReciboDocumento` com as medidas de contracts/documento.md em `cqi` (contêiner `container-type: inline-size`, proporção A4), `color-scheme: only light`, exemplos em cor secundária e itálico, e `apps/reciboja/web/src/components/previa/previa.tsx` (título, selo, "1 página · Formato A4", notas de contracts/ui.md); prévia `sticky` no desktop quando couber; até T031 passar
+- [x] T033 [US2] Medir o JS inicial (soma gzip dos scripts de `out/index.html`, meta ≤ 200 KB) um Lighthouse preliminar no perfil móvel e o tempo da prévia por alteração com CPU reduzida 4× no DevTools (Performance, meta ≤ 100 ms, NFR-003); registrar em `validation.md` e, se abaixo das metas, corrigir antes de seguir (plan.md, risco 1)
 
 ---
 

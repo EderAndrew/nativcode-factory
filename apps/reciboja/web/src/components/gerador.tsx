@@ -17,7 +17,7 @@ import { mensagemDeErro } from "./formulario/mensagens";
 import { BlocoPagamento } from "./formulario/pagamento";
 import { BlocoPartes } from "./formulario/partes";
 import { BlocoPersonalizacao } from "./formulario/personalizacao";
-import { IconeCadeado } from "./icones";
+import { Previa } from "./previa/previa";
 
 // Gerador: estado do formulário e as duas colunas (contracts/ui.md, "Layout"). Nada é
 // guardado nem enviado: o estado vive só na memória da página (NFR-016).
@@ -97,25 +97,9 @@ export function Gerador() {
         <BlocoPersonalizacao {...bloco} />
       </form>
 
-      <aside
-        aria-labelledby="previa-titulo"
-        className="grid gap-5 rounded-xl border border-borda bg-cartao p-5 sm:p-8"
-      >
-        <h2 id="previa-titulo" className="text-lg font-semibold text-texto">
-          Prévia do recibo
-        </h2>
+      <Previa documento={hoje ? montarRecibo(formulario, hoje) : null}>
         <Acoes preparar={preparar} anunciar={anunciar} />
-        <p className="flex items-start gap-2 text-sm text-texto-suave">
-          <IconeCadeado className="mt-0.5 size-4 shrink-0" />
-          <span>
-            Os dados ficam só neste dispositivo: nada é enviado nem guardado.
-          </span>
-        </p>
-        <p className="text-sm text-texto-suave">
-          Este recibo não substitui a nota fiscal quando a emissão dela for
-          exigida por lei.
-        </p>
-      </aside>
+      </Previa>
 
       <p role="status" className="sr-only">
         {anuncio}

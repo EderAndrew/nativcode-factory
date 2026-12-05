@@ -396,3 +396,109 @@ blocos na ordem do contrato, acentos corretos, CPF formatado, número à direita
 Tamanho medido no `out/` (referência para a T033): JavaScript do carregamento inicial
 189,8 KB com gzip (8 arquivos); o jsPDF fica num chunk separado de 129,3 KB com gzip,
 que só é baixado no primeiro "Baixar PDF".
+
+## Phase 4 — US2: visualizar o recibo (T031–T033)
+
+Base: `63e8344`. Node v24.23.0, pnpm 11.25.0. Guias modern-web-guidance consultados antes
+da tela (versão `2026_11_26-0b45137d`): `fluid-scaling`,
+`component-specific-light-dark-theme`.
+
+### T031 — Teste primeiro
+
+- `e2e/us2-previa.spec.ts` (6 cenários × 2 projetos) falhou antes da implementação:
+  `"unexpected": 12` (`element(s) not found`: não havia documento na prévia).
+- Cenários: página nova com o selo "Dados de exemplo" e os exemplos de
+  contracts/documento.md em itálico e cor secundária (`rgb(100, 116, 139)`); cada campo
+  substitui o exemplo na hora (nome, pagador, valor e extenso, forma, descrição, local,
+  data); valor inválido mantém o exemplo; opcionais vazios sem rótulo ("CPF", "CNPJ",
+  "Nº", logotipo); selo some com todos os obrigatórios válidos e volta ao esvaziar um;
+  blocos da prévia na ordem do contrato e o texto do PDF baixado (extraído com
+  `pdfjs-dist`, helper `textoDoPdf` em `e2e/helpers.ts`) igual ao da prévia, bloco a
+  bloco e na ordem, sem nada além (comparação sem espaços em branco, porque as quebras de
+  linha diferem, research §6).
+- Teste de domínio novo em `recibo.test.ts` (`declaracaoTrechos`), visto falhando antes:
+  `TypeError: Cannot read properties of undefined (reading 'map')`.
+
+### T032 — Implementação
+
+- `components/previa/documento.tsx`: renderiza o `ReciboDocumento` (os textos vêm
+  prontos do modelo). Cada trecho que vem de um dado leva `data-item`; o que ainda é
+  exemplo leva `data-exemplo` (itálico, `--documento-secundario`). Logotipo como `<img>`
+  da data URL (a CSP já permite `img-src 'self' data:`). Antes da hidratação (data local
+  desconhecida), uma folha vazia com a mesma proporção reserva o espaço.
+- `components/previa/previa.tsx`: título, "Atualizada enquanto você preenche", selo
+  "Dados de exemplo" (também no HTML estático, que é sempre o estado inicial), documento,
+  "1 página · Formato A4", ações e notas de contracts/ui.md. Fixa ao rolar
+  (`lg:data-fixa:sticky`) só quando a altura da coluna + 48 px cabe na janela
+  (`ResizeObserver` + `resize`); senão, rola junto.
+- `globals.css`: moldura com `container-type: inline-size`; folha com
+  `aspect-ratio: 210 / 297`, `--mm: calc(100cqi / 210)` e `--pt` derivado; margens,
+  tamanhos e espaçamentos iguais aos de `layout-pdf.ts` (entrelinha 1,3), caixa do valor
+  com a borda do PDF (0,3 mm, raio 2 mm), linha de assinatura de 80 mm com nome na
+  largura toda. Documento em `color-scheme: only light` com as cores declaradas de novo
+  (guia `component-specific-light-dark-theme`). Container queries são Baseline amplo
+  (2023): sem fallback.
+- Domínio: `ReciboDocumento.declaracaoTrechos` (a declaração em trechos, cada dado com o
+  item). `declaracao` passou a ser a junção deles, então os dois nunca divergem; a prévia
+  marca o exemplo dentro da frase sem recompor o texto.
+- `layout-pdf.ts`: o número do recibo continua medido antes do nome (limita a largura),
+  mas é desenhado depois. Antes, o texto do PDF saía "Nº 042 ESTÚDIO…" e a prévia
+  "ESTÚDIO… Nº 042": a comparação de ordem do T031 acusaria. Posições não mudaram; os 10
+  testes de layout continuam passando.
+
+Decisão de interface registrada: a folha é uma miniatura fiel (sem `clamp()` mínimo nas
+fontes, ao contrário da sugestão geral do guia `fluid-scaling`), como decidido em
+research §6 e FR-044 ("documento inteiro ajustado à largura, legível com o zoom do
+sistema"). Em 320 px o corpo do texto fica com ~4 px e só é legível com o zoom por
+pinça; o zoom do navegador (Ctrl +) não aumenta o texto da folha, porque a coluna encolhe
+junto. Fica para a verificação manual de acessibilidade (VoiceOver e zoom) do
+responsável; o texto da folha continua acessível ao leitor de tela.
+
+Conferência visual (Chromium, 1280 px e 320 px, renderização do PDF com `sips`): prévia
+e PDF com os mesmos blocos, posições e quebras de linha no caso conferido (emitente com
+CPF, número, descrição em duas linhas).
+
+### T033 — Medições
+
+**JS inicial** (soma gzip nível 9 dos `<script src>` de `out/index.html`, 8 arquivos):
+**195.737 bytes = 191,1 KB — meta ≤ 200 KB atingida** (US1 media 189,8 KB: +1,3 KB). CSS
+4.730 bytes gzip.
+
+**Tempo da prévia por alteração** (Event Timing API, da entrada até a pintura seguinte;
+Chromium do Playwright com `Emulation.setCPUThrottlingRate` 4×; 113 teclas com 120 ms
+entre elas em nome, pagador, valor, descrição e cidade; 2 execuções por tamanho):
+
+```text
+celular 360×740:     eventos ≥16 ms: 41 | 29; máx 40 ms (keydown máx 32 ms)
+computador 1280×800: eventos ≥16 ms: 31 | 35; máx 40 ms (keydown máx 32 ms)
+```
+
+**Máximo 40 ms (cliques de foco); digitação ≤ 32 ms — meta ≤ 100 ms (NFR-003)
+atingida.** Sem `useDeferredValue` (research §14). Medido por script com o mesmo
+estrangulamento do DevTools, não pelo painel Performance manual.
+
+**Lighthouse preliminar** (12.8.2 do cache local do npx, `--form-factor=mobile`,
+throttling simulado padrão, Chromium do Playwright `--headless=new`, servidor descartável
+com gzip no scratchpad da sessão, fora do repositório, como na spec 002):
+
+```text
+run1 performance=99 accessibility=100 best-practices=96 seo=100 LCP=2.2 s CLS=0 TBT=20 ms FCP=0.8 s scriptTransfer=158308
+run2 performance=99 accessibility=100 best-practices=96 seo=100 LCP=2.2 s CLS=0 TBT=10 ms FCP=0.8 s scriptTransfer=158308
+run3 performance=98 accessibility=100 best-practices=96 seo=100 LCP=2.3 s CLS=0 TBT=10 ms FCP=0.8 s scriptTransfer=158308
+```
+
+**As quatro categorias ≥ 95 (NFR-001).** O único item de Best Practices é o
+`errors-in-console` causado pelo 404 de `/favicon.ico`, que a T057 resolve (`icon.svg`).
+Elemento de LCP: o parágrafo de apresentação (texto). Medição preliminar; a final é a da
+fase de polimento, no domínio.
+
+### Verificação da fase
+
+| Verificação                               | Resultado                                    |
+| ----------------------------------------- | -------------------------------------------- |
+| `pnpm format:check` (raiz)                | "All matched files use Prettier code style!" |
+| `pnpm lint` (app)                         | sem erros                                    |
+| `pnpm typecheck` (app)                    | sem erros                                    |
+| `vitest run` (app)                        | 8 arquivos, 225 testes passando              |
+| `pnpm build` (app)                        | `csp-estatica: 3 páginas, 4 hashes`          |
+| `playwright test` (app, os dois projetos) | 32 passed (inicial + US1 + US2)              |

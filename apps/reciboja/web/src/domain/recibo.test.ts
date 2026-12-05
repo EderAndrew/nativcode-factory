@@ -265,6 +265,33 @@ describe("montarRecibo — omissões e exemplos", () => {
     expect(doc.declaracao.endsWith("referente a Aulas de violão.")).toBe(true);
   });
 
+  it("trechos da declaração: juntos são a declaração; cada dado marca o item", () => {
+    const juntar = (doc: ReciboDocumento) =>
+      doc.declaracaoTrechos.map((t) => t.texto).join("");
+
+    const inicial = montarRecibo(estadoInicial(HOJE), HOJE);
+    expect(juntar(inicial)).toBe(inicial.declaracao);
+    expect(
+      inicial.declaracaoTrechos
+        .filter((t) => t.item !== undefined)
+        .map((t) => [t.item, t.texto]),
+    ).toEqual([
+      ["pagador", "Mariana Costa"],
+      ["valor", "R$ 850,00"],
+      ["valor", "oitocentos e cinquenta reais"],
+      ["descricao", "Criação de identidade visual para lançamento de marca"],
+    ]);
+
+    const doc = montarRecibo(
+      preenchido({ valor: "abc", descricao: "Aulas\nde violão." }),
+      HOJE,
+    );
+    expect(juntar(doc)).toBe(doc.declaracao);
+    expect(
+      doc.declaracaoTrechos.find((t) => t.item === "descricao")?.texto,
+    ).toBe("Aulas de violão");
+  });
+
   it("forma 'Outros' usa o texto informado", () => {
     const doc = montarRecibo(
       preenchido({ formaPagamento: "outros", formaOutros: "Permuta" }),

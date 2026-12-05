@@ -250,24 +250,17 @@ export function layoutPdf(doc: ReciboDocumento, medir: Medidor): LayoutPdf {
     xNome = esquerda + w + 4;
     alturaLogotipo = h;
   }
-  let limiteNome = direita;
-  let fundoNumero = topoCabecalho;
-  if (doc.cabecalho.numero) {
-    const linhasNumero = quebrar(doc.cabecalho.numero, 40, TIPOS.numero);
-    const larguraNumero = Math.max(
-      ...linhasNumero.map((l) => largura(l, TIPOS.numero, medir)),
-    );
-    fundoNumero = escrever(
-      "cabecalho",
-      linhasNumero,
-      TIPOS.numero,
-      direita,
-      topoCabecalho,
-      CORES.secundario,
-      "direita",
-    );
-    limiteNome = direita - larguraNumero - 6;
-  }
+  // O número é medido antes (limita a largura do nome), mas desenhado depois: a ordem
+  // do texto no PDF fica igual à de leitura da prévia (nome, depois número).
+  const linhasNumero = doc.cabecalho.numero
+    ? quebrar(doc.cabecalho.numero, 40, TIPOS.numero)
+    : [];
+  const limiteNome =
+    linhasNumero.length > 0
+      ? direita -
+        Math.max(...linhasNumero.map((l) => largura(l, TIPOS.numero, medir))) -
+        6
+      : direita;
   const fundoNome = escrever(
     "cabecalho",
     quebrar(doc.cabecalho.emitente, limiteNome - xNome, TIPOS.cabecalho),
@@ -275,6 +268,18 @@ export function layoutPdf(doc: ReciboDocumento, medir: Medidor): LayoutPdf {
     xNome,
     topoCabecalho,
   );
+  const fundoNumero =
+    linhasNumero.length > 0
+      ? escrever(
+          "cabecalho",
+          linhasNumero,
+          TIPOS.numero,
+          direita,
+          topoCabecalho,
+          CORES.secundario,
+          "direita",
+        )
+      : topoCabecalho;
   y = Math.max(fundoNome, fundoNumero, topoCabecalho + alturaLogotipo) + 7;
 
   // 2. Título.

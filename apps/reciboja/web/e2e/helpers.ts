@@ -44,6 +44,24 @@ export async function preencherObrigatorios(
   await page.locator(CAMPOS.uf).selectOption("SP");
 }
 
+/**
+ * Texto de todas as páginas de um PDF, na ordem do conteúdo, extraído com `pdfjs-dist`
+ * (research §20). Itens separados por espaço; quebras de linha não são preservadas.
+ */
+export async function textoDoPdf(bytes: Uint8Array): Promise<string> {
+  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const tarefa = getDocument({ data: new Uint8Array(bytes) });
+  const pdf = await tarefa.promise;
+  const partes: string[] = [];
+  for (let n = 1; n <= pdf.numPages; n++) {
+    const pagina = await pdf.getPage(n);
+    const { items } = await pagina.getTextContent();
+    for (const it of items) if ("str" in it) partes.push(it.str);
+  }
+  await tarefa.destroy();
+  return partes.join(" ");
+}
+
 /** Data local do navegador (`AAAA-MM-DD`), como o app calcula "hoje". */
 export async function hojeNoNavegador(page: Page): Promise<string> {
   return page.evaluate(() => {

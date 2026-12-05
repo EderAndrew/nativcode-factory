@@ -168,6 +168,11 @@ export interface ParteDocumento {
   readonly documento?: string;
 }
 
+export interface TrechoDeclaracao {
+  readonly texto: string;
+  readonly item?: ItemDocumento;
+}
+
 /**
  * Documento pronto para exibir: textos finais de cada bloco de contracts/documento.md,
  * usados pela prévia, pela impressão e pelo PDF (research §6).
@@ -191,6 +196,11 @@ export interface ReciboDocumento {
     readonly emitente: ParteDocumento;
   };
   readonly declaracao: string;
+  /**
+   * A declaração em trechos, na ordem: juntos, são exatamente `declaracao`. Os trechos
+   * que vêm de um dado levam o item, para a prévia marcar o que é exemplo.
+   */
+  readonly declaracaoTrechos: readonly TrechoDeclaracao[];
   /** Descrição como digitada, com quebras de linha. */
   readonly referente: string;
   /** "Forma de pagamento: Pix". */
