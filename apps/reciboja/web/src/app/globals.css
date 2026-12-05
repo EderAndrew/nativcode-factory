@@ -1,0 +1,6 @@
+@import "tailwindcss";
+
+/* Base mínima da Phase 1. Tokens, temas e impressão entram na T020 e na T050. */
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}

@@ -52,17 +52,17 @@ mudam a decisão e podem ser feitas diretamente.
 
 ## Índice
 
-| Nº                                                  | Decisão                                  | Status   | Data       |
-| --------------------------------------------------- | ---------------------------------------- | -------- | ---------- |
-| [0001](0001-monorepo-turborepo-pnpm.md)             | Monorepo com Turborepo e pnpm            | Aceito   | 2026-12-02 |
-| [0002](0002-product-independence-and-boundaries.md) | Independência de produtos e fronteiras   | Aceito   | 2026-12-02 |
-| [0003](0003-dependency-and-runtime-management.md)   | Gestão de dependências e runtime         | Aceito   | 2026-12-02 |
-| [0004](0004-initial-security-baseline.md)           | Baseline de segurança inicial            | Aceito   | 2026-12-02 |
-| [0005](0005-precifica-architecture.md)              | Arquitetura do Precifica                 | Aceito   | 2026-12-03 |
-| [0006](0006-institutional-site.md)                  | Site institucional da NativCode          | Aceito   | 2026-12-03 |
-| [0007](0007-site-contact-service.md)                | Serviço de envio do contato do site      | Aceito   | 2026-12-03 |
-| [0008](0008-production-deploy.md)                   | Publicação em produção e deploy contínuo | Aceito   | 2026-12-04 |
-| [0009](0009-reciboja-architecture.md)               | Arquitetura do ReciboJá                  | Proposto | 2026-12-05 |
+| Nº                                                  | Decisão                                  | Status | Data       |
+| --------------------------------------------------- | ---------------------------------------- | ------ | ---------- |
+| [0001](0001-monorepo-turborepo-pnpm.md)             | Monorepo com Turborepo e pnpm            | Aceito | 2026-12-02 |
+| [0002](0002-product-independence-and-boundaries.md) | Independência de produtos e fronteiras   | Aceito | 2026-12-02 |
+| [0003](0003-dependency-and-runtime-management.md)   | Gestão de dependências e runtime         | Aceito | 2026-12-02 |
+| [0004](0004-initial-security-baseline.md)           | Baseline de segurança inicial            | Aceito | 2026-12-02 |
+| [0005](0005-precifica-architecture.md)              | Arquitetura do Precifica                 | Aceito | 2026-12-03 |
+| [0006](0006-institutional-site.md)                  | Site institucional da NativCode          | Aceito | 2026-12-03 |
+| [0007](0007-site-contact-service.md)                | Serviço de envio do contato do site      | Aceito | 2026-12-03 |
+| [0008](0008-production-deploy.md)                   | Publicação em produção e deploy contínuo | Aceito | 2026-12-04 |
+| [0009](0009-reciboja-architecture.md)               | Arquitetura do ReciboJá                  | Aceito | 2026-12-05 |
 
 A arquitetura progressiva (níveis A, B e C) não tem ADR próprio: a decisão já está na
 Constitution, e o README resume e aponta para ela (decisão D2 da spec 001).

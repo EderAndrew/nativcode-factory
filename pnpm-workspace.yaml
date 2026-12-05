@@ -15,3 +15,11 @@ minimumReleaseAge: 1440
 trustPolicy: no-downgrade
 strictDepBuilds: true
 blockExoticSubdeps: true
+
+# Dependências opcionais do jsPDF que o ReciboJá não usa (html → canvas, SVG, sanitização
+# e polyfills): nunca instaladas (spec 006, research §2 e §15, ADR 0009).
+ignoredOptionalDependencies:
+  - html2canvas
+  - dompurify
+  - canvg
+  - core-js

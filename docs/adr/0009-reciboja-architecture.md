@@ -1,6 +1,7 @@
 # 0009 — Arquitetura do ReciboJá
 
-- **Status**: Proposto
+- **Status**: Aceito (2026-12-05, aprovado pelo responsável pela NativCode antes da
+  implementação da spec 006)
 - **Data**: 2026-12-05
 - **Spec**: [006-reciboja-mvp](../../specs/006-reciboja-mvp/spec.md);
   [plan.md](../../specs/006-reciboja-mvp/plan.md);
