@@ -57,7 +57,17 @@ telemetria nem analytics.
 `next build` com `output: "export"` gera só HTML, CSS e JS em `out/` (`out/index.html` e
 `out/_next/static/`). Qualquer hospedagem estática serve esses arquivos; não há servidor
 de aplicação. O build também roda o checker de tipos (TypeScript 7 da raiz); erros de tipo
-falham o build.
+falham o build. Depois do `next build`, `csp-estatica out --form-action none` grava em
+cada página a `<meta>` de CSP com os hashes dos scripts inline (spec 005).
+
+## Publicação
+
+Publicado em <https://precifica.nativcode.com.br> (spec
+[005](../../../specs/005-production-deploy/spec.md),
+[ADR 0008](../../../docs/adr/0008-production-deploy.md)). Cada push na `main` que muda o
+Precifica publica o `out/` automaticamente, com smoke test e rollback automático se ele
+falhar. O Nginx serve os arquivos com HTTPS, HSTS e os demais cabeçalhos de segurança.
+Publicação manual, rollback e preparação do servidor: [`infra/README.md`](../../../infra/README.md).
 
 ## Estrutura
 
@@ -71,10 +81,8 @@ e2e/                        # testes Playwright por história e de privacidade
 
 ## Limitações e pendências
 
-- **Não publicado.** Domínio, hospedagem e cabeçalhos de segurança (CSP, HSTS) ficam para
-  a spec de publicação.
-- **Métricas**: não há nenhuma. A publicação depende de uma spec de métricas que respeite
-  a privacidade (Constitution, Definition of Done).
+- **Métricas**: não há nenhuma. Uma spec de métricas que respeite a privacidade continua
+  pendente (Constitution, Definition of Done).
 - **Tamanho do JavaScript**: o build envia ~199 KB com gzip. A meta do plano foi revisada
   de 150 KB para 210 KB (a base do Next.js + React já passa de 170 KB); o LCP medido em
   celular é de 2,0–2,1 s (meta ≤ 2,5 s). Ver `validation.md`, T062.
