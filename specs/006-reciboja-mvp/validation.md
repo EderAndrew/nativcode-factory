@@ -1250,7 +1250,7 @@ Correção, aprovada pelo responsável, com o contrato primeiro:
   e `infra/**` 162/162; `shellcheck infra/servidor/*.sh` sem avisos. Mudança só em
   `infra/` e na spec, sem efeito no build nem nos E2E.
 
-### T068 — Produção (parcial, 2026-12-06)
+### T068 — Produção (2026-12-06)
 
 PR [#18](https://github.com/EderAndrew/nativcode-factory/pull/18): o `verificar`
 passou e o merge na `main` gerou o commit `a1af037`. Run de publicação:
@@ -1304,10 +1304,13 @@ menos de 2 s nos logs, abaixo de 1 min (quickstart §4). Estado final: `reciboja
 `a1af037`, com `55aa7bb` guardado. O conteúdo é o mesmo, e o próximo merge que mudar o
 ReciboJá publica a versão nova pela regra de sempre.
 
-Também pendentes, e possíveis já:
+#### Cenários em produção e visitas sem IP
 
-- Cenários 2, 9, 12 e 14 do quickstart em produção.
-- `visitas-reciboja.sh` com a contagem e 0 IPs em `/var/log/nginx/reciboja/visitas.log*`
-  (SC-017).
+Conferidos pelo responsável em 2026-12-06, que informou o resultado sem colar as saídas:
+
+- Cenários 2, 9, 12 e 14 do quickstart em `https://reciboja.nativcode.com.br`: ok.
+- `visitas-reciboja.sh` mostrou a contagem por dia, e
+  `zcat -f /var/log/nginx/reciboja/visitas.log* | grep -cE '([0-9]{1,3}\.){3}[0-9]{1,3}'`
+  deu 0 IPs no registro (SC-017).
 
 O levantamento "depois" da T067 já foi comparado, sem mudanças fora do previsto.

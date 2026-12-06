@@ -246,7 +246,7 @@ inválidos; trocar e remover.
 - [x] T065 Acrescentar a `infra/README.md` a seção "ReciboJá" com os passos de contracts/publicacao.md "Servidor" (fazer, conferir, desfazer), "Métrica de visitas" e a ordem: `publicar.mjs` novo no servidor **antes** do merge
 - [x] T066 Rodar `pnpm test` (infra incluída), lint, typecheck, build e todos os E2E (`reciboja`, `precifica`, `site`); registrar em `validation.md`
 - [x] T067 **(responsável)** Levantamento "antes"; DNS, pasta, `publicar.mjs` novo (SHA-256 conferido), certificado, Nginx (`nginx -t`, hash do `nginx -T`), logrotate (`logrotate -d`), conforme `infra/README.md`; colar as saídas de conferência (sem IP nem segredos) em `validation.md`
-- [ ] T068 **(responsável)** Merge; registrar a run: `publicar-reciboja` publicado com smoke ok, demais unidades "sem mudança"; `reverter reciboja` e `publicar reciboja` pelo `workflow_dispatch` com tempos; rollback automático com `SMOKE_FALHAR=reciboja` uma vez (variável apagada depois, como na T036 da spec 005); smoke contra produção; cenários 2, 9, 12 e 14 do quickstart em produção; `visitas-reciboja.sh` com contagem e 0 IPs no log (SC-017); levantamento "depois" comparado; tudo em `validation.md`
+- [x] T068 **(responsável)** Merge; registrar a run: `publicar-reciboja` publicado com smoke ok, demais unidades "sem mudança"; `reverter reciboja` e `publicar reciboja` pelo `workflow_dispatch` com tempos; rollback automático com `SMOKE_FALHAR=reciboja` uma vez (variável apagada depois, como na T036 da spec 005); smoke contra produção; cenários 2, 9, 12 e 14 do quickstart em produção; `visitas-reciboja.sh` com contagem e 0 IPs no log (SC-017); levantamento "depois" comparado; tudo em `validation.md`
 
 ---
 
