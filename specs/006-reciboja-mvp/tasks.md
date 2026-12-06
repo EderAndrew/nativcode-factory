@@ -188,8 +188,8 @@ inválidos; trocar e remover.
 
 **Independent Test**: impressão emulada mostra só o documento; inválido não abre.
 
-- [ ] T049 [P] [US8] Escrever `apps/reciboja/web/e2e/us8-imprimir.spec.ts`: com `page.emulateMedia({ media: "print" })`, só o documento visível, 210 mm de largura, nenhum botão, formulário, cabeçalho, rodapé ou selo; "Imprimir" com inválidos não chama `window.print` (espião via `addInitScript`) e mostra os erros; com válidos chama uma vez; dados intactos depois
-- [ ] T050 [US8] Implementar `@media print` e `@page { size: A4; margin: 0 }` em `apps/reciboja/web/src/app/globals.css` (contracts/documento.md "Impressão") e o botão "Imprimir" em `apps/reciboja/web/src/components/acoes.tsx`, até T049 passar
+- [x] T049 [P] [US8] Escrever `apps/reciboja/web/e2e/us8-imprimir.spec.ts`: com `page.emulateMedia({ media: "print" })`, só o documento visível, 210 mm de largura, nenhum botão, formulário, cabeçalho, rodapé ou selo; "Imprimir" com inválidos não chama `window.print` (espião via `addInitScript`) e mostra os erros; com válidos chama uma vez; dados intactos depois
+- [x] T050 [US8] Implementar `@media print` e `@page { size: A4; margin: 0 }` em `apps/reciboja/web/src/app/globals.css` (contracts/documento.md "Impressão") e o botão "Imprimir" em `apps/reciboja/web/src/components/acoes.tsx`, até T049 passar
 
 ---
 

@@ -118,6 +118,11 @@ export function Gerador() {
 
   const geracao = useGeracaoPdf({ preparar, anunciar });
 
+  /** Imprime só com dados válidos; com erros, mostra-os como "Baixar PDF". */
+  function imprimir() {
+    if (preparar()) window.print();
+  }
+
   // Foco num campo do formulário esconde a barra fixa (teclado virtual, campo e
   // mensagem nunca cobertos).
   const focoEntrou = (e: FocusEvent<HTMLFormElement>) =>
@@ -156,7 +161,7 @@ export function Gerador() {
       </form>
 
       <Previa documento={hoje ? montarRecibo(formulario, hoje) : null}>
-        <Acoes {...geracao} />
+        <Acoes {...geracao} imprimir={imprimir} />
       </Previa>
 
       <BarraAcoes

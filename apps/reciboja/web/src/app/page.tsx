@@ -1,8 +1,8 @@
 import { Gerador } from "../components/gerador";
 import { IconeCadeado, IconeRecibo } from "../components/icones";
 
-// Página principal (contracts/ui.md, "Estrutura e textos"). Tema, prévia, logotipo,
-// impressão, limpeza e rodapé entram nas histórias seguintes.
+// Página principal (contracts/ui.md, "Estrutura e textos"). Tema, limpeza e rodapé
+// entram nas histórias seguintes.
 export default function Inicio() {
   return (
     <>

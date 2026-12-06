@@ -359,3 +359,50 @@ html {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Impressão (contracts/documento.md, "Impressão"; research §6): só o documento, numa
+   folha A4 sem margens do navegador; as margens são as internas do documento, iguais às
+   do PDF. Tudo o que não é o documento nem o contém some (`:has()`, Baseline 2023), e
+   quem o contém perde moldura, espaçamento e grade: a folha começa no canto da página.
+   Assim, o que entrar na página depois (rodapé, diálogo) também fica fora da impressão. */
+@page {
+  size: A4;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+  }
+
+  body :not(:has(.documento-recibo), .documento-recibo, .documento-recibo *) {
+    display: none !important;
+  }
+
+  body :has(.documento-recibo) {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+
+  /* Depois da regra acima e com a mesma especificidade: a largura dela não vale aqui. */
+  body .documento-moldura {
+    width: 210mm !important;
+  }
+
+  .documento-recibo {
+    height: 297mm;
+    break-inside: avoid;
+    /* Faixa, bordas e logotipo saem como na tela, mesmo com "fundos" desligados. */
+    print-color-adjust: exact;
+  }
+}

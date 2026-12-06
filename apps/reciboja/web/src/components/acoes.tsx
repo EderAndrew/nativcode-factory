@@ -5,7 +5,7 @@ import { useRef, useState, type MouseEvent, type Ref } from "react";
 import type { EstadoGeracao, ReciboDocumento } from "../domain/tipos";
 import { baixar } from "../lib/baixar";
 import { gerarPdf, preCarregarPdf } from "../lib/pdf";
-import { IconeBaixar, IconeOlho } from "./icones";
+import { IconeBaixar, IconeImpressora, IconeOlho } from "./icones";
 import { Button, buttonVariants } from "./ui/button";
 
 // Ações do recibo (contracts/ui.md, "Ações e estados" e "Layout"). "Baixar PDF": valida;
@@ -102,13 +102,28 @@ function BotaoPdf({
   );
 }
 
-/** Ações junto à prévia. */
-export function Acoes(geracao: GeracaoPdf) {
+/**
+ * Ações junto à prévia. "Imprimir" (secundária) valida como "Baixar PDF" e só então
+ * abre a impressão do navegador (FR-058, FR-062); cancelar não muda nada.
+ */
+export function Acoes({
+  imprimir,
+  ...geracao
+}: GeracaoPdf & { readonly imprimir: () => void }) {
   const botao = useRef<HTMLButtonElement>(null);
 
   return (
     <div className="grid gap-3">
       <BotaoPdf {...geracao} ref={botao} className="w-full" />
+      <Button
+        type="button"
+        variant="secondary"
+        className="w-full"
+        onClick={imprimir}
+      >
+        <IconeImpressora />
+        Imprimir
+      </Button>
       {geracao.geracao === "falhou" && (
         <div className="grid gap-2 rounded-lg border border-erro p-3 text-sm text-texto">
           <p>Não foi possível gerar o PDF. Seus dados continuam aqui.</p>

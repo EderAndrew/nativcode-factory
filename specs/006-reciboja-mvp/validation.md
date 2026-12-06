@@ -830,3 +830,50 @@ O arquivo de 3 MB é gerado no próprio teste (`Buffer.alloc`).
 | `vitest run` (app)                        | 241 testes, 241 passando                                  |
 | `pnpm build` (app)                        | `csp-estatica: 3 páginas, 4 hashes`                       |
 | `playwright test` (app, os dois projetos) | 120 passed, 6 skipped (US5 só no celular), três execuções |
+
+## Phase 10 — US8: imprimir o recibo (T049–T050)
+
+Ambiente: Node v24.23.0, pnpm 11.25.0, base `3cee85d`. Skill `modern-web-guidance`
+consultada ("print stylesheet page size"): nenhum guia de impressão no catálogo; seguidos
+contracts/documento.md "Impressão" e research §6.
+
+### T049 — teste primeiro (`us8-imprimir.spec.ts`)
+
+- `window.print` trocado por um contador via `addInitScript`.
+- Antes da implementação (build da Phase 9): "6 failed".
+- Mídia `print`: o documento tem 210 × 297 mm (793,7 × 1122,5 px), começa em (0, 0) da
+  página e o `body` não passa de uma folha; nenhum botão, link, campo, formulário,
+  cabeçalho, rodapé, `h1`, título da prévia, "1 página · Formato A4", selo ou nota
+  visível. De volta à tela, tudo reaparece.
+- Inválido: "Imprimir" não chama `window.print`, foco no primeiro campo inválido,
+  `aria-invalid`, mensagem e anúncio "Corrija N campos…"; dados mantidos.
+- Válido: uma chamada (nenhuma segunda em 300 ms); dados e prévia intactos, sem selo.
+- Ajustes do próprio teste durante a implementação: a posição passou a ser medida em
+  coordenadas da página (`boundingBox` é relativa à janela rolada) e a altura pelo
+  `body` (no celular a janela de layout cresce com a folha, mais larga que a tela:
+  `innerHeight` 1588, `body` 1123).
+
+### T050 — implementação
+
+- `globals.css`: `@page { size: A4; margin: 0 }`; em `@media print`, some tudo o que não
+  é o documento nem o contém (`:not(:has(.documento-recibo), …)`, Baseline 2023) e os
+  ancestrais perdem moldura, espaçamento e grade; moldura com 210 mm (a folha herda
+  297 mm da proporção), `print-color-adjust: exact`. O que entrar depois na página
+  (rodapé, diálogo) fica fora da impressão sem regra nova.
+- `acoes.tsx`: botão secundário "Imprimir" com ícone; `gerador.tsx`: `imprimir()` usa
+  a mesma validação de "Baixar PDF" (`preparar`) e só então chama `window.print()`.
+- Conferência extra, com teste temporário removido em seguida: `page.pdf({
+preferCSSPageSize: true })` no Chromium com todos os obrigatórios e logotipo →
+  "paginas=1 folha=209.9x297.0mm imagens=1", texto começando por "JOÃO DA SILVA Recibo
+  de pagamento São Paulo, SP · …".
+
+### Verificação da fase
+
+| Verificação                               | Resultado                                                 |
+| ----------------------------------------- | --------------------------------------------------------- |
+| `pnpm format:check` (raiz)                | "All matched files use Prettier code style!"              |
+| `pnpm lint` (app)                         | sem erros                                                 |
+| `pnpm typecheck` (app)                    | sem erros                                                 |
+| `vitest run` (app)                        | 241 testes, 241 passando                                  |
+| `pnpm build` (app)                        | `csp-estatica: 3 páginas, 4 hashes`                       |
+| `playwright test` (app, os dois projetos) | 126 passed, 6 skipped (US5 só no celular), três execuções |
