@@ -1368,7 +1368,33 @@ Verificação (Node 24):
 | `pnpm lint && pnpm typecheck && pnpm test && pnpm build` | exit 0; fronteiras 14/14, infra 162/162; builds: site 8 páginas/9 hashes, ReciboJá 6/7, Precifica 3/4 |
 | `pnpm format:check`                                      | ok                                                                                                    |
 
-### T072 — Publicação do site
+### T072 — Publicação do site (2026-12-06)
 
-Pendente (responsável): merge, publicação do `site` com smoke ok, as outras unidades
-"sem mudança", e o card com o link funcionando em produção (SC-018).
+PR #20 (T068 e T069–T071) mergeado em `72491d6`. A CI do PR e o push na `main`
+([47601958449](https://github.com/EderAndrew/nativcode-factory/actions/runs/47601958449))
+falharam no `verificar` pelo mesmo E2E do ReciboJá, sem relação com o PR:
+`us10-tema.spec.ts`, "a escolha feita em outra aba é aplicada (evento storage)". Na CI
+do PR, a segunda rodada passou; no push da `main`, nada foi publicado. Causa: os botões
+de tema vêm no HTML estático, mas o clique e o ouvinte de `storage` só valem depois da
+hidratação, e o teste podia clicar antes. O PR #21 (só o teste) passou a esperar
+`networkidle` nas duas abas e a conferir a escolha gravada antes de olhar a outra aba.
+Localmente: `--repeat-each=15` deu 30 passed, 0 failed; o arquivo inteiro, 20 passed.
+
+PR #21 mergeado em `da7ae52`; run
+[47603168731](https://github.com/EderAndrew/nativcode-factory/actions/runs/47603168731):
+
+| Unidade     | Decisão                                                            | Resultado             |
+| ----------- | ------------------------------------------------------------------ | --------------------- |
+| `site`      | `sim`: a pasta da unidade mudou desde `a1af037`                    | publicado, smoke ok   |
+| `reciboja`  | `sim`: `e2e/us10-tema.spec.ts` mudou (o pacote é o mesmo conteúdo) | republicado, smoke ok |
+| `precifica` | `não`: sem mudança desde `a1af037`                                 | —                     |
+| `site-api`  | `não`: sem mudança desde `a1af037`                                 | —                     |
+
+O `precisa-publicar` olha a pasta inteira da unidade, inclusive `e2e/`: uma mudança só
+de teste republica o app com o mesmo conteúdo.
+
+Conferido de fora, em `https://nativcode.com.br/`: 200; os `<h3>` da seção de produtos
+são Precifica e ReciboJá, nessa ordem; o `article#reciboja` tem o benefício aprovado, o
+ícone `recibo` e o link "Acessar ReciboJá" para `https://reciboja.nativcode.com.br`, que
+responde 200; o JSON-LD tem o ReciboJá em `makesOffer`. O responsável abriu o site no
+navegador e conferiu o card e o link em produção (SC-018).

@@ -257,7 +257,7 @@ inválidos; trocar e remover.
 - [x] T069 Propor o benefício principal do ReciboJá; **(responsável)** aprovar o texto; registrar em `validation.md`
 - [x] T070 Escrever o teste antes: atualizar os testes do site que dependem do registro (`apps/site/web/src/content/*.test.ts` e E2E de produtos) para esperar dois produtos e o card do ReciboJá com nome, categoria, descrição, link `https://reciboja.nativcode.com.br` e "Acessar ReciboJá"; vê-los falhar
 - [x] T071 Acrescentar o ícone `"recibo"` ao tipo `IconeProduto` e ao componente de ícone do site, e a entrada do ReciboJá em `apps/site/web/src/content/produtos.ts` (FR-094, research §18), até T070 passar; rodar lint, typecheck, test, build e E2E do site; registrar em `validation.md`
-- [ ] T072 **(responsável)** Merge; registrar a publicação do `site` (smoke ok, demais "sem mudança") e o card com link funcionando em produção (SC-018)
+- [x] T072 **(responsável)** Merge; registrar a publicação do `site` (smoke ok, demais "sem mudança") e o card com link funcionando em produção (SC-018)
 
 ---
 
