@@ -1000,3 +1000,103 @@ que funciona sem JavaScript. Como no site, o CSS lê o atributo `data-color-sche
 | `pnpm build` (app)                        | `csp-estatica: 3 páginas, 5 hashes`          |
 | `us10-tema.spec.ts`, `--repeat-each=3`    | 60 passed                                    |
 | `playwright test` (app, os dois projetos) | 156 passed, 6 skipped (US5 só no celular)    |
+
+## Phase 13 — Institucional, textos legais e SEO (T055–T057)
+
+Ambiente: Node v24.23.0, pnpm 11.25.0, base `903bc72`. Skill `modern-web-guidance`
+consultada (versão `2026_11_26-0b45137d`): guia `typography`. Aplicados nas páginas
+legais: entrelinha 1,5 sem unidade, linhas de até ~65 caracteres, `text-wrap: pretty`
+nos parágrafos e itens, `balance` nos títulos, links sublinhados dentro do texto e
+nenhum `text-align: justify`.
+
+### T055 — teste primeiro (`paginas.spec.ts`)
+
+- Antes da implementação (build da Phase 12): "20 failed, 8 passed". Passavam o axe e
+  a CSP da página inicial, além do axe das rotas legais, que ainda não existiam e caíam
+  na 404 padrão do Next.
+- Por página (`/`, `/privacidade/`, `/termos/`):
+  - Status 200, `<title>`, `lang="pt-BR"` e `h1`.
+  - Mesmo cabeçalho: marca com link para `/`, selo "Gratuito e sem cadastro" e botão
+    de tema.
+  - Rodapé com "ReciboJá", "Gerador gratuito de recibos de pagamento", Privacidade,
+    Termos de uso e "Desenvolvido por NativCode", com o link
+    `https://nativcode.com.br` (FR-075, FR-076).
+  - Canônica e Open Graph: `og:url`, tipo, `pt_BR`, nome do site, título, descrição e
+    imagem 1200 × 630 com texto alternativo.
+  - Ícones SVG e `apple-touch-icon`.
+  - CSP sem violações (evento e console), inclusive ao trocar o tema.
+  - axe sem violações nos temas claro e escuro.
+- Página inicial: a descrição do contrato, o aviso de nota fiscal junto às ações
+  (FR-079) e um único JSON-LD `WebApplication` com `applicationCategory`,
+  `offers.price: 0` (BRL) e `inLanguage: pt-BR`. O teste também confere três campos
+  fora do contrato:
+  - `operatingSystem`;
+  - `isAccessibleForFree`;
+  - `creator`, com a NativCode.
+- Páginas legais: texto em `<article>` e link "Voltar para o gerador" para `/`.
+- 404: status 404, título "Página não encontrada — ReciboJá", `noindex`, volta ao
+  gerador, rodapé, axe e CSP sem violações.
+- FR-080: os links internos das três páginas e da 404 são exatamente `/`,
+  `/privacidade/` e `/termos/`, e todos respondem 200. A âncora `#previa` existe na
+  página. O único link externo é `https://nativcode.com.br`.
+- `robots.txt` permite tudo e aponta o sitemap. `sitemap.xml` lista as três páginas.
+  `opengraph-image.png` tem 1200 × 630, `apple-icon.png` tem 180 × 180 e `icon.svg`
+  responde.
+- O primeiro run depois da implementação achou uma premissa errada do próprio teste:
+  ele não previa a âncora `#previa` (atalho da US5). O teste passou a conferir que o
+  alvo existe.
+
+### T056 — textos legais (aprovados)
+
+- `app/privacidade/page.tsx` e `app/termos/page.tsx`, redigidos só a partir do
+  funcionamento real (research §15 e §17): dados no dispositivo, o tema como único dado
+  guardado, nada de cookies, cadastro, anúncios, analytics ou terceiros, e o registro de
+  visitas sem IP, user agent, referer nem parâmetros, mantido por cerca de um ano. Nos
+  termos: serviço gratuito e sem cadastro, o que o ReciboJá não faz (FR-082),
+  responsabilidade pelo conteúdo, sem garantia de aceitação por terceiros e o aviso de
+  nota fiscal (FR-079).
+- **Aprovação do responsável: textos aprovados em 2026-12-05**, depois de revisados no
+  build local (`http://127.0.0.1:4175/privacidade/` e `/termos/`), sem alterações.
+
+### T057 — implementação
+
+- `next.config.ts`: `trailingSlash: true`, para gerar `out/privacidade/index.html` e
+  `out/termos/index.html`, que contracts/publicacao.md exige. Sem isso, o build gerava
+  `privacidade.html`.
+- `app/metadados.ts`:
+  - Nome, URL pública, título e descrição do contrato.
+  - `metadadosDaRota`: canônica e Open Graph por rota; a imagem é herdada do `parent`
+    em `generateMetadata`.
+  - `JSON_LD`, com `<` trocado por `<`.
+- JSON-LD passado como filho de `<script type="application/ld+json">`, sem
+  `dangerouslySetInnerHTML`. No `out/index.html` o JSON sai intacto e o teste lê com
+  `JSON.parse`. Não é executável, então não entra na CSP.
+- `app/layout.tsx`: `metadataBase`, modelo de título "%s — ReciboJá", Open Graph comum,
+  `twitter: summary_large_image`, e cabeçalho e rodapé em todas as páginas. O corpo é
+  uma coluna flexível com `min-h-dvh`, para o rodapé ficar no fim da tela nas páginas
+  curtas. O cabeçalho saiu de `page.tsx` para `components/cabecalho.tsx`.
+- `components/rodape.tsx` e `components/pagina-de-texto.tsx` (moldura das páginas
+  legais, com "Última atualização" em `<time>`). As regras `.texto-legal` ficam em
+  `globals.css`.
+- `app/not-found.tsx` (vira `out/404.html`), `robots.ts` e `sitemap.ts`
+  (`force-static`).
+- `icon.svg`: o ícone de recibo da marca, em branco sobre `#4F46E5`.
+  `apple-icon.png` (180 × 180) e `opengraph-image.png` (1200 × 630, 53.848 bytes;
+  marca, "Gerador de recibo de pagamento grátis em PDF", "Sem cadastro. Os dados ficam
+  só no seu dispositivo." e o domínio) foram gerados uma vez com o Chromium do
+  Playwright e a Inter do app, por um script temporário fora do repositório, e
+  conferidos visualmente.
+- Conferência visual: `/termos/` e a 404 em 1280 px no tema claro, `/privacidade/` em
+  320 px no tema escuro (página inteira) e o rodapé da página inicial.
+
+### Verificação da fase
+
+| Verificação                               | Resultado                                    |
+| ----------------------------------------- | -------------------------------------------- |
+| `pnpm format:check` (raiz)                | "All matched files use Prettier code style!" |
+| `pnpm lint` (app)                         | sem erros                                    |
+| `pnpm typecheck` (app)                    | sem erros                                    |
+| `vitest run` (app)                        | 251 testes, 251 passando                     |
+| `pnpm build` (app)                        | `csp-estatica: 6 páginas, 7 hashes`          |
+| `paginas.spec.ts`, `--repeat-each=3`      | 84 passed                                    |
+| `playwright test` (app, os dois projetos) | 184 passed, 6 skipped (US5 só no celular)    |

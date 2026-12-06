@@ -221,9 +221,9 @@ inválidos; trocar e remover.
 
 **Purpose**: FR-075–FR-080 e FR-090.
 
-- [ ] T055 [P] Escrever `apps/reciboja/web/e2e/paginas.spec.ts`: rodapé com "Desenvolvido por NativCode" e link `https://nativcode.com.br`, links de Privacidade e Termos de uso abrem páginas 200 com o mesmo cabeçalho; aviso de nota fiscal presente; 404 do app; todos os links internos respondem 200 (FR-080); `<title>`, `description`, canônica, Open Graph, JSON-LD `WebApplication`, `lang="pt-BR"`, `robots.txt` e `sitemap.xml` com as três páginas; CSP sem violações em todas as páginas (`securitypolicyviolation`); axe sem violações
-- [ ] T056 Redigir `apps/reciboja/web/src/app/privacidade/page.tsx` e `apps/reciboja/web/src/app/termos/page.tsx` com o conteúdo factual de research §19 e o aviso de nota fiscal de FR-079; **(responsável)** revisar e aprovar os textos; registrar a aprovação em `validation.md`
-- [ ] T057 Implementar rodapé, `not-found.tsx`, `robots.ts`, `sitemap.ts`, metadados e JSON-LD de contracts/ui.md "SEO", `icon.svg`, `apple-icon.png` e `opengraph-image.png` (1200 × 630, estática, gerada uma vez e versionada) em `apps/reciboja/web/src/app/`, até T055 passar
+- [x] T055 [P] Escrever `apps/reciboja/web/e2e/paginas.spec.ts`: rodapé com "Desenvolvido por NativCode" e link `https://nativcode.com.br`, links de Privacidade e Termos de uso abrem páginas 200 com o mesmo cabeçalho; aviso de nota fiscal presente; 404 do app; todos os links internos respondem 200 (FR-080); `<title>`, `description`, canônica, Open Graph, JSON-LD `WebApplication`, `lang="pt-BR"`, `robots.txt` e `sitemap.xml` com as três páginas; CSP sem violações em todas as páginas (`securitypolicyviolation`); axe sem violações
+- [x] T056 Redigir `apps/reciboja/web/src/app/privacidade/page.tsx` e `apps/reciboja/web/src/app/termos/page.tsx` com o conteúdo factual de research §19 e o aviso de nota fiscal de FR-079; **(responsável)** revisar e aprovar os textos; registrar a aprovação em `validation.md`
+- [x] T057 Implementar rodapé, `not-found.tsx`, `robots.ts`, `sitemap.ts`, metadados e JSON-LD de contracts/ui.md "SEO", `icon.svg`, `apple-icon.png` e `opengraph-image.png` (1200 × 630, estática, gerada uma vez e versionada) em `apps/reciboja/web/src/app/`, até T055 passar
 
 ---
 

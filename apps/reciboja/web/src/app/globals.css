@@ -361,6 +361,45 @@ html {
   overscroll-behavior: contain;
 }
 
+/* Páginas legais (contracts/ui.md, "Páginas legais"; guia `typography`): entrelinha
+   1,5, parágrafos com `text-wrap: pretty`, títulos com `balance`, links sublinhados
+   (dentro do texto, a cor sozinha não basta). */
+.texto-legal {
+  line-height: 1.5;
+
+  & h2 {
+    margin-top: 2.5rem;
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  & p,
+  & ul {
+    margin-top: 1rem;
+  }
+  & p,
+  & li {
+    text-wrap: pretty;
+  }
+  & ul {
+    padding-inline-start: 1.25rem;
+    list-style: disc;
+  }
+  & li + li {
+    margin-top: 0.5rem;
+  }
+  & a {
+    color: var(--primaria);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  & code {
+    font-size: 0.9em;
+    overflow-wrap: anywhere;
+  }
+}
+
 /* Botão de tema: mostra o nome e o ícone do tema exibido (escolha salva ou sistema),
    sem JavaScript (guia `dark-mode-toggle`). `display: none` tira o outro nome da árvore
    de acessibilidade. */

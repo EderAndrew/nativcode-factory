@@ -2,7 +2,10 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
 
+import { Cabecalho } from "../components/cabecalho";
+import { Rodape } from "../components/rodape";
 import { SCRIPT_TEMA } from "../components/theme-script";
+import { DESCRICAO, NOME, TITULO, URL_SITE } from "./metadados";
 
 import "./globals.css";
 
@@ -15,11 +18,21 @@ const inter = localFont({
   variable: "--font-inter",
 });
 
-// Textos de contracts/ui.md, "SEO". Metadados completos na T057.
+// contracts/ui.md, "SEO" (FR-090). Cada rota define a própria canônica e o `og:url`
+// (`metadadosDaRota`). A imagem `opengraph-image.png`, o texto alternativo, `icon.svg` e
+// `apple-icon.png` vêm dos arquivos de mesmo nome nesta pasta.
 export const metadata: Metadata = {
-  title: "ReciboJá — Gerador de recibo de pagamento grátis em PDF",
-  description:
-    "Crie recibos de pagamento profissionais em PDF, grátis e sem cadastro. Ideal para autônomos e MEI. Os dados ficam só no seu dispositivo.",
+  metadataBase: new URL(URL_SITE),
+  title: { default: TITULO, template: `%s — ${NOME}` },
+  description: DESCRICAO,
+  openGraph: {
+    type: "website",
+    locale: "pt_BR",
+    siteName: NOME,
+    title: TITULO,
+    description: DESCRICAO,
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
@@ -40,7 +53,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {/* eslint-disable-next-line no-restricted-syntax -- script de tema constante */}
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
       </head>
-      <body className="font-sans">{children}</body>
+      <body className="flex min-h-dvh flex-col font-sans">
+        <Cabecalho />
+        {children}
+        <Rodape />
+      </body>
     </html>
   );
 }
