@@ -3,15 +3,15 @@ import { expect, test } from "@playwright/test";
 import { abrir, verificarAcessibilidade } from "./helpers";
 
 // US2 — Conhecer os produtos, no estado real: o Precifica está `disponivel` desde a
-// publicação em produção (spec 005, FR-027), então a seção mostra o card dele
-// (contracts/ui.md, "Produtos"). O estado vazio é verificado com registros de teste em
+// publicação em produção (spec 005, FR-027) e o ReciboJá desde a verificação em produção
+// (spec 006, FR-094), então a seção mostra os dois cards (contracts/ui.md, "Produtos"). O estado vazio é verificado com registros de teste em
 // `src/components/render.test.tsx`.
 
 test.beforeEach(async ({ page }) => {
   await abrir(page);
 });
 
-test("seção de produtos com título, apoio e o card do Precifica", async ({
+test("seção de produtos com título, apoio e os cards do Precifica e do ReciboJá", async ({
   page,
 }) => {
   const secao = page.locator("section#produtos");
@@ -26,9 +26,41 @@ test("seção de produtos com título, apoio e o card do Precifica", async ({
   );
   await expect(secao.getByRole("heading", { level: 3 })).toHaveText([
     "Precifica",
+    "ReciboJá",
   ]);
   await expect(secao).toContainText("Ferramenta de precificação");
   await expect(secao).toContainText("Gratuito");
+
+  const reciboja = secao.locator("article#reciboja");
+  await expect(reciboja).toContainText("Documentos e produtividade");
+  await expect(reciboja).toContainText("Gratuito");
+  await expect(reciboja).toContainText(
+    "Crie recibos profissionais em PDF gratuitamente, sem cadastro e em poucos segundos.",
+  );
+  await expect(reciboja).toContainText(
+    "Valor por extenso escrito para você, pronto para baixar ou imprimir.",
+  );
+  await expect(reciboja.locator('[data-icone="recibo"]')).toBeVisible();
+});
+
+test("o card e o rodapé levam ao ReciboJá (spec 006, SC-018)", async ({
+  page,
+}) => {
+  const card = page
+    .locator("section#produtos")
+    .getByRole("link", { name: "Acessar ReciboJá, site externo" });
+  await expect(card).toHaveText("Acessar ReciboJá");
+  await expect(card).toHaveAttribute(
+    "href",
+    "https://reciboja.nativcode.com.br",
+  );
+  const rodape = page
+    .locator("footer")
+    .getByRole("link", { name: "ReciboJá", exact: true });
+  await expect(rodape).toHaveAttribute(
+    "href",
+    "https://reciboja.nativcode.com.br",
+  );
 });
 
 test("o card e o rodapé levam ao Precifica", async ({ page }) => {

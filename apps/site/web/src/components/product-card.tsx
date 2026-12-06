@@ -1,11 +1,12 @@
 import { linkDeAcesso } from "../content/derive";
 import type { IconeProduto, Produto } from "../content/produtos";
-import { EtiquetaPrecoIcon, SetaExternaIcon } from "./icons";
+import { EtiquetaPrecoIcon, ReciboIcon, SetaExternaIcon } from "./icons";
 import { buttonVariants } from "./ui/button";
 
 /** Conjunto fechado de ícones (data-model.md `Produto.identidade`). */
 const ICONES: Record<IconeProduto, typeof EtiquetaPrecoIcon> = {
   "etiqueta-preco": EtiquetaPrecoIcon,
+  recibo: ReciboIcon,
 };
 
 /**
@@ -24,6 +25,7 @@ export function ProductCard({ produto }: { produto: Produto }) {
     >
       <div
         aria-hidden="true"
+        data-icone={produto.identidade.icone}
         className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-white"
         style={{ backgroundColor: produto.identidade.cor }}
       >

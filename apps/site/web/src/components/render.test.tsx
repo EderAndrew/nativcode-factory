@@ -58,14 +58,40 @@ describe("Products com o Precifica disponível (US2)", () => {
   });
 });
 
-describe("Products com o registro real (spec 005, FR-027)", () => {
-  it("lista o Precifica, sem o estado vazio", () => {
-    const html = renderToStaticMarkup(<Products registro={produtos} />);
-    expect(html).toMatch(/<h3[^>]*>Precifica<\/h3>/);
+describe("Products com o registro real (spec 005 FR-027; spec 006 FR-094)", () => {
+  const html = renderToStaticMarkup(<Products registro={produtos} />);
+
+  it("lista o Precifica e o ReciboJá, nessa ordem, sem o estado vazio", () => {
+    expect(
+      [...html.matchAll(/<h3[^>]*>([^<]*)<\/h3>/g)].map((m) => m[1]),
+    ).toEqual(["Precifica", "ReciboJá"]);
     expect(html).toContain('href="https://precifica.nativcode.com.br"');
     expect(texto(html)).not.toContain(
       "Nosso primeiro produto está quase pronto.",
     );
+  });
+
+  it("card do ReciboJá completo, com o próprio ícone e o link de acesso", () => {
+    const card = html.match(/<article[^>]*id="reciboja"[\s\S]*?<\/article>/);
+    expect(card).not.toBeNull();
+    const [conteudo = ""] = card ?? [];
+    const t = texto(conteudo);
+    expect(t).toContain("ReciboJá");
+    expect(t).toContain("Documentos e produtividade");
+    expect(t).toContain("Gratuito");
+    expect(t).toContain(
+      "Crie recibos profissionais em PDF gratuitamente, sem cadastro e em poucos segundos.",
+    );
+    expect(t).toContain(
+      "Valor por extenso escrito para você, pronto para baixar ou imprimir.",
+    );
+    expect(conteudo).toContain("background-color:#4f46e5");
+    expect(conteudo).toContain('data-icone="recibo"');
+    expect(conteudo).toMatch(
+      /<a[^>]*href="https:\/\/reciboja\.nativcode\.com\.br"[^>]*aria-label="Acessar ReciboJá, site externo"[^>]*>/,
+    );
+    expect(t).toContain("Acessar ReciboJá");
+    expect(conteudo).not.toContain("target=");
   });
 });
 
@@ -95,10 +121,13 @@ describe("SiteFooter (US2)", () => {
     );
   });
 
-  it("com o registro real, lista o Precifica (spec 005, FR-027)", () => {
+  it("com o registro real, lista o Precifica e o ReciboJá (spec 005 FR-027; spec 006 FR-094)", () => {
     const html = renderToStaticMarkup(<SiteFooter registro={produtos} />);
     expect(html).toContain('id="rodape-produtos"');
     expect(html).toContain('href="https://precifica.nativcode.com.br"');
+    expect(html).toMatch(
+      /<a[^>]*href="https:\/\/reciboja\.nativcode\.com\.br"[^>]*>ReciboJá<\/a>/,
+    );
   });
 
   it("sem disponíveis, não tem a lista de produtos", () => {

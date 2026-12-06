@@ -1314,3 +1314,61 @@ Conferidos pelo responsável em 2026-12-06, que informou o resultado sem colar a
   deu 0 IPs no registro (SC-017).
 
 O levantamento "depois" da T067 já foi comparado, sem mudanças fora do previsto.
+
+## Phase 15 — Site institucional (T069–T072)
+
+### T069 — Benefício principal (2026-12-06)
+
+Proposto pelo agente com duas alternativas (privacidade; "sem editor de texto nem
+modelo"). O responsável aprovou: **"Valor por extenso escrito para você, pronto para
+baixar ou imprimir."** A frase não repete a descrição de FR-094 ("gratuitamente, sem
+cadastro e em poucos segundos") e destaca o trabalho que o produto poupa.
+
+### T070 — Testes antes (2026-12-06)
+
+- `src/content/derive.test.ts`: o registro real lista `["precifica", "reciboja"]`; a
+  entrada do ReciboJá é igual aos dados de FR-094 (nome, categoria, descrição, benefício
+  aprovado, `gratuito`, `BusinessApplication`, URL, `disponivel`, cor `#4f46e5`, ícone
+  `recibo`) e o link diz "Acessar ReciboJá".
+- `src/components/render.test.tsx`: os `<h3>` da seção são `Precifica`, `ReciboJá`, nessa
+  ordem; o `article#reciboja` tem categoria, "Gratuito", descrição, benefício, a cor, o
+  ícone (`data-icone="recibo"`) e o link `https://reciboja.nativcode.com.br` com o nome
+  acessível "Acessar ReciboJá, site externo", sem `target`; o rodapé lista o ReciboJá.
+- `e2e/us2-produtos.spec.ts`: dois cards, o conteúdo e o ícone do ReciboJá; o card e o
+  rodapé levam a `https://reciboja.nativcode.com.br`.
+- `e2e/seo.spec.ts`: o JSON-LD tem as duas ofertas em `makesOffer`.
+
+Antes do código, `vitest run` do site: **5 failed | 44 passed (49)**, todas as falhas nos
+testes novos ou atualizados. Ficou de fora da T070 o teste
+"estado real: … em makesOffer" do `derive.test.ts`, que também depende do registro: ele
+falhou na primeira rodada da T071 e foi atualizado ali para as duas URLs.
+
+### T071 — Registro e ícone (2026-12-06)
+
+- `IconeProduto` = `"etiqueta-preco" | "recibo"`; `ReciboIcon` em
+  `src/components/icons.tsx` (SVG inline decorativo, `aria-hidden`, como os outros: um
+  recibo com a borda de baixo picotada e três linhas); o card mapeia `recibo` e marca o
+  ícone com `data-icone`. Branco sobre `#4f46e5` dá cerca de 6,3:1, acima dos 3:1 de
+  ícone.
+- Entrada `reciboja` em `src/content/produtos.ts`, depois do Precifica. A chamada
+  "Acessar ReciboJá" já sai do `linkDeAcesso` (`Acessar {nome}`), sem mudança no card
+  além do ícone (research §18). A vitrine do hero continua só com o Precifica.
+- **Ajuste no E2E de US3**: o teste "nenhum pedido de cadastro" procurava "cadastro" no
+  texto da página inicial, e a descrição de FR-094 diz "sem cadastro". Só essa expressão
+  sai do texto antes da busca; as outras proibições ("cadastre-se", "faça login" etc.)
+  continuam valendo.
+
+Verificação (Node 24):
+
+| Comando                                                  | Resultado                                                                                             |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `vitest run` (site)                                      | 5 files, **49 passed**                                                                                |
+| `turbo run lint typecheck --filter=@nativcode/site-web`  | 2 successful                                                                                          |
+| `turbo run test:e2e --filter=@nativcode/site-web`        | 1ª rodada: 2 failed (US3, "cadastro"), 203 passed; depois do ajuste: **205 passed**, 13 skipped       |
+| `pnpm lint && pnpm typecheck && pnpm test && pnpm build` | exit 0; fronteiras 14/14, infra 162/162; builds: site 8 páginas/9 hashes, ReciboJá 6/7, Precifica 3/4 |
+| `pnpm format:check`                                      | ok                                                                                                    |
+
+### T072 — Publicação do site
+
+Pendente (responsável): merge, publicação do `site` com smoke ok, as outras unidades
+"sem mudança", e o card com o link funcionando em produção (SC-018).

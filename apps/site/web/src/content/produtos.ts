@@ -8,7 +8,7 @@ export type SituacaoProduto =
   "disponivel" | "nao-publicado" | "indisponivel" | "descontinuado";
 
 /** Conjunto fechado de ícones inline; amplie quando houver outro produto. */
-export type IconeProduto = "etiqueta-preco";
+export type IconeProduto = "etiqueta-preco" | "recibo";
 
 export type Produto = {
   /** Único, minúsculas e hífens; chave e `id` do card. */
@@ -46,5 +46,21 @@ export const produtos: readonly Produto[] = [
     // Publicado e verificado em produção em 2026-12-04 (spec 005, T017 e FR-027).
     situacao: "disponivel",
     identidade: { cor: "#1e3b30", icone: "etiqueta-preco" },
+  },
+  {
+    id: "reciboja",
+    nome: "ReciboJá",
+    categoria: "Documentos e produtividade",
+    descricao:
+      "Crie recibos profissionais em PDF gratuitamente, sem cadastro e em poucos segundos.",
+    // Aprovado pelo responsável na revisão de conteúdo (spec 006, T069).
+    beneficio:
+      "Valor por extenso escrito para você, pronto para baixar ou imprimir.",
+    gratuito: true,
+    categoriaAplicacao: "BusinessApplication",
+    url: "https://reciboja.nativcode.com.br",
+    // Publicado e verificado em produção em 2026-12-06 (spec 006, T068 e FR-094).
+    situacao: "disponivel",
+    identidade: { cor: "#4f46e5", icone: "recibo" },
   },
 ];
