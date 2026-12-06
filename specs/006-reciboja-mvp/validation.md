@@ -1100,3 +1100,157 @@ nenhum `text-align: justify`.
 | `pnpm build` (app)                        | `csp-estatica: 6 páginas, 7 hashes`          |
 | `paginas.spec.ts`, `--repeat-each=3`      | 84 passed                                    |
 | `playwright test` (app, os dois projetos) | 184 passed, 6 skipped (US5 só no celular)    |
+
+## Phase 14 — Publicação (T058–T068)
+
+### T058–T061 — Testes primeiro
+
+Escritos antes da implementação e vistos falhar (`node --test`): 27 falhas em
+`precisa-publicar`, `empacotar` e `smoke` e 9 em `publicar` e `workflow`, todas nos
+casos novos do `reciboja` (unidade recusada, job ausente).
+
+- `infra/ci/precisa-publicar.test.mjs`: `apps/reciboja/web` com as mesmas dependências
+  `workspace:` do app (eslint-config, csp-estatica, typescript-config). Mudança só no
+  app → só `reciboja`; `typescript-config` e `csp-estatica` → também `reciboja`; arquivos
+  da raiz e automação → todas; sem mudança → "não".
+- `infra/ci/empacotar.test.mjs`: exige `index.html`, `privacidade/index.html`,
+  `termos/index.html` e `404.html`; sem qualquer um deles, recusa e não gera nada.
+- `infra/ci/smoke.test.mjs`: `/`, `/privacidade/`, `/termos/`, 404 do app,
+  `/fontes/Inter-Regular.ttf`, `/_next/static/`, 301 de `http://` (sem `www`) e
+  certificado. Falha sem o texto da inicial, sem as páginas legais, sem a fonte ou com a
+  404 genérica do Nginx. Todas as requisições (site, site-api e reciboja) chegam com
+  `User-Agent: nativcode-smoke/1`. `SMOKE_FALHAR=reciboja` só derruba o reciboja.
+- `infra/servidor/publicar.test.mjs`: unidade aceita (receber, ativar, reverter,
+  estado), conteúdo mínimo recusado com código 6, sem pm2 e sem consultar a saúde.
+  `estado` sem argumento lista as quatro unidades.
+- `infra/ci/workflow.test.mjs`: job `publicar-reciboja` (`needs: verificar`,
+  `environment: production`, grupo `producao-reciboja`, passos compartilhados), opção
+  `reciboja` no `workflow_dispatch` e no `reverter`; E2E, `shellcheck`, pacote e artefato
+  do reciboja no `verificar`.
+- `infra/servidor/visitas-reciboja.test.mjs` (novo):
+  - O script segue as regras de só leitura do levantamento.
+  - Conta `GET /` 200 com robô 0 por data, em logs de exemplo: atual, `.1` e `.2.gz`.
+  - `[dias]` filtra os últimos N dias; argumentos inválidos terminam com código 2.
+  - Nginx: um único `log_format`, igual ao do contrato. Nenhum `$remote_addr`,
+    `$http_referer`, `$args`, `$request_uri` nem `$http_user_agent` fora do `map`.
+    Cada `server` tem o próprio `access_log`: `off` na porta 80, para não herdar o
+    `combined`, que grava o IP.
+  - Cabeçalhos em cada `location` e cache igual ao do Precifica.
+  - logrotate conforme o contrato.
+
+### T062–T065 — Implementação
+
+- T062: `reciboja` em `UNIDADES` e `CONTEUDO_MINIMO` de `precisa-publicar.mjs`,
+  `empacotar.mjs` e `publicar.mjs`. `smoke.mjs` ganhou as conferências do contrato e
+  envia `User-Agent: nativcode-smoke/1` em todo `fetch`. A fonte é conferida por status
+  e cabeçalhos, sem exigir Content-Type, que depende do `mime.types` do servidor.
+- T063: `infra/nginx/reciboja.nativcode.com.br.conf` (`map`, `log_format`,
+  `access_log off` na porta 80, `log_not_found off` na 443), `infra/servidor/logrotate-reciboja`
+  e `infra/servidor/visitas-reciboja.sh`. `shellcheck` sem avisos. O `nginx -t` não rodou
+  localmente (sem Nginx nem Docker ativo) e fica para a T067, no servidor.
+- T064: `.github/workflows/principal.yml` ganhou:
+  - no `verificar`: `--filter=@nativcode/reciboja-web` no E2E, um passo de `shellcheck`
+    para o `visitas-reciboja.sh`, o pacote `reciboja` e o artefato `pacote-reciboja`;
+  - o job `publicar-reciboja`;
+  - a opção `reciboja` no `workflow_dispatch` e no `reverter`.
+
+  `actionlint` sem erros.
+
+- T065: `infra/README.md` ganhou a seção "ReciboJá": passos 1–8 com fazer, conferir e
+  desfazer, "Métrica de visitas" e a ordem (`publicar.mjs` novo antes do merge). Também
+  atualizei a árvore de arquivos, a lista de unidades do rollback manual e a tabela da
+  chave (4 unidades). O passo 6 manda conferir, com `logrotate -d /etc/logrotate.conf`,
+  que a regra `/var/log/nginx/*.log` do pacote do Nginx não pega o arquivo em duplicidade.
+
+### T066 — Verificação (Node 24.23.0)
+
+| Verificação                                     | Resultado                                                                         |
+| ----------------------------------------------- | --------------------------------------------------------------------------------- |
+| `pnpm format:check`                             | "All matched files use Prettier code style!"                                      |
+| `pnpm lint`                                     | 5 tarefas com sucesso (inclui `check-boundaries`)                                 |
+| `pnpm typecheck`                                | 5 tarefas com sucesso                                                             |
+| `pnpm test` (boundaries)                        | 14 testes, 14 passando                                                            |
+| `pnpm test` (`infra/**/*.test.mjs`)             | 161 testes, 161 passando                                                          |
+| `pnpm test` (Vitest)                            | csp 18, site-api 83, site 47, precifica 177, reciboja 251                         |
+| `pnpm build`                                    | 3 tarefas; reciboja `csp-estatica: 6 páginas, 7 hashes`                           |
+| E2E (`turbo run test:e2e`, os três apps)        | precifica 130 passed; reciboja 184 passed, 6 skipped; site 203 passed, 13 skipped |
+| `shellcheck infra/servidor/visitas-reciboja.sh` | sem avisos                                                                        |
+| `actionlint .github/workflows/principal.yml`    | sem erros                                                                         |
+
+### T067 — Servidor (2026-12-06)
+
+Hostinger KVM 2, com `nativcode.com.br` e `precifica` no ar. Feito pelo responsável;
+saídas resumidas sem IP.
+
+| Passo                  | Resultado                                                                                                                                                                    |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. DNS                 | `A reciboja` = mesmo IPv4 de `precifica` (consultado de fora); sem `AAAA`                                                                                                    |
+| 0. Levantamento antes  | `~/levantamento-antes-reciboja.txt` (a cópia antiga de `/tmp/nativcode-infra` foi trocada pela desta branch)                                                                 |
+| 4. Certificado         | de fora: CN e SAN `reciboja.nativcode.com.br`, cadeia válida, vence em 2027-03-06                                                                                            |
+| 5. Nginx               | `nginx -t` ok; `nginx -T` `e7cc4497…` → `3170470a…`; lista de arquivos: sai `nativcode-acme-reciboja.conf`, entra `reciboja.nativcode.com.br.conf`                           |
+| 5. Conferência de fora | `http://reciboja…/x?y=1` → 301 `https://reciboja…/x?y=1`; `https://reciboja…/` 404 com HSTS, CSP, XFO, nosniff e `no-cache`; `nativcode.com.br` e `precifica` 200 como antes |
+| 5. Registro            | `tail` do log: só `data método caminho status robô` (ex.: `… GET /404.html 404 1`), sem IP                                                                                   |
+
+| Passo                    | Resultado                                                                                                      |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| 2. Pasta                 | `/srv/nativcode/reciboja` criada (o `estado` abaixo a lê sem erro)                                             |
+| 3. `publicar.mjs`        | `sha256sum` no servidor `b8cc0beab9b77973e4f18661eeeb418bd6473a0d29d96af33fd38d43509aec37`, igual ao da branch |
+| 3. `estado`              | `reciboja`: `no_ar` null, `guardadas` []; `site`, `site-api` e `precifica` com as versões de antes             |
+| 6. logrotate (corrigido) | ver abaixo; `logrotate -d /etc/logrotate.conf` sem `error:` nem `duplicate`                                    |
+| 8. Levantamento "depois" | `diff` com o "antes": só as diferenças esperadas (tabela abaixo)                                               |
+
+Seções que mudaram no `diff` dos levantamentos:
+
+| Seção        | Diferença                                                            | Esperada? |
+| ------------ | -------------------------------------------------------------------- | --------- |
+| cabeçalho    | data                                                                 | sim       |
+| Nginx        | hash do `nginx -T`; `server_name` `reciboja.nativcode.com.br` a mais | sim       |
+| Certificados | `reciboja.nativcode.com.br`, válido até 2027-03-06                   | sim       |
+| Memória      | números de uso                                                       | sim       |
+
+Portas, pm2 (inclusive `nativcode-site-api` e o outro sistema), `sshd`, Node do sistema
+e unidades com falha: sem diferença.
+
+#### Passo 6: duplicidade no logrotate e correção
+
+Com o registro em `/var/log/nginx/reciboja-visitas.log`, o `logrotate -d
+/etc/logrotate.conf` mostrou:
+
+```text
+error: nginx:1 duplicate log entry for /var/log/nginx/reciboja-visitas.log
+error: found error in file nginx, skipping
+```
+
+O `/var/log/nginx/*.log` de `/etc/logrotate.d/nginx` pegava o mesmo arquivo, e o
+logrotate pulava a regra do Nginx inteira. Na hora, o arquivo
+`/etc/logrotate.d/nativcode-reciboja` foi removido, e o mesmo `logrotate -d` voltou sem
+`error:` nem `duplicate`.
+
+Correção, aprovada pelo responsável, com o contrato primeiro:
+
+- O registro mudou para `/var/log/nginx/reciboja/visitas.log`, numa subpasta criada à
+  mão (`root:adm 755`) que o glob do Nginx não alcança.
+- Contrato (`contracts/publicacao.md`), research §17 e quickstart atualizados.
+- Testes antes do código: o caminho novo no Nginx, no logrotate e no script; o registro
+  fora de `/var/log/nginx/*.log`; e nenhum arquivo com o caminho antigo. Vistos falhar
+  (5 falhas).
+- Arquivo do Nginx, `logrotate-reciboja`, `visitas-reciboja.sh` e README ajustados. O
+  README ganhou a criação da pasta no passo 5, a explicação no passo 6, a instrução de
+  desfazer na hora se aparecer `duplicate` e o filtro `error:`, que não casa com o nome
+  `error.log`.
+- No servidor:
+  - a pasta foi criada (`install -d -o root -g adm -m 755 /var/log/nginx/reciboja`);
+  - o arquivo do Nginx foi reinstalado, com `nginx -t` ok, e o `visitas.log` passou a
+    ser criado ali;
+  - o `logrotate-reciboja` foi reinstalado. O `logrotate -d` da regra nova pega
+    `/var/log/nginx/reciboja/visitas.log`, semanal, 53 rotações, e o
+    `logrotate -d /etc/logrotate.conf` saiu vazio;
+  - o log antigo, só com as linhas de teste, foi apagado.
+- Verificação: `pnpm format:check` ok; `pnpm lint` ok; `pnpm test` com boundaries 14/14
+  e `infra/**` 162/162; `shellcheck infra/servidor/*.sh` sem avisos. Mudança só em
+  `infra/` e na spec, sem efeito no build nem nos E2E.
+
+### T068 — Responsável
+
+Pendente: merge e conferências em produção, conforme `infra/README.md`, seção
+"ReciboJá".

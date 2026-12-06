@@ -288,7 +288,11 @@ lighthouse|headless|nativcode-smoke|curl|wget`, `0` para o resto (o user agent n
     é gravado).
   - `log_format reciboja_visitas '$time_iso8601 $request_method $uri $status
 $reciboja_robo';` — sem `$remote_addr`, sem query string, sem referer nem user agent.
-  - `access_log /var/log/nginx/reciboja-visitas.log reciboja_visitas;` no `server` 443.
+  - `access_log /var/log/nginx/reciboja/visitas.log reciboja_visitas;` no `server` 443
+    e `access_log off;` no 80. Subpasta própria porque o logrotate do pacote do Nginx
+    rotaciona `/var/log/nginx/*.log`: com o arquivo direto ali, a regra do ReciboJá
+    duplicava a entrada e o logrotate pulava a do Nginx inteira (visto na T067; o
+    caminho inicial, `/var/log/nginx/reciboja-visitas.log`, foi trocado).
   - logrotate (`infra/servidor/logrotate-reciboja`): semanal, 53 rotações (~1 ano),
     comprimido. Não há dado pessoal no arquivo, então a retenção serve só à série
     histórica.

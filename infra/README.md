@@ -14,6 +14,8 @@ infra/
 ├── servidor/publicar.mjs      # comando forçado da chave da CI (contracts/publicar.md)
 ├── servidor/ecosystem.config.cjs   # pm2 da conta nativcode
 ├── servidor/levantamento.sh   # retrato do servidor, só leitura (research §16)
+├── servidor/visitas-reciboja.sh   # visitas do ReciboJá por dia, só leitura (spec 006)
+├── servidor/logrotate-reciboja    # rotação do registro de visitas do ReciboJá
 └── nginx/                     # um arquivo por domínio + cabeçalhos comuns
 ```
 
@@ -570,6 +572,218 @@ endereços, portas ou nomes do outro sistema.
 **Desfazer**: nada a desfazer (só leitura). Os arquivos `~/levantamento-*.txt` podem ser
 apagados depois do registro.
 
+## ReciboJá
+
+Unidade `reciboja` (spec [006](../specs/006-reciboja-mvp/spec.md),
+`contracts/publicacao.md`): estático como o Precifica, sem pm2, em
+`https://reciboja.nativcode.com.br` (sem `www`), pasta `/srv/nativcode/reciboja`. Os
+passos abaixo valem só para ela; nada muda nas outras unidades nem no outro sistema.
+
+**Ordem obrigatória**: o `publicar.mjs` novo (que aceita `reciboja`) precisa estar
+instalado no servidor **antes** do merge que traz o job `publicar-reciboja`. Sem ele, o
+`receber reciboja` é recusado (código 2) e o job falha, sem afetar as outras unidades.
+Os passos 1 a 6 vêm antes do merge; o 7, depois.
+
+Antes de tudo: o levantamento "antes" (seção "Antes de começar"), guardado como
+`~/levantamento-antes-reciboja.txt`, e os arquivos de `infra/` do commit a publicar
+copiados para `/tmp/nativcode-infra` no servidor, como na preparação.
+
+### 1. DNS
+
+**Fazer**: no painel do domínio, registro `A` `reciboja` → IPv4 do VPS (o mesmo dos
+outros; sem `AAAA`, como eles).
+
+**Conferir**:
+
+```sh
+$ dig +short reciboja.nativcode.com.br A      # o mesmo IPv4 de precifica.nativcode.com.br
+$ dig +short reciboja.nativcode.com.br AAAA   # vazio
+```
+
+**Desfazer**: apagar o registro `A` `reciboja`.
+
+### 2. Pasta
+
+**Fazer**:
+
+```sh
+# install -d -o nativcode -g nativcode -m 755 /srv/nativcode/reciboja
+```
+
+**Conferir**: `# stat -c '%U:%G %a %n' /srv/nativcode/reciboja` → `nativcode:nativcode 755`.
+
+**Desfazer**: `# rmdir /srv/nativcode/reciboja` (vazia antes da primeira publicação).
+
+### 3. Programa de publicação com `reciboja`
+
+**Fazer**: reinstalar o `infra/servidor/publicar.mjs` do commit a publicar, como em
+"Atualizar o programa no servidor" (seção "Rollback"), conferindo o SHA-256:
+
+```sh
+$ shasum -a 256 infra/servidor/publicar.mjs           # no seu computador
+$ scp infra/servidor/publicar.mjs <admin>@<servidor>:/tmp/publicar.mjs
+# install -o root -g root -m 644 /tmp/publicar.mjs /usr/local/lib/nativcode/publicar.mjs && rm /tmp/publicar.mjs
+# sha256sum /usr/local/lib/nativcode/publicar.mjs     # o mesmo hash
+```
+
+**Conferir**:
+
+```sh
+# sudo -u nativcode -H /opt/nativcode/node/bin/node /usr/local/lib/nativcode/publicar.mjs estado
+```
+
+O JSON mostra `"reciboja": { "no_ar": null, … }` e as outras três unidades com as mesmas
+versões de antes.
+
+**Desfazer**: reinstalar o `publicar.mjs` do commit anterior do mesmo jeito (só depois
+de reverter o merge; senão o job `publicar-reciboja` falha).
+
+### 4. Certificado
+
+O `server` 443 do arquivo do ReciboJá aponta para o certificado, então ele vem antes do
+Nginx. Enquanto o arquivo do domínio não está ativo, um `server` temporário só para o
+desafio responde na porta 80 (como no passo 5 da preparação).
+
+**Fazer**:
+
+```sh
+# tee /etc/nginx/conf.d/nativcode-acme-reciboja.conf >/dev/null <<'EOF'
+server {
+    listen 80;
+    listen [::]:80;
+    server_name reciboja.nativcode.com.br;
+    access_log off;
+    location ^~ /.well-known/acme-challenge/ { root /var/www/letsencrypt; default_type text/plain; }
+    location / { return 404; }
+}
+EOF
+# nginx -t && systemctl reload nginx
+# certbot certonly --webroot -w /var/www/letsencrypt --cert-name reciboja.nativcode.com.br \
+    -d reciboja.nativcode.com.br \
+    --deploy-hook 'nginx -t && systemctl reload nginx'
+```
+
+**Conferir**:
+
+```sh
+# certbot certificates                                           # o novo; os outros iguais
+# certbot renew --dry-run --cert-name reciboja.nativcode.com.br  # simulação com sucesso
+```
+
+**Desfazer**: `# certbot delete --cert-name reciboja.nativcode.com.br`;
+`# rm /etc/nginx/conf.d/nativcode-acme-reciboja.conf && nginx -t && systemctl reload nginx`.
+
+### 5. Nginx
+
+O arquivo traz, no topo (contexto `http`), o `map` que marca robôs e o `log_format
+reciboja_visitas`, que grava só data, método, caminho sem consulta, status e "é robô?"
+(nunca IP, user agent, referer ou query string). Se `open_file_cache` estiver ativo no
+`http {}` (passo 6 da preparação), descomente `open_file_cache off;` nele também.
+
+**Fazer**:
+
+```sh
+# nginx -T 2>/dev/null | sha256sum                                   # hash "antes"
+# nginx -T 2>/dev/null | grep '^# configuration file' > ~/nginx-arquivos-antes.txt
+# install -d -o root -g adm -m 755 /var/log/nginx/reciboja          # pasta do registro de visitas
+# install -o root -g root -m 644 /tmp/nativcode-infra/nginx/reciboja.nativcode.com.br.conf /etc/nginx/sites-available/
+# ln -s ../sites-available/reciboja.nativcode.com.br.conf /etc/nginx/sites-enabled/
+# rm /etc/nginx/conf.d/nativcode-acme-reciboja.conf
+# nginx -t && systemctl reload nginx
+```
+
+(Se o servidor usa só `conf.d/`, copie o arquivo para lá.) Recarregue **só** se o
+`nginx -t` passar.
+
+**Conferir** (antes da primeira publicação as páginas dão `404`):
+
+```sh
+# nginx -T 2>/dev/null | sha256sum                                   # mudou
+# nginx -T 2>/dev/null | grep '^# configuration file' | diff ~/nginx-arquivos-antes.txt -
+#   → só entra reciboja.nativcode.com.br.conf (e sai o nativcode-acme-reciboja.conf)
+$ curl -sI 'http://reciboja.nativcode.com.br/x?y=1' | grep -Ei '^(HTTP|location)'   # 301 → https://reciboja.nativcode.com.br/x?y=1
+$ curl -sI https://reciboja.nativcode.com.br/ | grep -Ei '^(HTTP|strict|x-frame)'  # 404 com os cabeçalhos
+$ curl -sI https://nativcode.com.br/ | grep -Ei '^HTTP'                             # como antes
+$ curl -sI https://precifica.nativcode.com.br/ | grep -Ei '^HTTP'                   # como antes
+$ curl -sI http://<domínio do outro sistema>/                                       # como antes
+# tail -n 3 /var/log/nginx/reciboja/visitas.log     # "data método caminho status robô", sem IP
+```
+
+**Desfazer**: `# rm /etc/nginx/sites-enabled/reciboja.nativcode.com.br.conf
+/etc/nginx/sites-available/reciboja.nativcode.com.br.conf && nginx -t && systemctl reload
+nginx`; depois, `# rm -r /var/log/nginx/reciboja`.
+
+### 6. Rotação do registro de visitas
+
+Semanal, 53 rotações (cerca de um ano), comprimido. O registro fica numa subpasta,
+`/var/log/nginx/reciboja/visitas.log`, de propósito: o logrotate do pacote do Nginx
+rotaciona `/var/log/nginx/*.log`, e um mesmo arquivo em duas regras faz o logrotate
+acusar "duplicate log entry" e **pular a regra do Nginx inteira** (o `access.log` e o
+`error.log` do servidor, inclusive os do outro sistema, deixariam de ser rotacionados).
+Foi o que aconteceu na primeira tentativa, com o arquivo direto em `/var/log/nginx/`
+(T067). O segundo `logrotate -d` abaixo confere que não há duplicidade.
+
+**Fazer**:
+
+```sh
+# install -o root -g root -m 644 /tmp/nativcode-infra/servidor/logrotate-reciboja /etc/logrotate.d/nativcode-reciboja
+```
+
+**Conferir**:
+
+```sh
+# logrotate -d /etc/logrotate.d/nativcode-reciboja 2>&1 | grep -Ei 'error:|reciboja'  # sem "error:"
+# logrotate -d /etc/logrotate.conf 2>&1 | grep -Ei 'error:|duplicate'                # vazio
+```
+
+Se o segundo comando mostrar `duplicate` ou `error:`, desfaça na hora (abaixo): a regra
+do Nginx está sendo pulada.
+
+**Desfazer**: `# rm /etc/logrotate.d/nativcode-reciboja` (o registro de visitas fica sem
+rotação; nada mais muda).
+
+### 7. Primeira publicação
+
+Depois do merge, o push na `main` publica a unidade (sem versão no ar, o
+`precisa-publicar` responde "nenhuma versão no ar"). Se o job não rodou ou falhou antes
+do envio: Actions → principal → Run workflow, `acao=publicar`, `unidade=reciboja`.
+
+**Conferir**: no resumo do job, `reciboja` publicado com smoke test `success`; as outras
+unidades "Sem mudança"; e, de fora, `$ node infra/ci/smoke.mjs reciboja`.
+
+**Desfazer**: `reverter reciboja` (seção "Rollback"). Na primeira publicação não há
+versão anterior: tirar o domínio do ar é desfazer o passo 5.
+
+### 8. Levantamento "depois"
+
+Como em "Depois da preparação", comparado com `~/levantamento-antes-reciboja.txt`. Só
+podem mudar: a data; no Nginx, o hash do `nginx -T` e o `server_name`
+`reciboja.nativcode.com.br`; em Certificados, o novo; disco e memória. Qualquer outra
+diferença: pare e use o **desfazer** do passo que a causou.
+
+### Métrica de visitas
+
+Conta carregamentos da página inicial (`GET /` com status `200`), sem robôs, por dia
+(data do registro). Não conta pessoas nem recibos gerados, e robôs que se passam por
+navegador entram na conta. O smoke test se identifica (`User-Agent: nativcode-smoke/1`) e
+não conta.
+
+```sh
+$ scp infra/servidor/visitas-reciboja.sh <admin>@<servidor>:/tmp/
+# sudo bash /tmp/visitas-reciboja.sh          # todo o histórico disponível (até ~1 ano)
+# sudo bash /tmp/visitas-reciboja.sh 30       # os últimos 30 dias, contando hoje
+# visitas ReciboJá (GET / 200, sem robôs) — gerado em 2026-12-20T10:00Z
+2026-12-18 37
+2026-12-19 52
+```
+
+O script só lê `/var/log/nginx/reciboja/visitas.log*` (inclusive os `.gz`). Para
+confirmar que o registro não guarda IP (SC-017):
+
+```sh
+# zcat -f /var/log/nginx/reciboja/visitas.log* | grep -cE '([0-9]{1,3}\.){3}[0-9]{1,3}'   # 0
+```
+
 ## Rollback
 
 Voltar uma unidade à versão anterior é trocar o link `current` para uma versão já
@@ -593,7 +807,8 @@ logo depois do teste.
 Actions → principal → Run workflow, na `main`:
 
 - `acao`: `reverter`;
-- `unidade`: `site`, `site-api` ou `precifica` (um app por vez; `todas` é recusado);
+- `unidade`: `site`, `site-api`, `precifica` ou `reciboja` (um app por vez; `todas` é
+  recusado);
 - `versao`: vazio para a anterior, ou o commit de 40 caracteres de uma versão guardada
   (veja `guardadas` no `estado`).
 
@@ -645,7 +860,7 @@ a `restrict,command="… publicar.mjs"`.
 
 | Pode                                                                    | Não pode                                                                                   |
 | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `estado`, `receber`, `ativar` e `reverter` das 3 unidades               | Abrir um shell ou rodar outro comando (`ls`, `bash` …): "pedido recusado" (2)              |
+| `estado`, `receber`, `ativar` e `reverter` das 4 unidades               | Abrir um shell ou rodar outro comando (`ls`, `bash` …): "pedido recusado" (2)              |
 | Gravar em `/srv/nativcode/<unidade>` e reiniciar o `nativcode-site-api` | Usar unidade, commit ou caractere fora do contrato: recusado (2)                           |
 |                                                                         | Encaminhar portas, agente ou X11 (`restrict`)                                              |
 |                                                                         | Usar `sudo`, ler `/etc/nativcode/` ou mexer no outro sistema, no Nginx ou nos certificados |

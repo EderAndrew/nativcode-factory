@@ -2,7 +2,7 @@
 // Verificação depois de publicar, de fora do servidor (spec 005, research §12;
 // contracts/cabecalhos.md "Endereços" e "Certificado").
 //
-//   node infra/ci/smoke.mjs <site|site-api|precifica>
+//   node infra/ci/smoke.mjs <site|site-api|precifica|reciboja>
 //
 // Confere, para a unidade, status, Content-Type e um texto esperado de cada página, a
 // página 404 do próprio app num endereço inexistente, a saúde do serviço de envio e o
@@ -11,14 +11,17 @@
 // `no-cache`, `/_next/static/` imutável), a `<meta>` de CSP das páginas (scripts só por
 // hash) e os redirecionamentos `http://` e `www` de "Endereços". Até
 // SMOKE_TENTATIVAS (3) tentativas, com SMOKE_INTERVALO_MS (5000) entre elas. Não envia
-// mensagem pelo formulário (FR-013). Só imprime endereços públicos e resultados.
+// mensagem pelo formulário (FR-013). Só imprime endereços públicos e resultados. Toda
+// requisição leva `User-Agent: nativcode-smoke/1` (spec 006, research §17): o Nginx do
+// ReciboJá a marca como robô e ela não conta como visita.
 //
 // SMOKE_FALHAR=<unidade> (variável do ambiente `production`, só para o teste de rollback,
 // quickstart §2): a unidade nomeada procura um texto que não existe e falha.
 //
 // Só para os testes: SMOKE_BASE_SITE, SMOKE_BASE_WWW, SMOKE_BASE_PRECIFICA,
-// SMOKE_BASE_HTTP_SITE, SMOKE_BASE_HTTP_WWW, SMOKE_BASE_HTTP_PRECIFICA (bases dos
-// endereços) e SMOKE_AGORA (relógio, ISO 8601).
+// SMOKE_BASE_RECIBOJA, SMOKE_BASE_HTTP_SITE, SMOKE_BASE_HTTP_WWW,
+// SMOKE_BASE_HTTP_PRECIFICA, SMOKE_BASE_HTTP_RECIBOJA (bases dos endereços) e
+// SMOKE_AGORA (relógio, ISO 8601).
 //
 // Códigos: 0 passou; 1 falhou em todas as tentativas; 2 pedido recusado.
 import { randomBytes } from "node:crypto";
@@ -28,14 +31,23 @@ import tls from "node:tls";
 const DIA = 24 * 60 * 60 * 1000;
 const DIAS_MINIMOS_DO_CERTIFICADO = 14;
 const TEMPO_LIMITE_MS = 10_000;
+const AGENTE = "nativcode-smoke/1";
+/** Opções de todo `fetch` do smoke: sem seguir redirecionamentos, com limite e user agent. */
+const pedido = () => ({
+  redirect: "manual",
+  signal: AbortSignal.timeout(TEMPO_LIMITE_MS),
+  headers: { "User-Agent": AGENTE },
+});
 
 const base = {
   site: process.env.SMOKE_BASE_SITE || "https://nativcode.com.br",
   www: process.env.SMOKE_BASE_WWW || "https://www.nativcode.com.br",
   precifica: process.env.SMOKE_BASE_PRECIFICA || "https://precifica.nativcode.com.br",
+  reciboja: process.env.SMOKE_BASE_RECIBOJA || "https://reciboja.nativcode.com.br",
   httpSite: process.env.SMOKE_BASE_HTTP_SITE || "http://nativcode.com.br",
   httpWww: process.env.SMOKE_BASE_HTTP_WWW || "http://www.nativcode.com.br",
   httpPrecifica: process.env.SMOKE_BASE_HTTP_PRECIFICA || "http://precifica.nativcode.com.br",
+  httpReciboja: process.env.SMOKE_BASE_HTTP_RECIBOJA || "http://reciboja.nativcode.com.br",
 };
 
 /** contracts/cabecalhos.md "Cabeçalhos em toda resposta dos dois domínios". */
@@ -85,6 +97,20 @@ const CONFERENCIAS = {
     certificados: [base.precifica],
     redirecionamentos: [{ de: base.httpPrecifica, para: base.precifica }],
   },
+  // spec 006, contracts/publicacao.md "Smoke test".
+  reciboja: {
+    paginas: [
+      { base: base.reciboja, caminho: "/", status: 200, tipo: HTML, textos: ["Seu recibo pronto em segundos."] },
+      { base: base.reciboja, caminho: "/privacidade/", status: 200, tipo: HTML, textos: ["Privacidade"] },
+      { base: base.reciboja, caminho: "/termos/", status: 200, tipo: HTML, textos: ["Termos de uso"] },
+      // A 404 do app (o Nginx serve /404.html); a 404 genérica do Nginx não tem o nome.
+      { base: base.reciboja, caminho: inexistente, status: 404, tipo: HTML, textos: ["ReciboJá"] },
+      // A fonte que o PDF carrega na hora de gerar: sem ela, não há recibo.
+      { base: base.reciboja, caminho: "/fontes/Inter-Regular.ttf", status: 200, tipo: "", textos: [] },
+    ],
+    certificados: [base.reciboja],
+    redirecionamentos: [{ de: base.httpReciboja, para: base.reciboja }],
+  },
 };
 
 function inteiro(nome, padrao, minimo) {
@@ -97,7 +123,7 @@ function inteiro(nome, padrao, minimo) {
 
 function recusar(mensagem) {
   console.error(`smoke: pedido recusado: ${mensagem}`);
-  console.error("uso: smoke.mjs <site|site-api|precifica>");
+  console.error("uso: smoke.mjs <site|site-api|precifica|reciboja>");
   process.exit(2);
 }
 
@@ -137,7 +163,7 @@ async function conferirPagina({ base: origem, caminho, status, tipo, textos }) {
   let resposta;
   let corpo;
   try {
-    resposta = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(TEMPO_LIMITE_MS) });
+    resposta = await fetch(url, pedido());
     corpo = await resposta.text();
   } catch (erro) {
     return { falha: `${descricao}: sem resposta (${erro.cause?.code ?? erro.name})`, corpo: "" };
@@ -145,13 +171,14 @@ async function conferirPagina({ base: origem, caminho, status, tipo, textos }) {
   const falha = (texto) => ({ falha: texto, corpo });
   const recebido = resposta.headers.get("content-type") ?? "";
   if (resposta.status !== status) return falha(`${descricao}: status ${resposta.status}, esperado ${status}`);
+  // Tipo vazio: qualquer Content-Type (a fonte; o tipo depende do mime.types do Nginx).
   if (!recebido.startsWith(tipo)) return falha(`${descricao}: Content-Type "${recebido}", esperado ${tipo}`);
   const ausente = textos.find((texto) => !corpo.includes(texto));
   if (ausente) return falha(`${descricao}: texto "${ausente}" ausente`);
   const ehHtml = tipo === HTML;
   const problema = conferirCabecalhos(descricao, resposta, ehHtml ? CACHE_HTML : null) ?? (ehHtml ? conferirMetaCsp(descricao, corpo) : null);
   if (problema) return falha(problema);
-  console.log(`  ok ${descricao} ${status} ${tipo}, cabeçalhos${ehHtml ? ", no-cache e <meta> de CSP" : ""}`);
+  console.log(`  ok ${descricao} ${status} ${tipo || recebido}, cabeçalhos${ehHtml ? ", no-cache e <meta> de CSP" : ""}`);
   return { falha: null, corpo };
 }
 
@@ -162,7 +189,7 @@ async function conferirEstatico(origem, corpo) {
   const url = new URL(caminho, origem);
   const descricao = `GET ${url.href}`;
   try {
-    const resposta = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(TEMPO_LIMITE_MS) });
+    const resposta = await fetch(url, pedido());
     await resposta.body?.cancel();
     if (resposta.status !== 200) return `${descricao}: status ${resposta.status}, esperado 200`;
     const problema = conferirCabecalhos(descricao, resposta, CACHE_ESTATICO);
@@ -181,7 +208,7 @@ async function conferirRedirecionamento({ de, para }) {
   const esperado = new URL(caminho, para).href;
   const descricao = `GET ${url.href}`;
   try {
-    const resposta = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(TEMPO_LIMITE_MS) });
+    const resposta = await fetch(url, pedido());
     await resposta.body?.cancel();
     const destino = resposta.headers.get("location") ?? "";
     if (resposta.status !== 301 || destino !== esperado) {

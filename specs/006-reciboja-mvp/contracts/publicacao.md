@@ -39,14 +39,21 @@ $reciboja_robo';` (research §17).
 - `server` 80: ACME em `/.well-known/acme-challenge/` e `301` para HTTPS.
 - `server` 443: `root /srv/nativcode/reciboja/current`, `try_files $uri $uri.html
 $uri/ =404`, `error_page 404 /404.html`, `include nativcode-cabecalhos.conf` em cada
-  `location`, cache igual ao Precifica, `access_log /var/log/nginx/reciboja-visitas.log
+  `location`, cache igual ao Precifica, `access_log /var/log/nginx/reciboja/visitas.log
 reciboja_visitas;`.
+- `server` 80: `access_log off;` (sem ele, herdaria o `combined` do `nginx.conf`, que
+  grava o IP).
+- O log fica numa subpasta (`/var/log/nginx/reciboja/`, `root:adm 755`, criada à mão):
+  o `/var/log/nginx/*.log` do logrotate do pacote do Nginx não a alcança. Com o arquivo
+  direto em `/var/log/nginx/`, as duas regras pegavam o mesmo log e o logrotate pulava o
+  `/etc/logrotate.d/nginx` inteiro ("duplicate log entry"; T067, 2026-12-06).
 - Nenhuma variável `$remote_addr`, `$http_user_agent` (fora do `map`), `$http_referer`
   ou `$args` em formato de log (teste estático).
 
 ## Registros e métrica
 
-- `infra/servidor/logrotate-reciboja` → `/etc/logrotate.d/nativcode-reciboja`: semanal,
+- `infra/servidor/logrotate-reciboja` → `/etc/logrotate.d/nativcode-reciboja`, para
+  `/var/log/nginx/reciboja/visitas.log`: semanal,
   `rotate 53`, `compress`, `delaycompress`, `missingok`, `notifempty`, `create 0640
 www-data adm`, `postrotate` com `nginx -s reopen` só se `nginx -t` passar.
 - `infra/servidor/visitas-reciboja.sh` (bash, `set -euo pipefail`, só leitura):
@@ -58,7 +65,7 @@ www-data adm`, `postrotate` com `nginx -s reopen` só se `nginx -t` passar.
   2026-12-19 52
   ```
 
-  Lê `reciboja-visitas.log*` (inclusive `.gz`), filtra `GET` em `/` com status `200` e
+  Lê `/var/log/nginx/reciboja/visitas.log*` (inclusive `.gz`), filtra `GET` em `/` com status `200` e
   robô `0`, agrupa por data (UTC do log). Sem argumentos: todo o histórico disponível.
 
 ## Workflow (`.github/workflows/principal.yml`)

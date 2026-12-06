@@ -29,6 +29,8 @@ const FORA_DO_PACOTE = {
 const CONTEUDO_MINIMO = {
   site: ["index.html"],
   precifica: ["index.html"],
+  // spec 006, contracts/publicacao.md: páginas legais e a 404 do app.
+  reciboja: ["index.html", "privacidade/index.html", "termos/index.html", "404.html"],
   "site-api": ["package.json", "src/servidor.ts", "node_modules"],
 };
 

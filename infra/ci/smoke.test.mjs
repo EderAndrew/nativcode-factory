@@ -90,6 +90,8 @@ const HTTP_DE = new Map();
  */
 async function servidor(t, rotas, opcoes = {}) {
   const pedidos = [];
+  /** User-Agent de cada pedido (HTTPS e HTTP), na ordem. */
+  const agentes = [];
   let base = "";
   const cabecalhos = (proprios = {}, cache) => {
     const todos = { ...CABECALHOS, "Cache-Control": cache, ...opcoes.cabecalhos, ...proprios };
@@ -105,6 +107,7 @@ async function servidor(t, rotas, opcoes = {}) {
     (req, res) => {
       const caminho = req.url.split("?")[0];
       pedidos.push(caminho);
+      agentes.push(req.headers["user-agent"] ?? "");
       if (caminho.startsWith("/smoke-")) return redirecionar(req, res);
       if (caminho.startsWith("/_next/static/")) {
         const estatico = opcoes.estatico ?? { "Cache-Control": "public, max-age=31536000, immutable" };
@@ -121,6 +124,7 @@ async function servidor(t, rotas, opcoes = {}) {
   );
   const srvHttp = http.createServer((req, res) => {
     pedidos.push(`http:${req.url.split("?")[0]}`);
+    agentes.push(req.headers["user-agent"] ?? "");
     redirecionar(req, res);
   });
   await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
@@ -129,7 +133,7 @@ async function servidor(t, rotas, opcoes = {}) {
   t.after(() => new Promise((ok) => srvHttp.close(ok)));
   base = `https://localhost:${srv.address().port}`;
   HTTP_DE.set(base, `http://localhost:${srvHttp.address().port}`);
-  return { base, pedidos };
+  return { base, pedidos, agentes };
 }
 
 function smoke(unidade, base, env = {}) {
@@ -142,9 +146,11 @@ function smoke(unidade, base, env = {}) {
         SMOKE_BASE_SITE: base,
         SMOKE_BASE_WWW: base,
         SMOKE_BASE_PRECIFICA: base,
+        SMOKE_BASE_RECIBOJA: base,
         SMOKE_BASE_HTTP_SITE: baseHttp,
         SMOKE_BASE_HTTP_WWW: baseHttp,
         SMOKE_BASE_HTTP_PRECIFICA: baseHttp,
+        SMOKE_BASE_HTTP_RECIBOJA: baseHttp,
         SMOKE_INTERVALO_MS: "10",
         ...env,
       },
@@ -330,6 +336,84 @@ test("site-api: GET /api/contato/saude = 200 → 0; outro status → falha", asy
   const r2 = await smoke("site-api", fora.base, { SMOKE_TENTATIVAS: "2" });
   assert.equal(r2.status, 1, r2.saida);
   assert.match(r2.saida, /502/);
+});
+
+/** Respostas do ReciboJá que passam no smoke (spec 006, contracts/publicacao.md). */
+const reciboja = () => ({
+  "/": html("<title>ReciboJá — recibo em PDF</title><h1>Seu recibo pronto em segundos.</h1>"),
+  "/privacidade/": html("<title>Privacidade — ReciboJá</title>"),
+  "/termos/": html("<title>Termos de uso — ReciboJá</title>"),
+  "/fontes/Inter-Regular.ttf": {
+    status: 200,
+    tipo: "font/ttf",
+    corpo: "fonte",
+    cabecalhos: { "Cache-Control": "public, max-age=86400" },
+  },
+  404: naoEncontrada("<title>Página não encontrada — ReciboJá</title>"),
+});
+
+test("reciboja: páginas, legais, 404 do app, fonte do PDF, estático, 301 e certificado → 0", async (t) => {
+  const { base, pedidos } = await servidor(t, reciboja());
+  const r = await smoke("reciboja", base);
+  assert.equal(r.status, 0, r.saida);
+  for (const caminho of ["/", "/privacidade/", "/termos/", "/fontes/Inter-Regular.ttf"]) {
+    assert.ok(pedidos.includes(caminho), caminho);
+  }
+  assert.ok(pedidos.some((p) => p.startsWith("/nao-existe-")));
+  assert.ok(pedidos.some((p) => p.startsWith("/_next/static/")));
+  // Só http:// → https:// (sem www).
+  assert.equal(pedidos.filter((p) => p.startsWith("http:/smoke-")).length, 1);
+  assert.equal(pedidos.filter((p) => p.startsWith("/smoke-")).length, 0);
+  assert.match(r.saida, /certificado/);
+  assert.match(r.saida, /smoke reciboja: ok/);
+});
+
+for (const [descricao, mudar, esperado] of [
+  ["sem o texto da página inicial", (r) => (r["/"] = html("<title>ReciboJá</title>")), /Seu recibo pronto em segundos/],
+  ["sem /termos/", (r) => delete r["/termos/"], /termos/],
+  ["sem /privacidade/", (r) => delete r["/privacidade/"], /privacidade/],
+  ["sem a fonte do PDF", (r) => delete r["/fontes/Inter-Regular.ttf"], /Inter-Regular\.ttf/],
+  ["404 genérico do Nginx", (r) => delete r["404"], /nao-existe-/],
+]) {
+  test(`reciboja: ${descricao} → falha`, async (t) => {
+    const rotas = reciboja();
+    mudar(rotas);
+    const { base } = await servidor(t, rotas);
+    const r = await smoke("reciboja", base, { SMOKE_TENTATIVAS: "1" });
+    assert.equal(r.status, 1, r.saida);
+    assert.match(r.saida, esperado);
+  });
+}
+
+test("reciboja: http:// sem 301 para o mesmo caminho e consulta em https:// → falha", async (t) => {
+  const { base } = await servidor(t, reciboja(), { redirecionar: () => ({ status: 301, location: "https://localhost/" }) });
+  const r = await smoke("reciboja", base, { SMOKE_TENTATIVAS: "1" });
+  assert.equal(r.status, 1, r.saida);
+  assert.match(r.saida, /redireciona/);
+});
+
+test("User-Agent nativcode-smoke/1 em todas as requisições, de todas as unidades", async (t) => {
+  for (const [unidade, rotas] of [
+    ["site", site()],
+    ["site-api", producao()],
+    ["reciboja", reciboja()],
+  ]) {
+    const { base, agentes } = await servidor(t, rotas);
+    const r = await smoke(unidade, base);
+    assert.equal(r.status, 0, `${unidade}: ${r.saida}`);
+    assert.ok(agentes.length > 0);
+    assert.deepEqual([...new Set(agentes)], ["nativcode-smoke/1"], unidade);
+  }
+});
+
+test("SMOKE_FALHAR=reciboja: falha só o reciboja", async (t) => {
+  const { base } = await servidor(t, { ...producao(), ...reciboja() });
+  const env = { SMOKE_FALHAR: "reciboja", SMOKE_TENTATIVAS: "1" };
+  const falha = await smoke("reciboja", base, env);
+  assert.equal(falha.status, 1, falha.saida);
+  assert.match(falha.saida, /SMOKE_FALHAR/);
+  const outra = await smoke("site-api", base, env);
+  assert.equal(outra.status, 0, outra.saida);
 });
 
 test("SMOKE_FALHAR=<unidade>: procura um texto inexistente e falha só para aquela unidade", async (t) => {

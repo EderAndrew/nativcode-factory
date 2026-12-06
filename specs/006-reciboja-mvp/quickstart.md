@@ -67,6 +67,6 @@ Servir o `out/` (`node e2e/serve-static.mjs 4175` no app) e abrir
    ok, outras unidades intactas.
 5. `smoke.mjs reciboja` contra produção; cenários 2, 9, 12 e 14 em produção.
 6. `sudo bash visitas-reciboja.sh` mostra a contagem; `grep -cE '([0-9]{1,3}\.){3}'
-/var/log/nginx/reciboja-visitas.log` = 0 (SC-017).
+/var/log/nginx/reciboja/visitas.log` = 0 (SC-017).
 7. Levantamento "depois" e comparação (outro sistema igual).
 8. Entrada do ReciboJá no site (FR-094), publicada e conferida (SC-018).

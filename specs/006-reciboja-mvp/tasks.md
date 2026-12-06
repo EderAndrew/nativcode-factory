@@ -233,19 +233,19 @@ inválidos; trocar e remover.
 
 ### Testes primeiro
 
-- [ ] T058 [P] Acrescentar casos `reciboja` em `infra/ci/precisa-publicar.test.mjs` (pasta da unidade, dependências `workspace:`, sem mudança) e `infra/ci/empacotar.test.mjs` (arquivos obrigatórios de contracts/publicacao.md)
-- [ ] T059 [P] Acrescentar casos `reciboja` em `infra/ci/smoke.test.mjs` (endereços de contracts/publicacao.md, inclusive `/fontes/Inter-Regular.ttf` e o 301) e o cabeçalho `User-Agent: nativcode-smoke/1` em todas as requisições do smoke
-- [ ] T060 [P] Acrescentar casos `reciboja` em `infra/servidor/publicar.test.mjs` (unidade aceita, conteúdo mínimo, sem pm2) e em `infra/ci/workflow.test.mjs` (job `publicar-reciboja` com `environment: production`, opção no `workflow_dispatch` e no `reverter`, E2E e pacote do novo app no `verificar`)
-- [ ] T061 [P] Escrever `infra/servidor/visitas-reciboja.test.mjs`: o script só lê (mesmas verificações estáticas de `levantamento.test.mjs`), conta `GET /` 200 com robô `0` por data em logs de exemplo (inclusive `.gz`); o arquivo do Nginx não usa `$remote_addr`, `$http_referer`, `$args` nem `$http_user_agent` fora do `map` em `log_format` (contracts/publicacao.md)
+- [x] T058 [P] Acrescentar casos `reciboja` em `infra/ci/precisa-publicar.test.mjs` (pasta da unidade, dependências `workspace:`, sem mudança) e `infra/ci/empacotar.test.mjs` (arquivos obrigatórios de contracts/publicacao.md)
+- [x] T059 [P] Acrescentar casos `reciboja` em `infra/ci/smoke.test.mjs` (endereços de contracts/publicacao.md, inclusive `/fontes/Inter-Regular.ttf` e o 301) e o cabeçalho `User-Agent: nativcode-smoke/1` em todas as requisições do smoke
+- [x] T060 [P] Acrescentar casos `reciboja` em `infra/servidor/publicar.test.mjs` (unidade aceita, conteúdo mínimo, sem pm2) e em `infra/ci/workflow.test.mjs` (job `publicar-reciboja` com `environment: production`, opção no `workflow_dispatch` e no `reverter`, E2E e pacote do novo app no `verificar`)
+- [x] T061 [P] Escrever `infra/servidor/visitas-reciboja.test.mjs`: o script só lê (mesmas verificações estáticas de `levantamento.test.mjs`), conta `GET /` 200 com robô `0` por data em logs de exemplo (inclusive `.gz`); o arquivo do Nginx não usa `$remote_addr`, `$http_referer`, `$args` nem `$http_user_agent` fora do `map` em `log_format` (contracts/publicacao.md)
 
 ### Implementação
 
-- [ ] T062 Implementar a unidade `reciboja` em `infra/ci/precisa-publicar.mjs`, `infra/ci/empacotar.mjs`, `infra/ci/smoke.mjs` e `infra/servidor/publicar.mjs` até T058–T060 (parte de `infra/`) passarem
-- [ ] T063 Escrever `infra/nginx/reciboja.nativcode.com.br.conf` e `infra/servidor/logrotate-reciboja` (contracts/publicacao.md, research §17) e `infra/servidor/visitas-reciboja.sh` até T061 passar; `shellcheck` sem avisos
-- [ ] T064 Atualizar `.github/workflows/principal.yml` (E2E com `--filter=@nativcode/reciboja-web`, `shellcheck` do novo script, pacote e artefato `pacote-reciboja`, job `publicar-reciboja` com grupo `producao-reciboja`, opções do `workflow_dispatch` e do `reverter`) até T060 (parte do workflow) passar; `actionlint` sem erros
-- [ ] T065 Acrescentar a `infra/README.md` a seção "ReciboJá" com os passos de contracts/publicacao.md "Servidor" (fazer, conferir, desfazer), "Métrica de visitas" e a ordem: `publicar.mjs` novo no servidor **antes** do merge
-- [ ] T066 Rodar `pnpm test` (infra incluída), lint, typecheck, build e todos os E2E (`reciboja`, `precifica`, `site`); registrar em `validation.md`
-- [ ] T067 **(responsável)** Levantamento "antes"; DNS, pasta, `publicar.mjs` novo (SHA-256 conferido), certificado, Nginx (`nginx -t`, hash do `nginx -T`), logrotate (`logrotate -d`), conforme `infra/README.md`; colar as saídas de conferência (sem IP nem segredos) em `validation.md`
+- [x] T062 Implementar a unidade `reciboja` em `infra/ci/precisa-publicar.mjs`, `infra/ci/empacotar.mjs`, `infra/ci/smoke.mjs` e `infra/servidor/publicar.mjs` até T058–T060 (parte de `infra/`) passarem
+- [x] T063 Escrever `infra/nginx/reciboja.nativcode.com.br.conf` e `infra/servidor/logrotate-reciboja` (contracts/publicacao.md, research §17) e `infra/servidor/visitas-reciboja.sh` até T061 passar; `shellcheck` sem avisos
+- [x] T064 Atualizar `.github/workflows/principal.yml` (E2E com `--filter=@nativcode/reciboja-web`, `shellcheck` do novo script, pacote e artefato `pacote-reciboja`, job `publicar-reciboja` com grupo `producao-reciboja`, opções do `workflow_dispatch` e do `reverter`) até T060 (parte do workflow) passar; `actionlint` sem erros
+- [x] T065 Acrescentar a `infra/README.md` a seção "ReciboJá" com os passos de contracts/publicacao.md "Servidor" (fazer, conferir, desfazer), "Métrica de visitas" e a ordem: `publicar.mjs` novo no servidor **antes** do merge
+- [x] T066 Rodar `pnpm test` (infra incluída), lint, typecheck, build e todos os E2E (`reciboja`, `precifica`, `site`); registrar em `validation.md`
+- [x] T067 **(responsável)** Levantamento "antes"; DNS, pasta, `publicar.mjs` novo (SHA-256 conferido), certificado, Nginx (`nginx -t`, hash do `nginx -T`), logrotate (`logrotate -d`), conforme `infra/README.md`; colar as saídas de conferência (sem IP nem segredos) em `validation.md`
 - [ ] T068 **(responsável)** Merge; registrar a run: `publicar-reciboja` publicado com smoke ok, demais unidades "sem mudança"; `reverter reciboja` e `publicar reciboja` pelo `workflow_dispatch` com tempos; rollback automático com `SMOKE_FALHAR=reciboja` uma vez (variável apagada depois, como na T036 da spec 005); smoke contra produção; cenários 2, 9, 12 e 14 do quickstart em produção; `visitas-reciboja.sh` com contagem e 0 IPs no log (SC-017); levantamento "depois" comparado; tudo em `validation.md`
 
 ---
