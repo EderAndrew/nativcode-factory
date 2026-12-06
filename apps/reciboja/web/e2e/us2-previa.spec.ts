@@ -148,7 +148,10 @@ test("o PDF baixado tem os mesmos blocos e textos da prévia", async ({
   ]);
 
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Baixar PDF" }).click();
+  await page
+    .locator("#previa")
+    .getByRole("button", { name: "Baixar PDF" })
+    .click();
   const caminho = await (await download).path();
   const pdf = await textoDoPdf(await readFile(caminho));
 

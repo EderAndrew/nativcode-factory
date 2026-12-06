@@ -151,8 +151,8 @@ selecionável, sem cortes, nome correto.
 
 **Independent Test**: repetir US1 em 320 px.
 
-- [ ] T040 [P] [US5] Escrever `apps/reciboja/web/e2e/us5-celular.spec.ts` (projeto `celular`): sem rolagem horizontal em nenhum estado (inclusive com erros e textos longos); "Ver prévia" leva à prévia com foco; barra fixa só enquanto a prévia não está visível e nunca cobre o campo focado nem mensagens; com texto em 200% (como o Precifica), prévia e campos sem rolagem horizontal e documento inteiro visível (FR-044); PDF gerado
-- [ ] T041 [US5] Implementar o layout de uma coluna, o link "Ver prévia" e a barra fixa com espaço reservado de contracts/ui.md "Layout" em `apps/reciboja/web/src/components/acoes.tsx` e `apps/reciboja/web/src/app/page.tsx`, até T040 passar
+- [x] T040 [P] [US5] Escrever `apps/reciboja/web/e2e/us5-celular.spec.ts` (projeto `celular`): sem rolagem horizontal em nenhum estado (inclusive com erros e textos longos); "Ver prévia" leva à prévia com foco; barra fixa só enquanto a prévia não está visível e nunca cobre o campo focado nem mensagens; com texto em 200% (como o Precifica), prévia e campos sem rolagem horizontal e documento inteiro visível (FR-044); PDF gerado
+- [x] T041 [US5] Implementar o layout de uma coluna, o link "Ver prévia" e a barra fixa com espaço reservado de contracts/ui.md "Layout" em `apps/reciboja/web/src/components/acoes.tsx` e `apps/reciboja/web/src/app/page.tsx`, até T040 passar
 
 ---
 

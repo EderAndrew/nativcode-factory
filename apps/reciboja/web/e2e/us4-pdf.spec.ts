@@ -6,7 +6,9 @@ import { CAMPOS, preencherObrigatorios } from "./helpers";
 // estados"; data-model.md EstadoGeracao; research §14). Dados fictícios.
 
 const botaoPdf = (page: Page) =>
-  page.getByRole("button", { name: /^(Baixar PDF|Gerando PDF…)$/ });
+  page
+    .locator("#previa")
+    .getByRole("button", { name: /^(Baixar PDF|Gerando PDF…)$/ });
 const status = (page: Page) => page.locator("p[role=status]");
 const MENSAGEM_FALHA =
   "Não foi possível gerar o PDF. Seus dados continuam aqui.";

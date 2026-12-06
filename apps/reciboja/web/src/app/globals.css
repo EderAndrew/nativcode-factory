@@ -154,6 +154,18 @@ html {
   background-color: var(--fundo);
   color: var(--texto);
   accent-color: var(--primaria);
+  /* Palavras longas quebram em vez de alargar a página, inclusive com texto a 200% em
+     320 px (WCAG 1.4.4 e 1.4.10; US5), como no Precifica. */
+  overflow-wrap: break-word;
+}
+
+/* Itens de grid podem ficar mais estreitos que a palavra mais longa: sem isso, a
+   coluna `auto` cresce até ela e a página rola na horizontal (US5). Na camada base,
+   para que utilitários `min-w-*` continuem valendo. */
+@layer base {
+  .grid > * {
+    min-width: 0;
+  }
 }
 
 /* Foco sempre visível, na cor primária (6:1 sobre o fundo nos dois temas, NFR-008). */

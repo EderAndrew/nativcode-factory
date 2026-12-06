@@ -3,6 +3,7 @@ import { valorPorExtenso } from "../../domain/extenso";
 import { LIMITES } from "../../domain/recibo";
 import { FORMAS_PAGAMENTO, UFS } from "../../domain/tipos";
 import { interpretarValor } from "../../domain/valor";
+import { LinkPrevia } from "../acoes";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Select } from "../ui/select";
@@ -19,8 +20,9 @@ function extensoDoValor(texto: string): string {
 
 export function BlocoPagamento({
   hoje,
+  verPrevia,
   ...bloco
-}: PropsBloco & { readonly hoje: string }) {
+}: PropsBloco & { readonly hoje: string; readonly verPrevia: () => void }) {
   const { valor, erro, alterar, sair } = bloco;
   const outros = valor("formaPagamento") === "outros";
 
@@ -199,6 +201,11 @@ export function BlocoPagamento({
           )}
         </Campo>
       </div>
+      {/* Celular: a prévia fica depois do formulário; uma ação leva até ela (US5). */}
+      <LinkPrevia
+        verPrevia={verPrevia}
+        className="flex min-h-12 w-fit items-center gap-2 font-semibold text-secundaria underline underline-offset-4 lg:hidden [&_svg]:size-5"
+      />
     </section>
   );
 }

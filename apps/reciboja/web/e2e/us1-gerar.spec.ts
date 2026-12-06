@@ -6,7 +6,7 @@ import { CAMPOS, hojeNoNavegador, preencherObrigatorios } from "./helpers";
 // mensagens"). Dados fictícios.
 
 const botaoPdf = (page: Page) =>
-  page.getByRole("button", { name: "Baixar PDF" });
+  page.locator("#previa").getByRole("button", { name: "Baixar PDF" });
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");

@@ -73,7 +73,10 @@ for (const [digitado, esperado] of CENARIOS) {
     await expect(documento(page)).toContainText(`(${minuscula(esperado)})`);
 
     const download = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Baixar PDF" }).click();
+    await page
+      .locator("#previa")
+      .getByRole("button", { name: "Baixar PDF" })
+      .click();
     const pdf = semEspaco(
       await textoDoPdf(await readFile(await (await download).path())),
     );

@@ -100,7 +100,7 @@ export function CabecalhoSecao({
       >
         {numero}
       </span>
-      <div>
+      <div className="min-w-0">
         <h2 id={id} className="text-lg font-semibold text-texto">
           {titulo}
         </h2>

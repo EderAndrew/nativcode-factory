@@ -634,3 +634,67 @@ Meta de 3 s em celular de referência (NFR-004) fica para a T076 (aparelho real)
 | `vitest run` (app)                        | 9 arquivos, 229 testes passando     |
 | `pnpm build` (app)                        | `csp-estatica: 3 páginas, 4 hashes` |
 | `playwright test` (app, os dois projetos) | 78 passed, duas execuções seguidas  |
+
+## Phase 7 — US5: usar pelo celular (T040–T041)
+
+Data: 2026-12-05. Node 24.23.0, pnpm 11.25.0. Skill `modern-web-guidance` consultada
+antes da tela (versão `2026_11_26-0b45137d`): `scroll-position-aware-elements` (barra
+flutuante mostrada só quando útil, espaço reservado embaixo para não cobrir o fim da
+página, cuidado com perda de foco quando o controle some). As consultas de estado de
+rolagem não servem aqui (a condição é "prévia visível", não a posição da rolagem); usado
+o `IntersectionObserver` da estratégia de fallback do guia.
+
+### T040 — `e2e/us5-celular.spec.ts` (projeto `celular`, 320 × 640)
+
+Cenários: sem rolagem horizontal no início, com os 7 erros e com todos os textos no
+limite (sem espaços), inclusive na prévia; "Ver prévia" no bloco 02 → prévia em foco e
+na janela, endereço sem `#`; barra visível no início, some com foco num campo e volta
+ao sair dele, some com a prévia na janela, "Ver prévia" da barra põe o foco na prévia;
+"Baixar PDF" da barra com erros → foco no primeiro inválido, barra oculta, campo e
+mensagem livres, o mesmo ao percorrer outros campos; fim da página com a barra oculta e
+a última nota visível; texto a 200% sem rolagem horizontal no formulário e na prévia,
+documento inteiro na largura e sem corte (`scrollWidth/Height` ≤ `client*`,
+"Assinatura do emitente" dentro da folha) (FR-044); PDF baixado pela barra.
+
+Antes da implementação: 5 falhas de 6. Link e barra inexistentes (timeouts e
+`element(s) not found`) e, **defeito real**, rolagem horizontal com texto a 200% já no
+estado inicial: `scrollWidth` 469 > 320. Ajustes no próprio teste durante a fase:
+`test.skip` passou para o `beforeEach` (o callback de `test.skip` não recebe
+`testInfo`), e o fim do cenário de erros deixou de medir a barra durante a troca do
+`IntersectionObserver` (corrida) e passou a esperar a barra oculta.
+
+### T041 — Implementação
+
+- `acoes.tsx`: o estado da geração virou o hook `useGeracaoPdf`, único na página, usado
+  pelas ações da prévia e pela `BarraAcoes` (as duas mostram "Gerando PDF…" e respeitam
+  o mesmo bloqueio de cliques). `LinkPrevia` (`<a href="#previa">` funciona sem JS; com
+  JS, `scrollIntoView` + `focus`, sem `#` no endereço). `BarraAcoes`: `role=region`
+  "Ações do recibo", fixa embaixo só abaixo de 1024 px (`lg:hidden`), `hidden` quando a
+  prévia está visível ou um campo tem foco, `env(safe-area-inset-bottom)` no padding.
+- `gerador.tsx`: `IntersectionObserver` na prévia; `focus`/`blur` do formulário marcam
+  se o foco está num `input`, `select` ou `textarea`; espaço reservado `pb-24` abaixo de
+  1024 px.
+- `previa.tsx`: `tabIndex={-1}` para receber o foco. `pagamento.tsx`: link "Ver prévia"
+  no fim do bloco 02 (`lg:hidden`).
+- Correção dos 200%: o texto ampliado tem palavras mais largas que os 256 px úteis
+  (ex.: "profissionais" em `text-lg`), e as colunas `auto` dos grids cresciam até elas.
+  `globals.css`: `overflow-wrap: break-word` no `html` (como no Precifica) e
+  `.grid > * { min-width: 0 }` em `@layer base`; colunas `minmax(0, 1fr)` no `<main>`,
+  no gerador e no formulário; `min-w-0` no texto do cabeçalho das seções (item flex).
+- E2E anteriores (`us1`–`us4`): o botão "Baixar PDF" passou a ser localizado dentro de
+  `#previa`, porque no celular a barra tem outro botão com o mesmo nome.
+
+### Verificação da fase
+
+| Verificação                               | Resultado                                                |
+| ----------------------------------------- | -------------------------------------------------------- |
+| `pnpm format:check` (raiz)                | "All matched files use Prettier code style!"             |
+| `pnpm lint` (app)                         | sem erros                                                |
+| `pnpm typecheck` (app)                    | sem erros                                                |
+| `vitest run` (app)                        | 9 arquivos, 229 testes passando                          |
+| `pnpm build` (app)                        | `csp-estatica: 3 páginas, 4 hashes`                      |
+| JS inicial (gzip -9)                      | 8 scripts, 192,0 KB (meta ≤ 200 KB); sem jsPDF           |
+| `playwright test` (app, os dois projetos) | 84 passed, 6 skipped (US5 só no celular), duas execuções |
+
+Pendente para a T076 (responsável): Android e iOS reais (abrir e compartilhar o PDF,
+teclado virtual com a barra).

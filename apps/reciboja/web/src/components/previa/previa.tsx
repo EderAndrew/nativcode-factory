@@ -50,6 +50,7 @@ export function Previa({ documento, children }: PropsPrevia) {
     <aside
       ref={ref}
       id="previa"
+      tabIndex={-1}
       aria-labelledby="previa-titulo"
       data-fixa={cabe ? "" : undefined}
       className="grid gap-5 rounded-xl border border-borda bg-cartao p-5 sm:p-8 lg:data-fixa:sticky lg:data-fixa:top-6"

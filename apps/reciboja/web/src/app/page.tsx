@@ -23,7 +23,7 @@ export default function Inicio() {
           </p>
         </div>
       </header>
-      <main className="mx-auto grid max-w-7xl gap-8 px-4 py-8 sm:px-6 sm:py-12">
+      <main className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-8 px-4 py-8 sm:px-6 sm:py-12">
         <div className="grid max-w-3xl gap-3">
           <p className="text-sm font-semibold text-secundaria">
             Gerador de recibos profissionais
