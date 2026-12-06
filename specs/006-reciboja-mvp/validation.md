@@ -1250,7 +1250,54 @@ Correção, aprovada pelo responsável, com o contrato primeiro:
   e `infra/**` 162/162; `shellcheck infra/servidor/*.sh` sem avisos. Mudança só em
   `infra/` e na spec, sem efeito no build nem nos E2E.
 
-### T068 — Responsável
+### T068 — Produção (parcial, 2026-12-06)
 
-Pendente: merge e conferências em produção, conforme `infra/README.md`, seção
-"ReciboJá".
+PR [#18](https://github.com/EderAndrew/nativcode-factory/pull/18): o `verificar`
+passou e o merge na `main` gerou o commit `a1af037`. Run de publicação:
+[47596951540](https://github.com/EderAndrew/nativcode-factory/actions/runs/47596951540),
+com todos os jobs em `success`.
+
+| Job                  | Decisão (`precisa-publicar`)                                             | Smoke |
+| -------------------- | ------------------------------------------------------------------------ | ----- |
+| `verificar`          | —                                                                        | —     |
+| `publicar-reciboja`  | `sim: reciboja: nenhuma versão no ar`                                    | ok    |
+| `publicar-site-api`  | `sim: … .github/workflows/principal.yml mudou (automação de publicação)` | ok    |
+| `publicar-site`      | `sim: … .github/workflows/principal.yml mudou (automação de publicação)` | ok    |
+| `publicar-precifica` | `sim: … .github/workflows/principal.yml mudou (automação de publicação)` | ok    |
+| `reverter`           | pulado (só no `workflow_dispatch`)                                       | —     |
+
+O `tasks.md` esperava "sem mudança" nas demais unidades. Como este merge muda `infra/`
+e o workflow, a regra de `precisa-publicar` republica todas (contracts/publicacao.md,
+"Publica quando muda"). As três passaram no smoke test.
+
+Smoke contra produção, rodado de fora (`node infra/ci/smoke.mjs reciboja`, tentativa
+1/3, ok):
+
+- `/` 200, com cabeçalhos, `no-cache` e `<meta>` de CSP; arquivo de `/_next/static/`
+  imutável.
+- `/privacidade/` 200 e `/termos/` 200, com cabeçalhos e `<meta>` de CSP.
+- Endereço inexistente: 404 do app.
+- `/fontes/Inter-Regular.ttf` 200 com os cabeçalhos. Sai como
+  `application/octet-stream`, porque o `mime.types` do servidor não conhece `.ttf`; o app
+  lê a fonte como bytes, sem efeito no PDF.
+- `http://…/smoke-…?v=1` → 301 para `https://…/smoke-…?v=1`.
+- Certificado válido até 2027-03-06 (89 dias).
+
+Pendente até a próxima versão do ReciboJá:
+
+- `reverter reciboja` e `publicar reciboja` pelo `workflow_dispatch`, com tempos.
+- Rollback automático com `SMOKE_FALHAR=reciboja`, apagando a variável depois.
+
+Com uma única versão guardada, `reverter` termina com o código 10 ("sem versão
+anterior") e `publicar` do mesmo commit responde "já no ar" (`publicar.mjs`). Nenhum dos
+dois testa a troca. Decisão do responsável: esperar o próximo merge que mude
+`apps/reciboja/web`, `infra/`, o workflow ou um arquivo da raiz. Um merge só de `specs/`
+não conta.
+
+Também pendentes, e possíveis já:
+
+- Cenários 2, 9, 12 e 14 do quickstart em produção.
+- `visitas-reciboja.sh` com a contagem e 0 IPs em `/var/log/nginx/reciboja/visitas.log*`
+  (SC-017).
+
+O levantamento "depois" da T067 já foi comparado, sem mudanças fora do previsto.
