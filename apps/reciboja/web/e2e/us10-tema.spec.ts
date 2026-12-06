@@ -103,7 +103,12 @@ test.describe("sistema escuro", () => {
     await page.goto("/");
     const outra = await context.newPage();
     await outra.goto("/");
+    // Os botões vêm no HTML estático, mas o clique e o ouvinte de `storage` só valem
+    // depois da hidratação: sem esperar, o evento podia chegar antes do ouvinte (CI).
+    await page.waitForLoadState("networkidle");
+    await outra.waitForLoadState("networkidle");
     await botaoTema(page, "escuro").click();
+    await expect.poll(() => salvo(page)).toBe("light");
     await expect.poll(() => fundo(outra)).toBe(FUNDO.claro);
     await expect(botaoTema(outra, "claro")).toBeVisible();
     await outra.close();
