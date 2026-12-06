@@ -75,6 +75,7 @@ Criada incrementalmente, conforme os produtos avançam. Hoje existe:
 
 ```text
 apps/precifica/web                 # @nativcode/precifica-web (Next.js, exportação estática; ADR 0005)
+apps/reciboja/web                  # @nativcode/reciboja-web (Next.js, exportação estática, PDF no navegador; ADR 0009)
 apps/site/web                      # @nativcode/site-web (site institucional; exceção de nome, ADR 0006)
 apps/site/api                      # @nativcode/site-api (envio do formulário de contato; ADR 0007)
 packages/shared/csp-estatica       # @nativcode/shared-csp-estatica (CSP por página no build; spec 005)
@@ -84,19 +85,20 @@ infra/                             # publicação em produção (não é pacote 
 .github/workflows/principal.yml    # única workflow: verificar + publicar/reverter por unidade
 ```
 
-O `build` dos dois apps web roda `next build` e depois `csp-estatica out --form-action …`,
+O `build` dos três apps web roda `next build` e depois `csp-estatica out --form-action …`,
 que grava a CSP de cada página exportada (hashes dos scripts inline). Por isso a CSP vale
 só para o `out/` gerado pelo build completo, não para o `next dev`.
 
 Publicação (spec 005, ADR 0008, `infra/README.md`): em PR para `main` roda só o job
 `verificar`, que nunca lê segredos. Em push na `main`, cada unidade (`site`, `site-api`,
-`precifica`) é empacotada (`infra/ci/empacotar.mjs`) e publicada apenas se mudou desde a
+`precifica`, `reciboja`) é empacotada (`infra/ci/empacotar.mjs`) e publicada apenas se mudou desde a
 versão no ar (`infra/ci/precisa-publicar.mjs`); depois roda o smoke test
 (`infra/ci/smoke.mjs`), e uma falha reverte a unidade. O `workflow_dispatch` aceita
 `publicar` ou `reverter`. No servidor, a chave da CI só executa
 `infra/servidor/publicar.mjs` (comando forçado). Nginx, pm2 e a conta são configurados à
 mão: a CI nunca aplica `infra/` no servidor. As actions ficam fixadas pelo SHA (regra das
-24 h, ADR 0003).
+24 h, ADR 0003). A unidade `reciboja` emenda o ADR 0008 (ADR 0009) e grava um registro
+de visitas sem IP; a contagem diária é `infra/servidor/visitas-reciboja.sh`.
 
 Destino de cada coisa nova:
 
@@ -132,8 +134,8 @@ pnpm clean                                               # artefatos e .turbo/
 
 Tasks do Turborepo (`turbo.json`): `build` (depende de `^build`, outputs `dist/**`),
 `lint`, `typecheck` e `test` (sem dependências entre pacotes), `dev` (sem cache,
-persistente) e `clean` (sem cache). Hoje `@nativcode/precifica-web` e
-`@nativcode/site-web` declaram essas tarefas; o `turbo.json` de cada um acrescenta os
+persistente) e `clean` (sem cache). Hoje `@nativcode/precifica-web`,
+`@nativcode/reciboja-web` e `@nativcode/site-web` declaram essas tarefas; o `turbo.json` de cada um acrescenta os
 outputs `.next/**` e `out/**` e a tarefa `test:e2e` (depende de `build`, sem cache).
 `@nativcode/site-api` declara só `lint`, `typecheck`, `test` e `clean` (TypeScript
 executado direto pelo Node, sem build).
@@ -150,6 +152,7 @@ e os de `infra/**/*.test.mjs`; para rodar só um deles:
 ```sh
 node --test "infra/**/*.test.mjs"                       # todos os testes de infra/
 shellcheck infra/servidor/levantamento.sh               # também roda no job verificar
+shellcheck infra/servidor/visitas-reciboja.sh
 node infra/ci/empacotar.mjs site apps/site/web/out /tmp/site.tar.gz   # + .sha256
 ```
 
@@ -163,6 +166,15 @@ Precifica (Vitest no domínio, Playwright + axe nos E2E):
 pnpm --filter @nativcode/precifica-web exec vitest run src/domain/copy-text.test.ts -t "Cenário 2"
 pnpm exec turbo run test:e2e --filter=@nativcode/precifica-web   # build + E2E (Chromium)
 pnpm --filter @nativcode/precifica-web exec playwright test e2e/us5-copiar.spec.ts --project=celular
+```
+
+ReciboJá (Vitest no domínio e no PDF, com o texto extraído por `pdfjs-dist`; Playwright +
+axe nos E2E, projetos `celular` 320 px e `computador`; porta 4175):
+
+```sh
+pnpm --filter @nativcode/reciboja-web exec vitest run src/domain/extenso.test.ts
+pnpm exec turbo run test:e2e --filter=@nativcode/reciboja-web    # build + E2E (Chromium)
+pnpm --filter @nativcode/reciboja-web exec playwright test e2e/us6-privacidade.spec.ts --project=celular
 ```
 
 Site institucional (Vitest no conteúdo e na renderização, Playwright + axe nos E2E; porta
@@ -189,7 +201,8 @@ pnpm --filter @nativcode/site-api enviar-teste     # envia a mensagem de teste a
 ```
 
 `test:e2e` **não** roda no `pnpm test` da raiz (exige build e navegador). Antes do primeiro
-E2E: `pnpm --filter @nativcode/precifica-web exec playwright install chromium`.
+E2E: `pnpm --filter @nativcode/precifica-web exec playwright install chromium` (o mesmo
+Chromium serve aos três apps).
 
 Antes de declarar uma tarefa concluída: lint, typecheck, testes e build do produto afetado,
 com a saída real verificada.
