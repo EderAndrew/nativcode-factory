@@ -23,7 +23,7 @@ import path from "node:path";
 import { setTimeout as esperar } from "node:timers/promises";
 import { gunzipSync } from "node:zlib";
 
-const UNIDADES = ["site", "site-api", "precifica"];
+const UNIDADES = ["site", "site-api", "precifica", "reciboja"];
 const RE_COMMIT = /^[0-9a-f]{40}$/;
 const RE_SHA256 = /^[0-9a-f]{64}$/;
 const LIMITE_BYTES = 50 * 1024 * 1024;
@@ -44,6 +44,8 @@ const SAUDE_INTERVALO_MS = 250;
 const CONTEUDO_MINIMO = {
   site: { arquivos: ["index.html"], pastas: [] },
   precifica: { arquivos: ["index.html"], pastas: [] },
+  // spec 006: estático como o Precifica, com as páginas legais e a 404 do app.
+  reciboja: { arquivos: ["index.html", "privacidade/index.html", "termos/index.html", "404.html"], pastas: [] },
   "site-api": { arquivos: ["package.json", "src/servidor.ts"], pastas: ["node_modules"] },
 };
 

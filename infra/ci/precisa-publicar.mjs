@@ -22,6 +22,7 @@ const UNIDADES = {
   site: "apps/site/web",
   "site-api": "apps/site/api",
   precifica: "apps/precifica/web",
+  reciboja: "apps/reciboja/web",
 };
 
 /** Arquivos da raiz que mudam o build ou a publicação de todas as unidades. */
@@ -35,7 +36,7 @@ const COMMIT = /^[0-9a-f]{40}$/;
 
 function recusar(mensagem) {
   console.error(`precisa-publicar: pedido recusado: ${mensagem}`);
-  console.error("uso: precisa-publicar.mjs <site|site-api|precifica> <commit-no-ar|-> <commit> [--forcar]");
+  console.error("uso: precisa-publicar.mjs <site|site-api|precifica|reciboja> <commit-no-ar|-> <commit> [--forcar]");
   process.exit(2);
 }
 

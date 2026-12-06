@@ -46,6 +46,7 @@ function ancorasComSegredos() {
 test("o workflow tem os jobs esperados", () => {
   assert.deepEqual(Object.keys(jobs()).sort(), [
     "publicar-precifica",
+    "publicar-reciboja",
     "publicar-site",
     "publicar-site-api",
     "reverter",
@@ -121,4 +122,39 @@ test("publicar-site exige a liberação antes de acessar o servidor (T049)", () 
 
 test("publicar-site usa os passos compartilhados (com a liberação)", () => {
   assert.match(jobs()["publicar-site"], /^ {4}steps: \*passos-de-publicacao$/m);
+});
+
+// ------------------------------------------------------- ReciboJá (spec 006, T060) ---
+
+test("publicar-reciboja: igual ao publicar-precifica, no ambiente production e grupo próprio", () => {
+  const job = jobs()["publicar-reciboja"];
+  assert.ok(job, "job publicar-reciboja ausente");
+  assert.match(job, /^ {4}needs: verificar$/m);
+  assert.match(job, /^ {4}environment: production$/m);
+  assert.match(job, /^ {6}group: producao-reciboja$/m);
+  assert.match(job, /^ {6}cancel-in-progress: false$/m);
+  assert.match(job, /^ {6}UNIDADE: reciboja$/m);
+  assert.match(job, /^ {4}steps: \*passos-de-publicacao$/m);
+  assert.match(job, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(job, /inputs\.unidade == 'todas' \|\| inputs\.unidade == 'reciboja'/);
+});
+
+test("workflow_dispatch e reverter aceitam reciboja", () => {
+  assert.match(texto, /^ {8}options: \[todas, site, site-api, precifica, reciboja\]$/m);
+  const pedido = passoCom(jobs().reverter, "name: Pedido");
+  assert.match(pedido, /site \| site-api \| precifica \| reciboja\) ;;/);
+});
+
+test("verificar: E2E, shellcheck, pacote e artefato do reciboja", () => {
+  const verificar = jobs().verificar;
+  const e2e = passoCom(verificar, "name: E2E");
+  for (const filtro of ["site-web", "precifica-web", "reciboja-web"]) {
+    assert.match(e2e, new RegExp(`--filter=@nativcode/${filtro}\\b`), filtro);
+  }
+  assert.match(verificar, /shellcheck[^\n]*infra\/servidor\/visitas-reciboja\.sh/);
+  assert.match(
+    verificar,
+    /node infra\/ci\/empacotar\.mjs reciboja apps\/reciboja\/web\/out "\$P\/reciboja\/reciboja\.tar\.gz"/,
+  );
+  assert.match(verificar, /name: pacote-reciboja\n {10}path: \$\{\{ runner\.temp \}\}\/pacotes\/reciboja\//);
 });

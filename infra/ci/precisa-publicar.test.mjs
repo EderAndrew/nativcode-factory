@@ -11,7 +11,7 @@ import os from "node:os";
 import path from "node:path";
 
 const SCRIPT = path.join(import.meta.dirname, "precisa-publicar.mjs");
-const UNIDADES = ["site", "site-api", "precifica"];
+const UNIDADES = ["site", "site-api", "precifica", "reciboja"];
 
 const pacote = (name, devDependencies = {}, dependencies = {}) =>
   `${JSON.stringify({ name, private: true, dependencies, devDependencies }, null, 2)}\n`;
@@ -42,6 +42,13 @@ const ESTRUTURA = {
     { "@nativcode/shared-csp-estatica": "workspace:^" },
   ),
   "apps/precifica/web/src/page.tsx": "precifica\n",
+  // As mesmas dependências workspace: do apps/reciboja/web/package.json (spec 006).
+  "apps/reciboja/web/package.json": pacote("@nativcode/reciboja-web", {
+    "@nativcode/eslint-config": "workspace:*",
+    "@nativcode/shared-csp-estatica": "workspace:*",
+    "@nativcode/typescript-config": "workspace:*",
+  }),
+  "apps/reciboja/web/src/page.tsx": "reciboja\n",
   "packages/shared/eslint-config/package.json": pacote("@nativcode/eslint-config"),
   "packages/shared/eslint-config/index.js": "export default [];\n",
   "packages/shared/typescript-config/package.json": pacote("@nativcode/typescript-config"),
@@ -108,8 +115,8 @@ function decisoes(t, arquivos) {
   return resultado;
 }
 
-const todas = { site: "sim", "site-api": "sim", precifica: "sim" };
-const nenhuma = { site: "não", "site-api": "não", precifica: "não" };
+const todas = { site: "sim", "site-api": "sim", precifica: "sim", reciboja: "sim" };
+const nenhuma = { site: "não", "site-api": "não", precifica: "não", reciboja: "não" };
 
 test("sem commit no ar (primeira publicação) → publica", (t) => {
   const { repo, base } = repositorio(t);
@@ -154,6 +161,7 @@ test("mudança só em apps/precifica/web → só precifica", (t) => {
     site: "não",
     "site-api": "não",
     precifica: "sim",
+    reciboja: "não",
   });
 });
 
@@ -162,6 +170,7 @@ test("mudança só em apps/site/api → só site-api (o site não, apesar do dev
     site: "não",
     "site-api": "sim",
     precifica: "não",
+    reciboja: "não",
   });
 });
 
@@ -170,23 +179,35 @@ test("mudança só em apps/site/web → só site", (t) => {
     site: "sim",
     "site-api": "não",
     precifica: "não",
+    reciboja: "não",
+  });
+});
+
+test("mudança só em apps/reciboja/web → só reciboja", (t) => {
+  assert.deepEqual(decisoes(t, { "apps/reciboja/web/src/page.tsx": "v2\n" }), {
+    site: "não",
+    "site-api": "não",
+    precifica: "não",
+    reciboja: "sim",
   });
 });
 
 test("mudança em packages/shared/* → as unidades que declaram a dependência workspace:", (t) => {
-  // typescript-config: declarado pelo site e pelo site-api.
+  // typescript-config: declarado pelo site, pelo site-api e pelo reciboja.
   assert.deepEqual(decisoes(t, { "packages/shared/typescript-config/base.json": '{"a":1}\n' }), {
     site: "sim",
     "site-api": "sim",
     precifica: "não",
+    reciboja: "sim",
   });
 });
 
-test("dependência de produção workspace: (csp-estatica) → só quem a declara", (t) => {
+test("dependência workspace: (csp-estatica, produção ou desenvolvimento) → só quem a declara", (t) => {
   assert.deepEqual(decisoes(t, { "packages/shared/csp-estatica/src/csp.mjs": "export const a = 1;\n" }), {
     site: "não",
     "site-api": "não",
     precifica: "sim",
+    reciboja: "sim",
   });
 });
 
@@ -215,6 +236,14 @@ test("package.json fora da raiz não conta como arquivo da raiz", (t) => {
 
 test("mudança só em specs/** ou docs/** → nenhuma", (t) => {
   assert.deepEqual(decisoes(t, { "specs/005/spec.md": "# v2\n", "docs/adr/0008.md": "# v2\n" }), nenhuma);
+});
+
+test("reciboja sem mudança desde o commit no ar → não publica", (t) => {
+  const { repo, base } = repositorio(t);
+  const commit = commitar(repo, { "apps/precifica/web/src/page.tsx": "v2\n", "specs/005/spec.md": "# v3\n" }, "outra");
+  const r = perguntar(repo, ["reciboja", base, commit]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^não: reciboja: sem mudança/);
 });
 
 test("--forcar (dispatch acao=publicar) → publica mesmo sem mudança", (t) => {

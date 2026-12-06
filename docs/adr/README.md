@@ -62,6 +62,7 @@ mudam a decisão e podem ser feitas diretamente.
 | [0006](0006-institutional-site.md)                  | Site institucional da NativCode          | Aceito | 2026-12-03 |
 | [0007](0007-site-contact-service.md)                | Serviço de envio do contato do site      | Aceito | 2026-12-03 |
 | [0008](0008-production-deploy.md)                   | Publicação em produção e deploy contínuo | Aceito | 2026-12-04 |
+| [0009](0009-reciboja-architecture.md)               | Arquitetura do ReciboJá                  | Aceito | 2026-12-05 |
 
 A arquitetura progressiva (níveis A, B e C) não tem ADR próprio: a decisão já está na
 Constitution, e o README resume e aponta para ela (decisão D2 da spec 001).

@@ -1,0 +1,486 @@
+@import "tailwindcss";
+
+/* Identidade Indigo & Slate (spec "Identidade visual"; plan.md "Identidade visual").
+   Tema pelos guias modern-web-guidance `component-specific-light-dark-theme` e
+   `dark-mode-toggle`, no mesmo padrão do site (research §12):
+   1. Valores brutos de cada tema (`--*-claro`, `--*-escuro`).
+   2. Tokens com `light-dark()`, que segue o `color-scheme` da raiz.
+   3. Sem `light-dark()` (Baseline 2024): fallback por `prefers-color-scheme` e pelo
+      atributo `data-color-scheme` do `<html>`.
+   Contraste de cada par: validation.md, T020. Ajustes em relação à spec:
+   - `--sucesso-claro` #15803D (o #16A34A tem 3,30:1 sobre o card);
+   - `--controle-*` (borda de campo, 3:1 de componente): #64748B / #78859B, porque a
+     borda decorativa `--borda` não chega a 3:1;
+   - `--secundaria-escuro` #A5B4FC (a spec não define o secundário escuro). */
+:root {
+  --primaria-claro: #4f46e5;
+  --primaria-escuro: #818cf8;
+  --primaria-texto-claro: #ffffff;
+  --primaria-texto-escuro: #0f172a;
+  --secundaria-claro: #3730a3;
+  --secundaria-escuro: #a5b4fc;
+  --destaque-claro: #eef2ff;
+  --destaque-escuro: #312e81;
+  --fundo-claro: #f8fafc;
+  --fundo-escuro: #0f172a;
+  --cartao-claro: #ffffff;
+  --cartao-escuro: #1e293b;
+  --texto-claro: #1e1b4b;
+  --texto-escuro: #f8fafc;
+  --texto-suave-claro: #64748b;
+  --texto-suave-escuro: #94a3b8;
+  --borda-claro: #e2e8f0;
+  --borda-escuro: #334155;
+  --controle-claro: #64748b;
+  --controle-escuro: #78859b;
+  --sucesso-claro: #15803d;
+  --sucesso-escuro: #4ade80;
+  --erro-claro: #dc2626;
+  --erro-escuro: #f87171;
+  --aviso-claro: #b45309;
+  --aviso-escuro: #fbbf24;
+
+  /* A base é sempre `light dark` (segue o sistema); o script de tema só fixa o
+     atributo quando há escolha salva. Sem JavaScript, nada quebra. */
+  color-scheme: light dark;
+
+  &[data-color-scheme="dark"] {
+    color-scheme: dark;
+  }
+  &[data-color-scheme="light"] {
+    color-scheme: light;
+  }
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --primaria: light-dark(var(--primaria-claro), var(--primaria-escuro));
+    --primaria-texto: light-dark(
+      var(--primaria-texto-claro),
+      var(--primaria-texto-escuro)
+    );
+    --secundaria: light-dark(var(--secundaria-claro), var(--secundaria-escuro));
+    --destaque: light-dark(var(--destaque-claro), var(--destaque-escuro));
+    --fundo: light-dark(var(--fundo-claro), var(--fundo-escuro));
+    --cartao: light-dark(var(--cartao-claro), var(--cartao-escuro));
+    --texto: light-dark(var(--texto-claro), var(--texto-escuro));
+    --texto-suave: light-dark(
+      var(--texto-suave-claro),
+      var(--texto-suave-escuro)
+    );
+    --borda: light-dark(var(--borda-claro), var(--borda-escuro));
+    --controle: light-dark(var(--controle-claro), var(--controle-escuro));
+    --sucesso: light-dark(var(--sucesso-claro), var(--sucesso-escuro));
+    --erro: light-dark(var(--erro-claro), var(--erro-escuro));
+    --aviso: light-dark(var(--aviso-claro), var(--aviso-escuro));
+  }
+}
+
+/* Fallback sem `light-dark()`: claro por padrão, escuro pela mídia e, por cima, a escolha
+   salva no `<html>`. */
+@supports not (color: light-dark(white, black)) {
+  :root,
+  :root[data-color-scheme="light"] {
+    --primaria: var(--primaria-claro);
+    --primaria-texto: var(--primaria-texto-claro);
+    --secundaria: var(--secundaria-claro);
+    --destaque: var(--destaque-claro);
+    --fundo: var(--fundo-claro);
+    --cartao: var(--cartao-claro);
+    --texto: var(--texto-claro);
+    --texto-suave: var(--texto-suave-claro);
+    --borda: var(--borda-claro);
+    --controle: var(--controle-claro);
+    --sucesso: var(--sucesso-claro);
+    --erro: var(--erro-claro);
+    --aviso: var(--aviso-claro);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-color-scheme="light"]) {
+      --primaria: var(--primaria-escuro);
+      --primaria-texto: var(--primaria-texto-escuro);
+      --secundaria: var(--secundaria-escuro);
+      --destaque: var(--destaque-escuro);
+      --fundo: var(--fundo-escuro);
+      --cartao: var(--cartao-escuro);
+      --texto: var(--texto-escuro);
+      --texto-suave: var(--texto-suave-escuro);
+      --borda: var(--borda-escuro);
+      --controle: var(--controle-escuro);
+      --sucesso: var(--sucesso-escuro);
+      --erro: var(--erro-escuro);
+      --aviso: var(--aviso-escuro);
+    }
+  }
+
+  :root[data-color-scheme="dark"] {
+    --primaria: var(--primaria-escuro);
+    --primaria-texto: var(--primaria-texto-escuro);
+    --secundaria: var(--secundaria-escuro);
+    --destaque: var(--destaque-escuro);
+    --fundo: var(--fundo-escuro);
+    --cartao: var(--cartao-escuro);
+    --texto: var(--texto-escuro);
+    --texto-suave: var(--texto-suave-escuro);
+    --borda: var(--borda-escuro);
+    --controle: var(--controle-escuro);
+    --sucesso: var(--sucesso-escuro);
+    --erro: var(--erro-escuro);
+    --aviso: var(--aviso-escuro);
+  }
+}
+
+/* Utilitários do Tailwind sobre os tokens (`bg-cartao`, `text-texto-suave`…). `inline`
+   mantém a referência à variável, para o `light-dark()` continuar resolvendo. */
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --color-primaria: var(--primaria);
+  --color-primaria-texto: var(--primaria-texto);
+  --color-secundaria: var(--secundaria);
+  --color-destaque: var(--destaque);
+  --color-fundo: var(--fundo);
+  --color-cartao: var(--cartao);
+  --color-texto: var(--texto);
+  --color-texto-suave: var(--texto-suave);
+  --color-borda: var(--borda);
+  --color-controle: var(--controle);
+  --color-sucesso: var(--sucesso);
+  --color-erro: var(--erro);
+  --color-aviso: var(--aviso);
+}
+
+html {
+  background-color: var(--fundo);
+  color: var(--texto);
+  accent-color: var(--primaria);
+  /* Palavras longas quebram em vez de alargar a página, inclusive com texto a 200% em
+     320 px (WCAG 1.4.4 e 1.4.10; US5), como no Precifica. */
+  overflow-wrap: break-word;
+}
+
+/* Itens de grid podem ficar mais estreitos que a palavra mais longa: sem isso, a
+   coluna `auto` cresce até ela e a página rola na horizontal (US5). Na camada base,
+   para que utilitários `min-w-*` continuem valendo. */
+@layer base {
+  .grid > * {
+    min-width: 0;
+  }
+}
+
+/* Foco sempre visível, na cor primária (6:1 sobre o fundo nos dois temas, NFR-008). */
+:focus-visible {
+  outline: 2px solid var(--primaria);
+  outline-offset: 2px;
+}
+
+/* O documento do recibo é sempre branco, inclusive no tema escuro (FR-043, FR-074):
+   `only light` também nos controles nativos que ele contenha; as cores herdadas são
+   declaradas de novo (guia `component-specific-light-dark-theme`). Cores fixas de
+   contracts/documento.md: texto 15,99:1 e secundário 4,76:1 sobre o branco. */
+.documento-recibo {
+  color-scheme: only light;
+  background-color: #ffffff;
+  color: #1e1b4b;
+  accent-color: #4f46e5;
+  --documento-secundario: #64748b;
+  --documento-linha: #e2e8f0;
+  --documento-faixa: #818cf8;
+}
+
+/* Folha da prévia em escala (contracts/documento.md; research §6). A moldura é o
+   contêiner: `1mm = 100cqi / 210` vale em toda a folha, que mantém a proporção A4 e
+   encolhe com a coluna (guia `fluid-scaling`). Sem `clamp()` de propósito: a folha é uma
+   miniatura fiel do PDF; a leitura no celular é pelo zoom do sistema (FR-044). Medidas e
+   espaçamentos iguais aos de `src/domain/layout-pdf.ts`; entrelinha 1,3. Container
+   queries são Baseline amplo (2023): sem fallback. */
+.documento-moldura {
+  container-type: inline-size;
+  border: 1px solid var(--borda);
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.documento-recibo {
+  --mm: calc(100cqi / 210);
+  --pt: calc(var(--mm) * 25.4 / 72);
+  aspect-ratio: 210 / 297;
+  padding: calc(16 * var(--mm)) calc(18 * var(--mm));
+  font-size: calc(10 * var(--pt));
+  line-height: 1.3;
+
+  & [data-exemplo] {
+    color: var(--documento-secundario);
+    font-style: italic;
+  }
+}
+
+.documento-quebra {
+  overflow-wrap: anywhere;
+}
+
+.documento-faixa {
+  height: calc(1.5 * var(--mm));
+  margin-bottom: calc(6 * var(--mm));
+  background-color: var(--documento-faixa);
+}
+
+.documento-rotulo {
+  font-size: calc(7 * var(--pt));
+  font-weight: 600;
+  letter-spacing: calc(0.3 * var(--mm));
+  color: var(--documento-secundario);
+}
+
+.documento-cabecalho {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(4 * var(--mm));
+  margin-bottom: calc(7 * var(--mm));
+  font-size: calc(8 * var(--pt));
+  font-weight: 600;
+  letter-spacing: calc(0.3 * var(--mm));
+}
+
+.documento-logotipo {
+  flex: none;
+  width: auto;
+  height: auto;
+  max-width: calc(48 * var(--mm));
+  max-height: calc(20 * var(--mm));
+  object-fit: contain;
+}
+
+.documento-emitente {
+  flex: 1;
+  min-width: 0;
+}
+
+.documento-numero {
+  flex: none;
+  max-width: calc(40 * var(--mm));
+  margin-left: calc(2 * var(--mm));
+  text-align: right;
+  color: var(--documento-secundario);
+  overflow-wrap: anywhere;
+}
+
+.documento-titulo {
+  margin-bottom: calc(1 * var(--mm));
+  font-size: calc(20 * var(--pt));
+  font-weight: 600;
+}
+
+.documento-local-data {
+  margin-bottom: calc(6 * var(--mm));
+  font-size: calc(9 * var(--pt));
+  color: var(--documento-secundario);
+}
+
+.documento-valor {
+  margin-bottom: calc(6 * var(--mm));
+  padding: calc(5 * var(--mm));
+  /* Mesma borda do PDF (`lib/pdf.ts`: 0,3 mm, raio 2 mm). */
+  border: calc(0.3 * var(--mm)) solid var(--documento-linha);
+  border-radius: calc(2 * var(--mm));
+}
+
+.documento-valor-numero {
+  margin-top: calc(1 * var(--mm));
+  font-size: calc(22 * var(--pt));
+  font-weight: 600;
+}
+
+.documento-valor-extenso {
+  margin-top: calc(0.5 * var(--mm));
+}
+
+.documento-partes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(8 * var(--mm));
+  margin-bottom: calc(6 * var(--mm));
+}
+
+.documento-parte-nome {
+  margin-top: calc(1 * var(--mm));
+  font-size: calc(11 * var(--pt));
+  font-weight: 600;
+}
+
+.documento-parte-documento {
+  font-size: calc(9 * var(--pt));
+  color: var(--documento-secundario);
+}
+
+.documento-declaracao {
+  margin-bottom: calc(5 * var(--mm));
+}
+
+.documento-descricao {
+  margin-top: calc(1 * var(--mm));
+  white-space: pre-line;
+}
+
+.documento-forma {
+  margin-top: calc(2 * var(--mm));
+}
+
+/* Linha de 80 mm centralizada; nome e rótulo usam a largura toda, como no PDF. */
+.documento-assinatura {
+  margin-top: calc(14 * var(--mm));
+  text-align: center;
+
+  &::before {
+    content: "";
+    display: block;
+    width: calc(80 * var(--mm));
+    margin: 0 auto calc(2 * var(--mm));
+    border-top: calc(0.3 * var(--mm)) solid currentColor;
+  }
+}
+
+.documento-assinatura-nome {
+  font-size: calc(9 * var(--pt));
+}
+
+.documento-assinatura-rotulo {
+  font-size: calc(8 * var(--pt));
+  color: var(--documento-secundario);
+}
+
+/* Diálogo de limpeza (guia `dialog`, research §11): a rolagem dentro dele ou sobre o
+   fundo não passa para a página. Aprimoramento progressivo: onde `overscroll-behavior`
+   não vale, `showModal()` já deixa a página inerte. */
+.dialogo-limpeza:modal {
+  overscroll-behavior: contain;
+}
+
+.dialogo-limpeza::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Páginas legais (contracts/ui.md, "Páginas legais"; guia `typography`): entrelinha
+   1,5, parágrafos com `text-wrap: pretty`, títulos com `balance`, links sublinhados
+   (dentro do texto, a cor sozinha não basta). */
+.texto-legal {
+  line-height: 1.5;
+
+  & h2 {
+    margin-top: 2.5rem;
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  & p,
+  & ul {
+    margin-top: 1rem;
+  }
+  & p,
+  & li {
+    text-wrap: pretty;
+  }
+  & ul {
+    padding-inline-start: 1.25rem;
+    list-style: disc;
+  }
+  & li + li {
+    margin-top: 0.5rem;
+  }
+  & a {
+    color: var(--primaria);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  & code {
+    font-size: 0.9em;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Botão de tema: mostra o nome e o ícone do tema exibido (escolha salva ou sistema),
+   sem JavaScript (guia `dark-mode-toggle`). `display: none` tira o outro nome da árvore
+   de acessibilidade. */
+.alternar-tema .tema-escuro {
+  display: none;
+}
+
+:root[data-color-scheme="dark"] .alternar-tema {
+  .tema-claro {
+    display: none;
+  }
+  .tema-escuro {
+    display: inline-flex;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-color-scheme]) .alternar-tema {
+    .tema-claro {
+      display: none;
+    }
+    .tema-escuro {
+      display: inline-flex;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Impressão (contracts/documento.md, "Impressão"; research §6): só o documento, numa
+   folha A4 sem margens do navegador; as margens são as internas do documento, iguais às
+   do PDF. Tudo o que não é o documento nem o contém some (`:has()`, Baseline 2023), e
+   quem o contém perde moldura, espaçamento e grade: a folha começa no canto da página.
+   Assim, o que entrar na página depois (rodapé, diálogo) também fica fora da impressão. */
+@page {
+  size: A4;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+  }
+
+  body :not(:has(.documento-recibo), .documento-recibo, .documento-recibo *) {
+    display: none !important;
+  }
+
+  body :has(.documento-recibo) {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+
+  /* Depois da regra acima e com a mesma especificidade: a largura dela não vale aqui. */
+  body .documento-moldura {
+    width: 210mm !important;
+  }
+
+  .documento-recibo {
+    height: 297mm;
+    break-inside: avoid;
+    /* Faixa, bordas e logotipo saem como na tela, mesmo com "fundos" desligados. */
+    print-color-adjust: exact;
+  }
+}
