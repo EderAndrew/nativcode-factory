@@ -1250,7 +1250,7 @@ Correção, aprovada pelo responsável, com o contrato primeiro:
   e `infra/**` 162/162; `shellcheck infra/servidor/*.sh` sem avisos. Mudança só em
   `infra/` e na spec, sem efeito no build nem nos E2E.
 
-### T068 — Produção (parcial, 2026-12-06)
+### T068 — Produção (2026-12-06)
 
 PR [#18](https://github.com/EderAndrew/nativcode-factory/pull/18): o `verificar`
 passou e o merge na `main` gerou o commit `a1af037`. Run de publicação:
@@ -1283,21 +1283,92 @@ Smoke contra produção, rodado de fora (`node infra/ci/smoke.mjs reciboja`, ten
 - `http://…/smoke-…?v=1` → 301 para `https://…/smoke-…?v=1`.
 - Certificado válido até 2027-03-06 (89 dias).
 
-Pendente até a próxima versão do ReciboJá:
+#### Rollback automático, publicação e reversão manuais (2026-12-06)
 
-- `reverter reciboja` e `publicar reciboja` pelo `workflow_dispatch`, com tempos.
-- Rollback automático com `SMOKE_FALHAR=reciboja`, apagando a variável depois.
+O `workflow_dispatch` publica o `GITHUB_SHA` da `main`. Depois do merge do PR #19
+(`55aa7bb`, só `specs/`), esse commit era diferente do que estava no ar (`a1af037`), com
+o mesmo conteúdo do ReciboJá. Isso deu a segunda versão que faltava para uma troca de
+verdade. A variável `SMOKE_FALHAR` tinha sido criada com o valor `true`, que faria o
+smoke recusar o pedido (código 2) em todas as unidades. Foi corrigida para `reciboja`
+antes do teste e apagada depois.
 
-Com uma única versão guardada, `reverter` termina com o código 10 ("sem versão
-anterior") e `publicar` do mesmo commit responde "já no ar" (`publicar.mjs`). Nenhum dos
-dois testa a troca. Decisão do responsável: esperar o próximo merge que mude
-`apps/reciboja/web`, `infra/`, o workflow ou um arquivo da raiz. Um merge só de `specs/`
-não conta.
+| Teste                                         | Run                                                                                     | Resultado                                                                                                                                                                                         | Job  |
+| --------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| Rollback automático (`SMOKE_FALHAR=reciboja`) | [47598962201](https://github.com/EderAndrew/nativcode-factory/actions/runs/47598962201) | no ar `a1af037` → `receber` e `ativar` `55aa7bb` → smoke "falha provocada" nas 3 tentativas → "Reverter (smoke com falha)": `reverter: no ar` (`a1af037`); job `failure`, outras unidades puladas | —    |
+| Variável apagada                              | —                                                                                       | `gh variable list --env production`: só `SITE_ENVIO_CONFIRMADO`; smoke de fora ok                                                                                                                 | —    |
+| `publicar reciboja` (`workflow_dispatch`)     | [47599515092](https://github.com/EderAndrew/nativcode-factory/actions/runs/47599515092) | `sim: pedido manual`; no ar `a1af037` → `55aa7bb`; smoke ok                                                                                                                                       | 19 s |
+| `reverter reciboja` (sem `versao`)            | [47599922154](https://github.com/EderAndrew/nativcode-factory/actions/runs/47599922154) | `estado` antes `55aa7bb`, depois `a1af037`; `reverter: no ar`; smoke ok                                                                                                                           | 15 s |
 
-Também pendentes, e possíveis já:
+Os tempos são os do job, do início ao fim; a troca em si (`ativar` ou `reverter`) leva
+menos de 2 s nos logs, abaixo de 1 min (quickstart §4). Estado final: `reciboja` em
+`a1af037`, com `55aa7bb` guardado. O conteúdo é o mesmo, e o próximo merge que mudar o
+ReciboJá publica a versão nova pela regra de sempre.
 
-- Cenários 2, 9, 12 e 14 do quickstart em produção.
-- `visitas-reciboja.sh` com a contagem e 0 IPs em `/var/log/nginx/reciboja/visitas.log*`
-  (SC-017).
+#### Cenários em produção e visitas sem IP
+
+Conferidos pelo responsável em 2026-12-06, que informou o resultado sem colar as saídas:
+
+- Cenários 2, 9, 12 e 14 do quickstart em `https://reciboja.nativcode.com.br`: ok.
+- `visitas-reciboja.sh` mostrou a contagem por dia, e
+  `zcat -f /var/log/nginx/reciboja/visitas.log* | grep -cE '([0-9]{1,3}\.){3}[0-9]{1,3}'`
+  deu 0 IPs no registro (SC-017).
 
 O levantamento "depois" da T067 já foi comparado, sem mudanças fora do previsto.
+
+## Phase 15 — Site institucional (T069–T072)
+
+### T069 — Benefício principal (2026-12-06)
+
+Proposto pelo agente com duas alternativas (privacidade; "sem editor de texto nem
+modelo"). O responsável aprovou: **"Valor por extenso escrito para você, pronto para
+baixar ou imprimir."** A frase não repete a descrição de FR-094 ("gratuitamente, sem
+cadastro e em poucos segundos") e destaca o trabalho que o produto poupa.
+
+### T070 — Testes antes (2026-12-06)
+
+- `src/content/derive.test.ts`: o registro real lista `["precifica", "reciboja"]`; a
+  entrada do ReciboJá é igual aos dados de FR-094 (nome, categoria, descrição, benefício
+  aprovado, `gratuito`, `BusinessApplication`, URL, `disponivel`, cor `#4f46e5`, ícone
+  `recibo`) e o link diz "Acessar ReciboJá".
+- `src/components/render.test.tsx`: os `<h3>` da seção são `Precifica`, `ReciboJá`, nessa
+  ordem; o `article#reciboja` tem categoria, "Gratuito", descrição, benefício, a cor, o
+  ícone (`data-icone="recibo"`) e o link `https://reciboja.nativcode.com.br` com o nome
+  acessível "Acessar ReciboJá, site externo", sem `target`; o rodapé lista o ReciboJá.
+- `e2e/us2-produtos.spec.ts`: dois cards, o conteúdo e o ícone do ReciboJá; o card e o
+  rodapé levam a `https://reciboja.nativcode.com.br`.
+- `e2e/seo.spec.ts`: o JSON-LD tem as duas ofertas em `makesOffer`.
+
+Antes do código, `vitest run` do site: **5 failed | 44 passed (49)**, todas as falhas nos
+testes novos ou atualizados. Ficou de fora da T070 o teste
+"estado real: … em makesOffer" do `derive.test.ts`, que também depende do registro: ele
+falhou na primeira rodada da T071 e foi atualizado ali para as duas URLs.
+
+### T071 — Registro e ícone (2026-12-06)
+
+- `IconeProduto` = `"etiqueta-preco" | "recibo"`; `ReciboIcon` em
+  `src/components/icons.tsx` (SVG inline decorativo, `aria-hidden`, como os outros: um
+  recibo com a borda de baixo picotada e três linhas); o card mapeia `recibo` e marca o
+  ícone com `data-icone`. Branco sobre `#4f46e5` dá cerca de 6,3:1, acima dos 3:1 de
+  ícone.
+- Entrada `reciboja` em `src/content/produtos.ts`, depois do Precifica. A chamada
+  "Acessar ReciboJá" já sai do `linkDeAcesso` (`Acessar {nome}`), sem mudança no card
+  além do ícone (research §18). A vitrine do hero continua só com o Precifica.
+- **Ajuste no E2E de US3**: o teste "nenhum pedido de cadastro" procurava "cadastro" no
+  texto da página inicial, e a descrição de FR-094 diz "sem cadastro". Só essa expressão
+  sai do texto antes da busca; as outras proibições ("cadastre-se", "faça login" etc.)
+  continuam valendo.
+
+Verificação (Node 24):
+
+| Comando                                                  | Resultado                                                                                             |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `vitest run` (site)                                      | 5 files, **49 passed**                                                                                |
+| `turbo run lint typecheck --filter=@nativcode/site-web`  | 2 successful                                                                                          |
+| `turbo run test:e2e --filter=@nativcode/site-web`        | 1ª rodada: 2 failed (US3, "cadastro"), 203 passed; depois do ajuste: **205 passed**, 13 skipped       |
+| `pnpm lint && pnpm typecheck && pnpm test && pnpm build` | exit 0; fronteiras 14/14, infra 162/162; builds: site 8 páginas/9 hashes, ReciboJá 6/7, Precifica 3/4 |
+| `pnpm format:check`                                      | ok                                                                                                    |
+
+### T072 — Publicação do site
+
+Pendente (responsável): merge, publicação do `site` com smoke ok, as outras unidades
+"sem mudança", e o card com o link funcionando em produção (SC-018).

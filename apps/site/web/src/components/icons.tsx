@@ -78,3 +78,13 @@ export function EtiquetaPrecoIcon(props: IconProps) {
     </Icon>
   );
 }
+
+/** Recibo com a borda de baixo picotada (ReciboJá, spec 006 FR-094). */
+export function ReciboIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M5 3h14v18l-2.33-1.5L14.33 21 12 19.5 9.67 21l-2.34-1.5L5 21Z" />
+      <path d="M9 8h6M9 12h6M9 16h3" />
+    </Icon>
+  );
+}

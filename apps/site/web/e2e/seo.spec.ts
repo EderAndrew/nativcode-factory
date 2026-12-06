@@ -69,7 +69,7 @@ test.describe("<head> de /", () => {
     expect(bytes.readUInt32BE(20)).toBe(630);
   });
 
-  test("JSON-LD válido, sem email, com o Precifica em makesOffer", async ({
+  test("JSON-LD válido, sem email, com o Precifica e o ReciboJá em makesOffer", async ({
     page,
   }) => {
     const scripts = page.locator('script[type="application/ld+json"]');
@@ -93,6 +93,19 @@ test.describe("<head> de /", () => {
             applicationCategory: "BusinessApplication",
             description:
               "Calcule o preço de venda dos seus produtos considerando custos, taxas e margem de lucro. Simples, rápido e gratuito.",
+          },
+        },
+        {
+          "@type": "Offer",
+          price: "0",
+          priceCurrency: "BRL",
+          itemOffered: {
+            "@type": "WebApplication",
+            name: "ReciboJá",
+            url: "https://reciboja.nativcode.com.br",
+            applicationCategory: "BusinessApplication",
+            description:
+              "Crie recibos profissionais em PDF gratuitamente, sem cadastro e em poucos segundos.",
           },
         },
       ],

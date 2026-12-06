@@ -246,7 +246,7 @@ inválidos; trocar e remover.
 - [x] T065 Acrescentar a `infra/README.md` a seção "ReciboJá" com os passos de contracts/publicacao.md "Servidor" (fazer, conferir, desfazer), "Métrica de visitas" e a ordem: `publicar.mjs` novo no servidor **antes** do merge
 - [x] T066 Rodar `pnpm test` (infra incluída), lint, typecheck, build e todos os E2E (`reciboja`, `precifica`, `site`); registrar em `validation.md`
 - [x] T067 **(responsável)** Levantamento "antes"; DNS, pasta, `publicar.mjs` novo (SHA-256 conferido), certificado, Nginx (`nginx -t`, hash do `nginx -T`), logrotate (`logrotate -d`), conforme `infra/README.md`; colar as saídas de conferência (sem IP nem segredos) em `validation.md`
-- [ ] T068 **(responsável)** Merge; registrar a run: `publicar-reciboja` publicado com smoke ok, demais unidades "sem mudança"; `reverter reciboja` e `publicar reciboja` pelo `workflow_dispatch` com tempos; rollback automático com `SMOKE_FALHAR=reciboja` uma vez (variável apagada depois, como na T036 da spec 005); smoke contra produção; cenários 2, 9, 12 e 14 do quickstart em produção; `visitas-reciboja.sh` com contagem e 0 IPs no log (SC-017); levantamento "depois" comparado; tudo em `validation.md`
+- [x] T068 **(responsável)** Merge; registrar a run: `publicar-reciboja` publicado com smoke ok, demais unidades "sem mudança"; `reverter reciboja` e `publicar reciboja` pelo `workflow_dispatch` com tempos; rollback automático com `SMOKE_FALHAR=reciboja` uma vez (variável apagada depois, como na T036 da spec 005); smoke contra produção; cenários 2, 9, 12 e 14 do quickstart em produção; `visitas-reciboja.sh` com contagem e 0 IPs no log (SC-017); levantamento "depois" comparado; tudo em `validation.md`
 
 ---
 
@@ -254,9 +254,9 @@ inválidos; trocar e remover.
 
 **Purpose**: ReciboJá no portfólio, só depois de verificado em produção (T068).
 
-- [ ] T069 Propor o benefício principal do ReciboJá; **(responsável)** aprovar o texto; registrar em `validation.md`
-- [ ] T070 Escrever o teste antes: atualizar os testes do site que dependem do registro (`apps/site/web/src/content/*.test.ts` e E2E de produtos) para esperar dois produtos e o card do ReciboJá com nome, categoria, descrição, link `https://reciboja.nativcode.com.br` e "Acessar ReciboJá"; vê-los falhar
-- [ ] T071 Acrescentar o ícone `"recibo"` ao tipo `IconeProduto` e ao componente de ícone do site, e a entrada do ReciboJá em `apps/site/web/src/content/produtos.ts` (FR-094, research §18), até T070 passar; rodar lint, typecheck, test, build e E2E do site; registrar em `validation.md`
+- [x] T069 Propor o benefício principal do ReciboJá; **(responsável)** aprovar o texto; registrar em `validation.md`
+- [x] T070 Escrever o teste antes: atualizar os testes do site que dependem do registro (`apps/site/web/src/content/*.test.ts` e E2E de produtos) para esperar dois produtos e o card do ReciboJá com nome, categoria, descrição, link `https://reciboja.nativcode.com.br` e "Acessar ReciboJá"; vê-los falhar
+- [x] T071 Acrescentar o ícone `"recibo"` ao tipo `IconeProduto` e ao componente de ícone do site, e a entrada do ReciboJá em `apps/site/web/src/content/produtos.ts` (FR-094, research §18), até T070 passar; rodar lint, typecheck, test, build e E2E do site; registrar em `validation.md`
 - [ ] T072 **(responsável)** Merge; registrar a publicação do `site` (smoke ok, demais "sem mudança") e o card com link funcionando em produção (SC-018)
 
 ---

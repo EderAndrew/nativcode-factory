@@ -67,14 +67,33 @@ describe("secaoProdutos", () => {
     expect(secaoProdutos([])).toEqual({ estado: "vazia" });
   });
 
-  it("com o registro real (Precifica disponivel, spec 005 FR-027), lista o Precifica", () => {
+  it("com o registro real (Precifica, spec 005 FR-027; ReciboJá, spec 006 FR-094), lista os dois na ordem", () => {
     const precifica = produtos.find((p) => p.id === "precifica");
     expect(precifica?.situacao).toBe("disponivel");
     expect(precifica?.url).toBe("https://precifica.nativcode.com.br");
     const secao = secaoProdutos(produtos);
     expect(secao.estado === "lista" && secao.produtos.map((p) => p.id)).toEqual(
-      ["precifica"],
+      ["precifica", "reciboja"],
     );
+  });
+
+  it("o ReciboJá no registro real tem os dados de FR-094 (spec 006)", () => {
+    const reciboja = produtos.find((p) => p.id === "reciboja");
+    expect(reciboja).toEqual({
+      id: "reciboja",
+      nome: "ReciboJá",
+      categoria: "Documentos e produtividade",
+      descricao:
+        "Crie recibos profissionais em PDF gratuitamente, sem cadastro e em poucos segundos.",
+      beneficio:
+        "Valor por extenso escrito para você, pronto para baixar ou imprimir.",
+      gratuito: true,
+      categoriaAplicacao: "BusinessApplication",
+      url: "https://reciboja.nativcode.com.br",
+      situacao: "disponivel",
+      identidade: { cor: "#4f46e5", icone: "recibo" },
+    });
+    expect(reciboja && linkDeAcesso(reciboja).texto).toBe("Acessar ReciboJá");
   });
 });
 
@@ -216,11 +235,12 @@ describe("registro de teste com dois produtos (US7)", () => {
     });
   });
 
-  it("estado real: o Precifica em makesOffer e nunca com email (spec 004; spec 005 FR-027)", () => {
+  it("estado real: o Precifica e o ReciboJá em makesOffer e nunca com email (spec 004; spec 005 FR-027; spec 006 FR-094)", () => {
     const dados = dadosEstruturados(site, produtos);
     expect(dados).not.toHaveProperty("email");
     expect(dados.makesOffer?.map((o) => o.itemOffered.url)).toEqual([
       "https://precifica.nativcode.com.br",
+      "https://reciboja.nativcode.com.br",
     ]);
   });
 
