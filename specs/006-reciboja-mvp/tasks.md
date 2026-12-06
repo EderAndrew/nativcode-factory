@@ -210,8 +210,8 @@ inválidos; trocar e remover.
 
 **Independent Test**: sistema claro/escuro, troca, recarregar, armazenamento bloqueado.
 
-- [ ] T053 [P] [US10] Escrever `apps/reciboja/web/e2e/us10-tema.spec.ts`: `colorScheme` do sistema respeitado na primeira pintura (sem piscar: atributo presente antes da hidratação); troca lembrada após recarregar; com `localStorage` lançando erro (via `addInitScript`), a troca funciona sem erro no console; o documento continua com fundo branco no tema escuro; axe sem violações no tema escuro
-- [ ] T054 [US10] Implementar `apps/reciboja/web/src/components/theme-script.ts` (script inline mínimo com `try/catch`, chave `reciboja-tema`, `data-model.md` Preferência de tema), `apps/reciboja/web/src/components/theme-toggle.tsx` (dois estados, texto acessível, evento `storage`) e o script no `<head>` de `layout.tsx`, conferindo o hash na CSP do build; até T053 passar
+- [x] T053 [P] [US10] Escrever `apps/reciboja/web/e2e/us10-tema.spec.ts`: `colorScheme` do sistema respeitado na primeira pintura (sem piscar: atributo presente antes da hidratação); troca lembrada após recarregar; com `localStorage` lançando erro (via `addInitScript`), a troca funciona sem erro no console; o documento continua com fundo branco no tema escuro; axe sem violações no tema escuro
+- [x] T054 [US10] Implementar `apps/reciboja/web/src/components/theme-script.ts` (script inline mínimo com `try/catch`, chave `reciboja-tema`, `data-model.md` Preferência de tema), `apps/reciboja/web/src/components/theme-toggle.tsx` (dois estados, texto acessível, evento `storage`) e o script no `<head>` de `layout.tsx`, conferindo o hash na CSP do build; até T053 passar
 
 **Checkpoint**: todas as histórias entregues localmente.
 

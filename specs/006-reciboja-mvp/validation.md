@@ -939,3 +939,64 @@ preso manual nem tratamento de `Esc`. `closedby` não usado (research §11).
 | `vitest run` (app)                        | 251 testes, 251 passando                                  |
 | `pnpm build` (app)                        | `csp-estatica: 3 páginas, 4 hashes`                       |
 | `playwright test` (app, os dois projetos) | 136 passed, 6 skipped (US5 só no celular), três execuções |
+
+## Phase 12 — US10: escolher o tema (T053–T054)
+
+Ambiente: Node v24.23.0, pnpm 11.25.0, base `67d092c`. Skill `modern-web-guidance`
+consultada (versão `2026_11_26-0b45137d`): guia `dark-mode-toggle`. Aplicados script
+inline mínimo antes da primeira pintura, com `try/catch` no `localStorage`; chave
+removida ao voltar ao tema do sistema (a divergência só é avaliada na troca); evento
+`storage` para sincronizar abas; `<meta name="color-scheme" content="light dark">`; CSS
+que funciona sem JavaScript. Como no site, o CSS lê o atributo `data-color-scheme` do
+`<html>` em vez do conteúdo do `<meta>` (research §12).
+
+### T053 — teste primeiro (`us10-tema.spec.ts`)
+
+- Antes da implementação (build da Phase 11): "14 failed, 6 passed". Passavam os
+  testes do documento branco e do axe nos temas do sistema.
+- Sistema escuro: abre escuro, sem escolha salva. A troca para claro grava `light`,
+  mantém dados e prévia (E25), vale depois de recarregar, e voltar ao escuro remove a
+  chave. A escolha feita em outra aba é aplicada pelo evento `storage`. O documento
+  continua com fundo `#FFFFFF` e texto `#1E1B4B`.
+- Armazenamento bloqueado (`Storage.prototype` lançando `SecurityError` via
+  `addInitScript`): as trocas funcionam na visita; ao recarregar, vale o sistema;
+  nenhum `pageerror` nem erro no console.
+- Sistema claro: a escolha do escuro é gravada. Com a escolha salva e os bundles
+  `_next/static/**/*.js` bloqueados, o `<html>` já tem `data-color-scheme="dark"` e o
+  fundo escuro: o tema certo vem antes da hidratação, sem piscar.
+- axe sem violações nos temas claro e escuro do sistema e no escuro escolhido com o
+  sistema claro. Neste último, o teste espera o fim das transições de cor
+  (`document.getAnimations()`). Sem isso, o axe media cores intermediárias da
+  transição (por exemplo 2,72:1).
+
+### T054 — implementação
+
+- `components/theme-script.ts`: `CHAVE_TEMA = "reciboja-tema"` e `SCRIPT_TEMA`, constante.
+- `components/theme-toggle.tsx`: botão de dois estados, com os nomes "Usar tema escuro"
+  e "Usar tema claro" e os ícones sol e lua. O CSS (`globals.css`, `.alternar-tema`)
+  mostra o nome do tema exibido sem depender da hidratação; `display: none` tira o
+  outro nome da árvore de acessibilidade. A falha de escrita no armazenamento é
+  ignorada (FR-073).
+- `app/layout.tsx`: `viewport.colorScheme = "light dark"`, `SCRIPT_TEMA` no `<head>` e
+  `suppressHydrationWarning` no `<html>`. `app/page.tsx`: botão no cabeçalho, ao lado
+  do selo "Gratuito e sem cadastro".
+- CSP: o `csp-estatica` passou de 4 para 5 hashes. O hash
+  `sha256-DHuvOaHdC+RPJ2S0L0puTnje7rw9DaXGb6S0LAnbWY8=` do script está na CSP de
+  `out/index.html`, e o script está dentro do `<head>`.
+- Lint: a regra `no-restricted-syntax` contra `dangerouslySetInnerHTML` (research §15)
+  acusou o script. **Exceção autorizada pelo responsável** em 2026-12-05 (opção 1): um
+  `eslint-disable-next-line no-restricted-syntax` só nessa linha de `layout.tsx`, com a
+  justificativa. `SCRIPT_TEMA` é uma constante do código, sem texto do usuário. A regra
+  continua valendo no resto do app.
+
+### Verificação da fase
+
+| Verificação                               | Resultado                                    |
+| ----------------------------------------- | -------------------------------------------- |
+| `pnpm format:check` (raiz)                | "All matched files use Prettier code style!" |
+| `pnpm lint` (app)                         | sem erros                                    |
+| `pnpm typecheck` (app)                    | sem erros                                    |
+| `vitest run` (app)                        | 251 testes, 251 passando                     |
+| `pnpm build` (app)                        | `csp-estatica: 3 páginas, 5 hashes`          |
+| `us10-tema.spec.ts`, `--repeat-each=3`    | 60 passed                                    |
+| `playwright test` (app, os dois projetos) | 156 passed, 6 skipped (US5 só no celular)    |

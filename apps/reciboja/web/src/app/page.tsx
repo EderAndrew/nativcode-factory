@@ -1,8 +1,8 @@
 import { Gerador } from "../components/gerador";
 import { IconeCadeado, IconeRecibo } from "../components/icones";
+import { ThemeToggle } from "../components/theme-toggle";
 
-// Página principal (contracts/ui.md, "Estrutura e textos"). Tema, limpeza e rodapé
-// entram nas histórias seguintes.
+// Página principal (contracts/ui.md, "Estrutura e textos"). O rodapé entra na T057.
 export default function Inicio() {
   return (
     <>
@@ -17,10 +17,13 @@ export default function Inicio() {
             </span>
             ReciboJá
           </a>
-          <p className="flex items-center gap-2 text-sm text-texto-suave">
-            <IconeCadeado className="size-4" />
-            Gratuito e sem cadastro
-          </p>
+          <div className="flex items-center gap-3">
+            <p className="flex items-center gap-2 text-sm text-texto-suave">
+              <IconeCadeado className="size-4" />
+              Gratuito e sem cadastro
+            </p>
+            <ThemeToggle />
+          </div>
         </div>
       </header>
       <main className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-8 px-4 py-8 sm:px-6 sm:py-12">
