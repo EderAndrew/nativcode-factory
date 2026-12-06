@@ -1283,16 +1283,26 @@ Smoke contra produção, rodado de fora (`node infra/ci/smoke.mjs reciboja`, ten
 - `http://…/smoke-…?v=1` → 301 para `https://…/smoke-…?v=1`.
 - Certificado válido até 2027-03-06 (89 dias).
 
-Pendente até a próxima versão do ReciboJá:
+#### Rollback automático, publicação e reversão manuais (2026-12-06)
 
-- `reverter reciboja` e `publicar reciboja` pelo `workflow_dispatch`, com tempos.
-- Rollback automático com `SMOKE_FALHAR=reciboja`, apagando a variável depois.
+O `workflow_dispatch` publica o `GITHUB_SHA` da `main`. Depois do merge do PR #19
+(`55aa7bb`, só `specs/`), esse commit era diferente do que estava no ar (`a1af037`), com
+o mesmo conteúdo do ReciboJá. Isso deu a segunda versão que faltava para uma troca de
+verdade. A variável `SMOKE_FALHAR` tinha sido criada com o valor `true`, que faria o
+smoke recusar o pedido (código 2) em todas as unidades. Foi corrigida para `reciboja`
+antes do teste e apagada depois.
 
-Com uma única versão guardada, `reverter` termina com o código 10 ("sem versão
-anterior") e `publicar` do mesmo commit responde "já no ar" (`publicar.mjs`). Nenhum dos
-dois testa a troca. Decisão do responsável: esperar o próximo merge que mude
-`apps/reciboja/web`, `infra/`, o workflow ou um arquivo da raiz. Um merge só de `specs/`
-não conta.
+| Teste                                         | Run                                                                                     | Resultado                                                                                                                                                                                         | Job  |
+| --------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| Rollback automático (`SMOKE_FALHAR=reciboja`) | [47598962201](https://github.com/EderAndrew/nativcode-factory/actions/runs/47598962201) | no ar `a1af037` → `receber` e `ativar` `55aa7bb` → smoke "falha provocada" nas 3 tentativas → "Reverter (smoke com falha)": `reverter: no ar` (`a1af037`); job `failure`, outras unidades puladas | —    |
+| Variável apagada                              | —                                                                                       | `gh variable list --env production`: só `SITE_ENVIO_CONFIRMADO`; smoke de fora ok                                                                                                                 | —    |
+| `publicar reciboja` (`workflow_dispatch`)     | [47599515092](https://github.com/EderAndrew/nativcode-factory/actions/runs/47599515092) | `sim: pedido manual`; no ar `a1af037` → `55aa7bb`; smoke ok                                                                                                                                       | 19 s |
+| `reverter reciboja` (sem `versao`)            | [47599922154](https://github.com/EderAndrew/nativcode-factory/actions/runs/47599922154) | `estado` antes `55aa7bb`, depois `a1af037`; `reverter: no ar`; smoke ok                                                                                                                           | 15 s |
+
+Os tempos são os do job, do início ao fim; a troca em si (`ativar` ou `reverter`) leva
+menos de 2 s nos logs, abaixo de 1 min (quickstart §4). Estado final: `reciboja` em
+`a1af037`, com `55aa7bb` guardado. O conteúdo é o mesmo, e o próximo merge que mudar o
+ReciboJá publica a versão nova pela regra de sempre.
 
 Também pendentes, e possíveis já:
 
