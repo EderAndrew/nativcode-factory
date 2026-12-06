@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 
 import type { ErroLogotipo, Logotipo } from "../../domain/tipos";
 import { processarLogotipo } from "../../lib/logotipo";
@@ -32,6 +32,13 @@ export function ControleLogotipo({ logotipo, alterar }: PropsLogotipo) {
   const entrada = useRef<HTMLInputElement>(null);
   // Só o último arquivo escolhido vale, mesmo que um anterior termine depois.
   const pedido = useRef(0);
+  // Ao sair (limpar recria o formulário), um arquivo ainda em processamento é ignorado.
+  useEffect(() => {
+    const pedidos = pedido;
+    return () => {
+      pedidos.current++;
+    };
+  }, []);
 
   async function escolher(evento: ChangeEvent<HTMLInputElement>) {
     const arquivo = evento.target.files?.[0];

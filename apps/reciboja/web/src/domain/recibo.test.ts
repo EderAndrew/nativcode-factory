@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   estadoInicial,
   montarRecibo,
+  noEstadoInicial,
   nomeDoArquivo,
   validarRecibo,
 } from "./recibo";
@@ -53,6 +54,48 @@ describe("estadoInicial", () => {
     expect(
       estado.emitenteNome + estado.valor + estado.formaPagamento + estado.uf,
     ).toBe("");
+  });
+});
+
+describe("noEstadoInicial", () => {
+  const LOGO = {
+    dataUrl: "data:image/png;base64,",
+    largura: 1,
+    altura: 1,
+    nome: "a.png",
+  };
+
+  it("estado inicial, mesmo com erros à mostra (FR-068)", () => {
+    expect(noEstadoInicial(estadoInicial(HOJE), HOJE)).toBe(true);
+    expect(
+      noEstadoInicial(
+        {
+          ...estadoInicial(HOJE),
+          tentouGerar: true,
+          tocados: new Set(["emitenteNome"]),
+        },
+        HOJE,
+      ),
+    ).toBe(true);
+  });
+
+  it.each([
+    ["um texto", { emitenteNome: "João" }],
+    ["só espaços", { descricao: "  " }],
+    ["a forma de pagamento", { formaPagamento: "pix" as const }],
+    ["a UF", { uf: "SP" as const }],
+    ["o número", { numero: "001" }],
+    ["outra data", { data: "2026-12-04" }],
+    ["a data vazia", { data: "" }],
+    ["o logotipo", { logotipo: LOGO }],
+  ])("%s já é um dado (FR-067)", (_, mudanca) => {
+    expect(noEstadoInicial({ ...estadoInicial(HOJE), ...mudanca }, HOJE)).toBe(
+      false,
+    );
+  });
+
+  it("formulário preenchido não está no estado inicial", () => {
+    expect(noEstadoInicial(preenchido(), HOJE)).toBe(false);
   });
 });
 

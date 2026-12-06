@@ -199,8 +199,8 @@ inválidos; trocar e remover.
 
 **Independent Test**: limpar com e sem dados; cancelar; estado inicial restaurado.
 
-- [ ] T051 [P] [US9] Escrever `apps/reciboja/web/e2e/us9-limpar.spec.ts`: com dados, "Limpar" abre o diálogo com foco em "Cancelar"; Cancelar e `Esc` não mudam nada e devolvem o foco; "Limpar dados" restaura o estado inicial de data-model.md (data de hoje, logotipo removido, prévia com exemplos) e foca o primeiro campo; no estado inicial, limpa sem diálogo; axe sem violações com o diálogo aberto
-- [ ] T052 [US9] Implementar `apps/reciboja/web/src/components/confirmar-limpeza.tsx` (`<dialog>` de contracts/ui.md e research §11, CSS de `overscroll-behavior`) e a ação de limpar no `gerador.tsx` (comparação com o estado inicial de `data-model.md` EstadoFormulario, `data-model.md` EstadoFormulario.logotipo volta a `null` e o anterior é liberado), até T051 passar
+- [x] T051 [P] [US9] Escrever `apps/reciboja/web/e2e/us9-limpar.spec.ts`: com dados, "Limpar" abre o diálogo com foco em "Cancelar"; Cancelar e `Esc` não mudam nada e devolvem o foco; "Limpar dados" restaura o estado inicial de data-model.md (data de hoje, logotipo removido, prévia com exemplos) e foca o primeiro campo; no estado inicial, limpa sem diálogo; axe sem violações com o diálogo aberto
+- [x] T052 [US9] Implementar `apps/reciboja/web/src/components/confirmar-limpeza.tsx` (`<dialog>` de contracts/ui.md e research §11, CSS de `overscroll-behavior`) e a ação de limpar no `gerador.tsx` (comparação com o estado inicial de `data-model.md` EstadoFormulario, `data-model.md` EstadoFormulario.logotipo volta a `null` e o anterior é liberado), até T051 passar
 
 ---
 

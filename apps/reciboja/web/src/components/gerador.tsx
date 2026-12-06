@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useReducer,
+  useRef,
   useState,
   useSyncExternalStore,
   type FocusEvent,
@@ -13,11 +14,13 @@ import { hojeLocal } from "../domain/data";
 import {
   errosDoFormulario,
   montarRecibo,
+  noEstadoInicial,
   nomeDoArquivo,
   validarRecibo,
 } from "../domain/recibo";
 import type { NomeCampo } from "../domain/tipos";
 import { Acoes, BarraAcoes, useGeracaoPdf } from "./acoes";
+import { ConfirmarLimpeza } from "./confirmar-limpeza";
 import { ID_CAMPO, ORDEM_CAMPOS, type PropsBloco } from "./formulario/campo";
 import { criarEstado, formularioEfetivo, reduzir } from "./formulario/estado";
 import { mensagemDeErro } from "./formulario/mensagens";
@@ -70,6 +73,10 @@ export function Gerador() {
   const [anuncio, setAnuncio] = useState("");
   const previaVisivel = usePreviaVisivel();
   const [campoEmFoco, setCampoEmFoco] = useState(false);
+  const confirmacao = useRef<HTMLDialogElement>(null);
+  // Cada limpeza recria o formulário: o estado interno dos controles (mensagem e
+  // pedido pendente do logotipo) volta ao inicial junto com os dados.
+  const [limpezas, setLimpezas] = useState(0);
 
   const formulario = formularioEfetivo(estado, hoje);
   const erros = errosDoFormulario(formulario, hoje);
@@ -116,12 +123,31 @@ export function Gerador() {
     };
   }
 
-  const geracao = useGeracaoPdf({ preparar, anunciar });
+  const { reiniciar, ...geracao } = useGeracaoPdf({ preparar, anunciar });
 
   /** Imprime só com dados válidos; com erros, mostra-os como "Baixar PDF". */
   function imprimir() {
     if (preparar()) window.print();
   }
+
+  /** Volta ao estado inicial (FR-064–FR-066); o logotipo anterior fica sem referência. */
+  function limparDados() {
+    despachar({ tipo: "limpar" });
+    reiniciar();
+    setLimpezas((n) => n + 1);
+  }
+
+  /** Com dados, pede confirmação (FR-067); no estado inicial, limpa direto (FR-068). */
+  function limpar() {
+    if (hoje && noEstadoInicial(formulario, hoje)) limparDados();
+    else confirmacao.current?.showModal();
+  }
+
+  // Depois de limpar, o foco vai ao primeiro campo (spec US9, cenário 2). Roda depois
+  // de o navegador devolver o foco a "Limpar" ao fechar o diálogo.
+  useEffect(() => {
+    if (limpezas > 0) document.getElementById(ID_CAMPO.emitenteNome)?.focus();
+  }, [limpezas]);
 
   // Foco num campo do formulário esconde a barra fixa (teclado virtual, campo e
   // mensagem nunca cobertos).
@@ -138,10 +164,14 @@ export function Gerador() {
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-8 pb-24 lg:grid-cols-[minmax(0,55fr)_minmax(0,45fr)] lg:items-start lg:pb-0">
+      {/* Em duas colunas, o formulário não serve de âncora de rolagem
+          (`overflow-anchor`): um erro que surge acima da janela rolaria a página e
+          tiraria as ações da prévia de debaixo do ponteiro no meio do clique. */}
       <form
+        key={limpezas}
         noValidate
         aria-label="Dados do recibo"
-        className="grid grid-cols-[minmax(0,1fr)] gap-10 rounded-xl border border-borda bg-cartao p-5 sm:p-8"
+        className="grid grid-cols-[minmax(0,1fr)] gap-10 rounded-xl border border-borda bg-cartao p-5 sm:p-8 lg:[overflow-anchor:none]"
         onSubmit={(e) => e.preventDefault()}
         onFocus={focoEntrou}
         onBlur={focoSaiu}
@@ -161,7 +191,7 @@ export function Gerador() {
       </form>
 
       <Previa documento={hoje ? montarRecibo(formulario, hoje) : null}>
-        <Acoes {...geracao} imprimir={imprimir} />
+        <Acoes {...geracao} imprimir={imprimir} limpar={limpar} />
       </Previa>
 
       <BarraAcoes
@@ -169,6 +199,8 @@ export function Gerador() {
         visivel={!previaVisivel && !campoEmFoco}
         verPrevia={verPrevia}
       />
+
+      <ConfirmarLimpeza ref={confirmacao} limpar={limparDados} />
 
       <p id="anuncio" role="status" className="sr-only">
         {anuncio}

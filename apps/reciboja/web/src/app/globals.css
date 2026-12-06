@@ -349,6 +349,18 @@ html {
   color: var(--documento-secundario);
 }
 
+/* Diálogo de limpeza (guia `dialog`, research §11): a rolagem dentro dele ou sobre o
+   fundo não passa para a página. Aprimoramento progressivo: onde `overscroll-behavior`
+   não vale, `showModal()` já deixa a página inerte. */
+.dialogo-limpeza:modal {
+  overscroll-behavior: contain;
+}
+
+.dialogo-limpeza::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

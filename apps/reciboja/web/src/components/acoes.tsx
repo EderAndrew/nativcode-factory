@@ -5,7 +5,12 @@ import { useRef, useState, type MouseEvent, type Ref } from "react";
 import type { EstadoGeracao, ReciboDocumento } from "../domain/tipos";
 import { baixar } from "../lib/baixar";
 import { gerarPdf, preCarregarPdf } from "../lib/pdf";
-import { IconeBaixar, IconeImpressora, IconeOlho } from "./icones";
+import {
+  IconeBaixar,
+  IconeDesfazer,
+  IconeImpressora,
+  IconeOlho,
+} from "./icones";
 import { Button, buttonVariants } from "./ui/button";
 
 // Ações do recibo (contracts/ui.md, "Ações e estados" e "Layout"). "Baixar PDF": valida;
@@ -41,7 +46,10 @@ export interface GeracaoPdf {
 export function useGeracaoPdf({
   preparar,
   anunciar,
-}: PropsGeracao): GeracaoPdf {
+}: PropsGeracao): GeracaoPdf & {
+  /** Volta a "ocioso" (ao limpar), exceto durante uma geração. */
+  readonly reiniciar: () => void;
+} {
   const [geracao, setGeracao] = useState<EstadoGeracao>("ocioso");
   const gerando = useRef(false);
   const preCarregado = useRef(false);
@@ -75,7 +83,11 @@ export function useGeracaoPdf({
     }
   }
 
-  return { geracao, baixarPdf, preCarregar };
+  function reiniciar() {
+    if (!gerando.current) setGeracao("ocioso");
+  }
+
+  return { geracao, baixarPdf, preCarregar, reiniciar };
 }
 
 function BotaoPdf({
@@ -104,12 +116,17 @@ function BotaoPdf({
 
 /**
  * Ações junto à prévia. "Imprimir" (secundária) valida como "Baixar PDF" e só então
- * abre a impressão do navegador (FR-058, FR-062); cancelar não muda nada.
+ * abre a impressão do navegador (FR-058, FR-062); cancelar não muda nada. "Limpar"
+ * recomeça o recibo, com confirmação se houver dados (FR-063–FR-068).
  */
 export function Acoes({
   imprimir,
+  limpar,
   ...geracao
-}: GeracaoPdf & { readonly imprimir: () => void }) {
+}: GeracaoPdf & {
+  readonly imprimir: () => void;
+  readonly limpar: () => void;
+}) {
   const botao = useRef<HTMLButtonElement>(null);
 
   return (
@@ -123,6 +140,10 @@ export function Acoes({
       >
         <IconeImpressora />
         Imprimir
+      </Button>
+      <Button type="button" variant="ghost" className="w-full" onClick={limpar}>
+        <IconeDesfazer />
+        Limpar
       </Button>
       {geracao.geracao === "falhou" && (
         <div className="grid gap-2 rounded-lg border border-erro p-3 text-sm text-texto">

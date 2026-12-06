@@ -60,7 +60,8 @@ test("na impressão só o documento aparece, em A4 (210 × 297 mm), no canto da 
   ).toBeHidden();
   await expect(page.locator("header")).toBeHidden();
   await expect(page.locator("footer")).toBeHidden();
-  await expect(page.locator("h1")).toBeHidden();
+  // Nenhum título: nem o da página nem o do diálogo de limpeza (fechado).
+  await expect(page.locator("h1:visible")).toHaveCount(0);
   await expect(page.getByText("Prévia do recibo")).toBeHidden();
   await expect(page.getByText("1 página · Formato A4")).toBeHidden();
   await expect(

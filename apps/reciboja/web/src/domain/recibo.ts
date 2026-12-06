@@ -56,6 +56,35 @@ export function estadoInicial(hoje: string): EstadoFormulario {
   };
 }
 
+/** Campos que são dados do recibo (data-model.md, `EstadoFormulario`). */
+const CAMPOS_DE_DADOS = [
+  "emitenteNome",
+  "emitenteDocumento",
+  "pagadorNome",
+  "pagadorDocumento",
+  "valor",
+  "formaPagamento",
+  "formaOutros",
+  "descricao",
+  "data",
+  "cidade",
+  "uf",
+  "numero",
+  "logotipo",
+] as const satisfies readonly (keyof EstadoFormulario)[];
+
+/**
+ * O formulário está no estado inicial (FR-068)? Compara só os dados: textos, data e
+ * logotipo. Erros à mostra (`tocados`, `tentouGerar`) não são dados.
+ */
+export function noEstadoInicial(
+  formulario: EstadoFormulario,
+  hoje: string,
+): boolean {
+  const inicial = estadoInicial(hoje);
+  return CAMPOS_DE_DADOS.every((campo) => formulario[campo] === inicial[campo]);
+}
+
 function escolha<T extends string>(
   texto: string,
   opcoes: readonly T[],

@@ -877,3 +877,65 @@ preferCSSPageSize: true })` no Chromium com todos os obrigatórios e logotipo �
 | `vitest run` (app)                        | 241 testes, 241 passando                                  |
 | `pnpm build` (app)                        | `csp-estatica: 3 páginas, 4 hashes`                       |
 | `playwright test` (app, os dois projetos) | 126 passed, 6 skipped (US5 só no celular), três execuções |
+
+## Phase 11 — US9: começar um novo recibo (T051–T052)
+
+Ambiente: Node v24.23.0, pnpm 11.25.0, base `d23cca0`. Skill `modern-web-guidance`
+consultada (versão `2026_11_26-0b45137d`): guia `dialog`. Aplicados `<dialog>` modal
+aberto com `showModal()`, `aria-labelledby` no `h1`, `autofocus` na ação segura
+("Cancelar"), `<form method="dialog">`, `returnValue` lido no `close` e zerado, CSS de
+`overscroll-behavior` em `dialog:modal` e `::backdrop`; sem `role`, `aria-modal`, foco
+preso manual nem tratamento de `Esc`. `closedby` não usado (research §11).
+
+### T051 — teste primeiro (`us9-limpar.spec.ts`)
+
+- Antes da implementação (build da Phase 10): "PASS (0) FAIL (10)".
+- Com dados (todos os obrigatórios, número, outra data e logotipo): "Limpar" abre o
+  diálogo "Limpar o recibo?" com o texto do contrato e foco em "Cancelar"; "Cancelar" e
+  `Esc` fecham sem mudar nada e devolvem o foco a "Limpar"; um `Esc` depois de reabrir
+  não reaproveita uma escolha antiga.
+- "Limpar dados" (com erros à mostra antes): textos e seleções vazios, data de hoje,
+  logotipo removido (prévia e controle), selo "Dados de exemplo" de volta, nenhum
+  `aria-invalid="true"`, foco em "Nome ou razão social" do emitente; o mesmo arquivo de
+  logotipo pode ser escolhido de novo.
+- No estado inicial (inclusive depois de escrever e apagar), limpa sem diálogo; só um
+  logotipo ou só outra data já pedem confirmação.
+- axe sem violações com o diálogo aberto.
+
+### T052 — implementação
+
+- `domain/recibo.ts`: `noEstadoInicial(formulario, hoje)` compara só os dados (textos,
+  data e logotipo) com `estadoInicial(hoje)`; erros à mostra não contam. 10 testes novos
+  em `recibo.test.ts`.
+- `confirmar-limpeza.tsx`: o `<dialog>` acima; `globals.css`: `overscroll-behavior` do
+  diálogo. Fechado, ele já fica fora da impressão (regra da Phase 10).
+- `gerador.tsx`: `limpar()` limpa direto no estado inicial ou abre o diálogo;
+  `limparDados()` despacha `limpar` (`EstadoFormulario.logotipo` volta a `null` e o
+  `data:` URL anterior fica sem referência), volta a geração a "ocioso" e recria o
+  formulário (`key`), zerando o estado interno dos controles; um efeito põe o foco no
+  primeiro campo depois de o navegador devolvê-lo a "Limpar". `logotipo.tsx` ignora um
+  arquivo ainda em processamento quando o controle sai.
+- `acoes.tsx`: botão "Limpar" (variante `ghost`, ícone de desfazer) depois de
+  "Imprimir".
+- Defeito encontrado pelo teste no projeto "computador" ("5 failed" em
+  `--repeat-each=5`): esvaziar o primeiro campo e clicar em "Limpar" não fazia nada. O
+  `blur` no `mousedown` mostra o erro acima da janela; a ancoragem de rolagem do
+  Chromium, ancorada no formulário, rola a página e tira o botão de debaixo do ponteiro
+  antes do `mouseup` (o botão não se mexe sem rolagem: medido 1235,5 px antes e depois
+  do `blur`). Correção: `overflow-anchor: none` no formulário a partir de 1024 px (as
+  colunas ficam lado a lado; no celular a ancoragem continua útil). Depois: "PASS (30)
+  FAIL (0)" em `--repeat-each=3`.
+- `us8-imprimir.spec.ts`: o diálogo trouxe um segundo `h1`; a conferência passou de
+  `locator("h1")` (modo estrito) para nenhum `h1:visible`, cobrindo também o título do
+  diálogo.
+
+### Verificação da fase
+
+| Verificação                               | Resultado                                                 |
+| ----------------------------------------- | --------------------------------------------------------- |
+| `pnpm format:check` (raiz)                | "All matched files use Prettier code style!"              |
+| `pnpm lint` (app)                         | sem erros                                                 |
+| `pnpm typecheck` (app)                    | sem erros                                                 |
+| `vitest run` (app)                        | 251 testes, 251 passando                                  |
+| `pnpm build` (app)                        | `csp-estatica: 3 páginas, 4 hashes`                       |
+| `playwright test` (app, os dois projetos) | 136 passed, 6 skipped (US5 só no celular), três execuções |
