@@ -9,7 +9,7 @@ const botaoPdf = (page: Page) =>
   page
     .locator("#previa")
     .getByRole("button", { name: /^(Baixar PDF|Gerando PDF…)$/ });
-const status = (page: Page) => page.locator("p[role=status]");
+const status = (page: Page) => page.locator("#anuncio");
 const MENSAGEM_FALHA =
   "Não foi possível gerar o PDF. Seus dados continuam aqui.";
 /** A mensagem visível junto às ações (a região `role=status` repete o texto). */

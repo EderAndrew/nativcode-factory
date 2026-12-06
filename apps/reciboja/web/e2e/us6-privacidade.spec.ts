@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 
 import {
   expect,
@@ -12,8 +13,14 @@ import { CAMPOS, textoDoPdf } from "./helpers";
 
 // US6 — proteger minhas informações (spec US6, E11; FR-045 a FR-047; contracts/ui.md).
 // Nenhum dado do recibo sai do dispositivo nem fica guardado. Valores únicos e
-// fictícios, para que qualquer vazamento seja reconhecível. O logotipo entra na T046 e
-// o botão "Imprimir" na US8: aqui a impressão é emulada pela mídia `print`.
+// fictícios, para que qualquer vazamento seja reconhecível; o logotipo (T046) também:
+// nem os bytes do arquivo nem o `data:` URL reencodado aparecem em requisições
+// (SC-004, NFR-016). O botão "Imprimir" chega na US8: aqui a impressão é emulada pela
+// mídia `print`.
+
+const LOGOTIPO = fileURLToPath(
+  new URL("./fixtures/transparente.png", import.meta.url),
+);
 
 const VALORES = {
   emitenteNome: "Quixabeira Vandresen Tolstoi",
@@ -52,6 +59,28 @@ function formasProibidas(): string[] {
     formas.add(palavra.toUpperCase());
   }
   return [...formas];
+}
+
+/**
+ * Trechos do logotipo: bytes do arquivo (como texto latin1 e em base64) e do PNG
+ * reencodado (`data:` URL). Trechos do meio, longe dos cabeçalhos comuns a todo PNG.
+ */
+async function formasDoLogotipo(dataUrl: string): Promise<string[]> {
+  const arquivo = await readFile(LOGOTIPO);
+  const base64 = dataUrl.slice(dataUrl.indexOf(",") + 1);
+  const meio = (s: string, n: number) =>
+    s.slice(Math.floor(s.length / 2) - n / 2, Math.floor(s.length / 2) + n / 2);
+  const trechos = [
+    "data:image/png;base64,",
+    meio(base64, 48),
+    meio(arquivo.toString("base64"), 48),
+  ];
+  // Também codificados para URL (`+`, `/` e `=` do base64 mudam).
+  return [
+    ...trechos,
+    ...trechos.map(encodeURIComponent),
+    meio(arquivo.toString("latin1"), 32),
+  ];
 }
 
 interface Registro {
@@ -159,6 +188,13 @@ test("fluxo completo: nenhum dado do recibo sai pela rede, nada vai para outra o
   const origem = new URL(page.url()).origin;
 
   await preencherTudo(page);
+  await page.locator("#logotipo").setInputFiles(LOGOTIPO);
+  const logo = page
+    .locator("#previa")
+    .getByRole("img", { name: "Logotipo do emitente" });
+  await expect(logo).toBeVisible();
+  const dataUrl = (await logo.getAttribute("src")) ?? "";
+  expect(dataUrl).toMatch(/^data:image\/png;base64,/);
   const texto = await baixarPdf(page);
   expect(texto).toContain(VALORES.pagadorNome);
 
@@ -177,12 +213,18 @@ test("fluxo completo: nenhum dado do recibo sai pela rede, nada vai para outra o
   const registros = await lerRede();
 
   expect(registros.length).toBeGreaterThan(0);
-  const proibidas = formasProibidas();
-  const vazamentos = registros.flatMap((r) =>
-    proibidas
-      .filter((forma) => r.conteudo.includes(forma))
-      .map((forma) => `${r.metodo} ${r.url}: ${forma}`),
-  );
+  const proibidas = [
+    ...formasProibidas(),
+    ...(await formasDoLogotipo(dataUrl)),
+  ];
+  // Um `data:` URL não é transmitido: o próprio endereço é o conteúdo, no dispositivo.
+  const vazamentos = registros
+    .filter((r) => !r.url.startsWith("data:"))
+    .flatMap((r) =>
+      proibidas
+        .filter((forma) => r.conteudo.includes(forma))
+        .map((forma) => `${r.metodo} ${r.url}: ${forma}`),
+    );
   expect(vazamentos).toEqual([]);
 
   const externas = registros

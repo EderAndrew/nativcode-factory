@@ -749,3 +749,84 @@ Nada a corrigir: T042 não apontou falhas. `grep` em `apps/reciboja/web/src`:
 | `vitest run` (app)                        | 229 testes, 229 passando                                 |
 | `pnpm build` (app)                        | `csp-estatica: 3 páginas, 4 hashes`                      |
 | `playwright test` (app, os dois projetos) | 92 passed, 6 skipped (US5 só no celular), três execuções |
+
+## Phase 9 — US7: personalizar com logotipo (T044–T048)
+
+Ambiente: Node v24.23.0, pnpm 11.25.0, base `1d9792d`.
+
+Já existiam antes desta fase, sem mudança: o desenho da imagem em `layoutPdf` (contida
+em 48 × 20 mm, testes de T023), o `addImage` PNG em `lib/pdf.ts`, o `<img>` em
+`previa/documento.tsx` (classe `.documento-logotipo`) e a ação `logotipo` do redutor.
+
+### T044 — fixtures
+
+`apps/reciboja/web/e2e/fixtures/`, geradas por script descartável (PNG em Node puro com
+`zlib`; JPEG com `sips`; WebP com `cwebp -q 80`). Conferidas com `file` e com
+`identificarImagem`:
+
+| Arquivo            | `file`                                | `identificarImagem`                  |
+| ------------------ | ------------------------------------- | ------------------------------------ |
+| `transparente.png` | PNG 300 × 120, RGBA                   | png 300 × 120                        |
+| `foto.jpg`         | JPEG 400 × 300 (com EXIF)             | jpeg 400 × 300                       |
+| `logo.webp`        | WebP VP8 400 × 300                    | webp 400 × 300                       |
+| `largo.png`        | PNG 1200 × 40                         | png 1200 × 40                        |
+| `alto.png`         | PNG 40 × 800                          | png 40 × 800                         |
+| `logo.svg`         | SVG                                   | `formato`                            |
+| `texto.png`        | texto UTF-8                           | `formato`                            |
+| `truncado.png`     | PNG 200 × 100 (só assinatura e IHDR)  | png 200 × 100 (falha ao decodificar) |
+| `gigante.png`      | PNG 7000 × 100 (só assinatura e IHDR) | `dimensoes`                          |
+
+O arquivo de 3 MB é gerado no próprio teste (`Buffer.alloc`).
+
+### T045 / T047 — domínio (`imagem.test.ts`, `imagem.ts`)
+
+- Antes da implementação: `vitest run src/domain/imagem.test.ts` → "Test Files 1
+  failed (1)" (módulo `./imagem` inexistente).
+- Depois: "Tests 12 passed (12)". Cobre PNG `IHDR`; JPEG SOF0 depois de EXIF, SOF2 com
+  bytes de preenchimento, DHT (C4) não confundido com SOF; WebP `VP8`, `VP8L`, `VP8X`;
+  SVG (com e sem BOM), texto, GIF, vazio e RIFF/WAV → `formato`; cabeçalhos cortados,
+  primeiro chunk ≠ IHDR, JPEG sem SOF, chunk WebP desconhecido, dimensão zero →
+  `corrompido`; 6001 px, 7000 px, 5000 × 5000 (25 MP), VP8L 16384 px, VP8X 16 M px →
+  `dimensoes`; `dimensoesFinais` (lado maior ≤ 1000 px, nunca zero).
+
+### T046 — E2E (`us7-logotipo.spec.ts`, extensão de `us6-privacidade.spec.ts`)
+
+- Antes da implementação (build sem o controle), projeto `computador`: "14 failed".
+- `imagensDoPdf` (em `e2e/helpers.ts`) lê, com `pdfjs-dist`, a matriz em vigor em cada
+  `paintImageXObject` e devolve o tamanho de cada imagem em mm.
+- US6: o fluxo completo carrega `transparente.png`; nenhuma requisição (exceto `data:`,
+  que não é transmissão) contém `data:image/png;base64,`, trechos do meio do `data:` URL
+  ou do arquivo em base64 (também codificados para URL) ou trecho dos bytes do arquivo.
+  Mutação temporária (`fetch("/x?l=" + encodeURIComponent(dataUrl))` em `logotipo.tsx`,
+  desfeita em seguida, `git diff` vazio): o teste falhou nos dois projetos ("2 failed"),
+  listando `GET http://127.0.0.1:4175/x?l=data%3Aimage%2Fpng%3Bbase64%2C…`.
+
+### T048 — implementação
+
+- `src/lib/logotipo.ts` (`processarLogotipo`): recusa acima de 2 MB antes de ler; lê o
+  arquivo inteiro (≤ 2 MB: o SOF de um JPEG pode vir depois de segmentos grandes);
+  `identificarImagem`; `createImageBitmap` (falha → `corrompido`); canvas com o lado
+  maior ≤ 1000 px; `toDataURL("image/png")`; `bitmap.close()` em `finally`.
+- `src/components/formulario/logotipo.tsx`: `input type=file` nativo, visualmente
+  escondido e focável, dentro de um rótulo com cara de botão (anel de foco por
+  `:has(input:focus-visible)`); nome acessível "Logotipo (opcional) Escolher imagem" /
+  "… Trocar"; miniatura sobre branco e nome do arquivo; "Remover" (`aria-label`
+  "Remover logotipo") devolve o foco ao controle; recusa em `role=status` junto ao
+  controle, sempre no DOM; só o último arquivo escolhido vale.
+- Integração: `personalizacao.tsx` e `gerador.tsx`. Skill `modern-web-guidance`
+  consultada (guia `forms`: anúncio por `role=status`).
+- Regressão encontrada e corrigida: US4/US5 localizavam o anunciador global por
+  `p[role=status]`, que passou a achar duas regiões ("5 failed", modo estrito). O
+  anunciador ganhou `id="anuncio"` e os testes passaram a usá-lo.
+
+### Verificação da fase
+
+| Verificação                               | Resultado                                                 |
+| ----------------------------------------- | --------------------------------------------------------- |
+| `pnpm format:check` (raiz)                | "All matched files use Prettier code style!"              |
+| `node scripts/check-boundaries.mjs`       | "7 pacote(s) verificado(s), nenhuma violação."            |
+| `pnpm lint` (app)                         | sem erros                                                 |
+| `pnpm typecheck` (app)                    | sem erros                                                 |
+| `vitest run` (app)                        | 241 testes, 241 passando                                  |
+| `pnpm build` (app)                        | `csp-estatica: 3 páginas, 4 hashes`                       |
+| `playwright test` (app, os dois projetos) | 120 passed, 6 skipped (US5 só no celular), três execuções |

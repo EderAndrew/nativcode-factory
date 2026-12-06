@@ -101,6 +101,16 @@ export interface Logotipo {
   readonly nome: string;
 }
 
+/** Motivo da recusa de um logotipo (data-model.md; mensagens em contracts/ui.md). */
+export type ErroLogotipo = "formato" | "tamanho" | "dimensoes" | "corrompido";
+
+/** Formato e dimensões lidos da assinatura e do cabeçalho do arquivo (research §4). */
+export interface ImagemIdentificada {
+  readonly formato: "png" | "jpeg" | "webp";
+  readonly largura: number;
+  readonly altura: number;
+}
+
 /** Campos de texto do formulário (os que têm erro próprio). */
 export type NomeCampo =
   | "emitenteNome"

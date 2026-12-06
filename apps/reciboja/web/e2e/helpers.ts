@@ -62,6 +62,53 @@ export async function textoDoPdf(bytes: Uint8Array): Promise<string> {
   return partes.join(" ");
 }
 
+/**
+ * Imagens desenhadas na primeira página de um PDF, com o tamanho em mm, lido da matriz
+ * de transformação em vigor no `Do` (o jsPDF desenha cada imagem com `q … cm /I Do Q`).
+ */
+export async function imagensDoPdf(
+  bytes: Uint8Array,
+): Promise<{ largura: number; altura: number }[]> {
+  const { getDocument, OPS } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const tarefa = getDocument({ data: new Uint8Array(bytes) });
+  const pagina = await (await tarefa.promise).getPage(1);
+  const { fnArray, argsArray } = await pagina.getOperatorList();
+  const PT_EM_MM = 25.4 / 72;
+  const imagens: { largura: number; altura: number }[] = [];
+  let matriz = [1, 0, 0, 1, 0, 0];
+  const pilha: number[][] = [];
+  fnArray.forEach((fn, i) => {
+    if (fn === OPS.save) pilha.push(matriz);
+    else if (fn === OPS.restore) matriz = pilha.pop() ?? [1, 0, 0, 1, 0, 0];
+    else if (fn === OPS.transform) {
+      const [a, b, c, d, e, f] = argsArray[i] as number[];
+      const [A, B, C, D, E, F] = matriz as [
+        number,
+        number,
+        number,
+        number,
+        number,
+        number,
+      ];
+      matriz = [
+        a! * A + b! * C,
+        a! * B + b! * D,
+        c! * A + d! * C,
+        c! * B + d! * D,
+        e! * A + f! * C + E,
+        e! * B + f! * D + F,
+      ];
+    } else if (fn === OPS.paintImageXObject) {
+      imagens.push({
+        largura: Math.hypot(matriz[0]!, matriz[1]!) * PT_EM_MM,
+        altura: Math.hypot(matriz[2]!, matriz[3]!) * PT_EM_MM,
+      });
+    }
+  });
+  await tarefa.destroy();
+  return imagens;
+}
+
 /** Data local do navegador (`AAAA-MM-DD`), como o app calcula "hoje". */
 export async function hojeNoNavegador(page: Page): Promise<string> {
   return page.evaluate(() => {

@@ -1,10 +1,21 @@
 import { LIMITES } from "../../domain/recibo";
+import type { Logotipo } from "../../domain/tipos";
 import { Input } from "../ui/input";
 import { CabecalhoSecao, Campo, ID_CAMPO, type PropsBloco } from "./campo";
+import { ControleLogotipo } from "./logotipo";
 
-// Bloco 03: personalização (contracts/ui.md). O logotipo entra na US7.
+// Bloco 03: personalização (contracts/ui.md): número do recibo e logotipo.
 
-export function BlocoPersonalizacao(bloco: PropsBloco) {
+interface PropsPersonalizacao extends PropsBloco {
+  readonly logotipo: Logotipo | null;
+  readonly alterarLogotipo: (logotipo: Logotipo | null) => void;
+}
+
+export function BlocoPersonalizacao({
+  logotipo,
+  alterarLogotipo,
+  ...bloco
+}: PropsPersonalizacao) {
   return (
     <section aria-labelledby="secao-personalizacao" className="grid gap-5">
       <CabecalhoSecao
@@ -34,6 +45,7 @@ export function BlocoPersonalizacao(bloco: PropsBloco) {
           />
         )}
       </Campo>
+      <ControleLogotipo logotipo={logotipo} alterar={alterarLogotipo} />
     </section>
   );
 }

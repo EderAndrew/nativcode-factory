@@ -176,5 +176,5 @@ test("PDF gerado pelo celular, pela barra fixa", async ({ page }) => {
   expect(arquivo.suggestedFilename()).toMatch(
     /^recibo-\d{4}-\d{2}-\d{2}\.pdf$/,
   );
-  await expect(page.locator("p[role=status]")).toHaveText("PDF gerado.");
+  await expect(page.locator("#anuncio")).toHaveText("PDF gerado.");
 });

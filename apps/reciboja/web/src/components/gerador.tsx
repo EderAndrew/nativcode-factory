@@ -146,7 +146,13 @@ export function Gerador() {
         </p>
         <BlocoPartes {...bloco} />
         <BlocoPagamento {...bloco} hoje={hoje} verPrevia={verPrevia} />
-        <BlocoPersonalizacao {...bloco} />
+        <BlocoPersonalizacao
+          {...bloco}
+          logotipo={formulario.logotipo}
+          alterarLogotipo={(logotipo) =>
+            despachar({ tipo: "logotipo", logotipo })
+          }
+        />
       </form>
 
       <Previa documento={hoje ? montarRecibo(formulario, hoje) : null}>
@@ -159,7 +165,7 @@ export function Gerador() {
         verPrevia={verPrevia}
       />
 
-      <p role="status" className="sr-only">
+      <p id="anuncio" role="status" className="sr-only">
         {anuncio}
       </p>
     </div>
