@@ -14,13 +14,7 @@ const porta = Number(process.argv[2] ?? 4174);
 const indiceApi = process.argv.indexOf("--api");
 const portaApi = indiceApi > 0 ? Number(process.argv[indiceApi + 1]) : null;
 const ROTAS_API = new Set(["/api/contato", "/api/contato/saude"]);
-const REPASSADOS = [
-  "content-type",
-  "content-length",
-  "origin",
-  "referer",
-  "accept",
-];
+const REPASSADOS = ["content-type", "content-length", "origin", "referer", "accept"];
 
 /** Repassa a requisição ao serviço; o IP vem de `X-Real-IP` (testes) ou da conexão. */
 function encaminhar(req, res) {
