@@ -698,3 +698,54 @@ estado inicial: `scrollWidth` 469 > 320. Ajustes no próprio teste durante a fas
 
 Pendente para a T076 (responsável): Android e iOS reais (abrir e compartilhar o PDF,
 teclado virtual com a barra).
+
+## Phase 8 — US6, proteger minhas informações (T042–T043)
+
+Data: 2026-12-05.
+
+### T042 — `e2e/us6-privacidade.spec.ts` (8 testes, 4 por projeto)
+
+- Fluxo completo com valores únicos e fictícios (todos os campos, forma "Outros",
+  número): gera o PDF, emula a mídia `print` (o botão "Imprimir" chega com a US8) e passa
+  pelo foco e pela rolagem. Toda requisição é registrada (URL, método, cabeçalhos e
+  corpo); nenhuma contém um dos valores (inteiros, codificados para URL, só dígitos dos
+  documentos, ou palavras isoladas em maiúsculas e minúsculas); nenhuma vai para outra
+  origem; só `GET`/`HEAD`. O logotipo entra na T046.
+- Endereço sem busca nem `#`; `localStorage` sem chaves além de `reciboja-tema` (hoje
+  vazio, o tema chega com a US10), `sessionStorage`, IndexedDB, Cache Storage e cookies
+  vazios.
+- Recarregar, reabrir numa aba nova e voltar pelo histórico (bfcache) não recuperam nada.
+- E11: `<script>…</script>` no nome e `<img onerror>`/`<b>` na descrição aparecem
+  literais na prévia (nenhum `script`, `img` ou `b` criado) e no PDF; o caractere de
+  controle `\u0007` na cidade é removido; nenhum diálogo é aberto.
+- Os testes passaram na primeira execução: a US6 já era atendida pelo desenho (estado só
+  em memória, nada de rede além do app e das fontes). Para confirmar que eles detectam um
+  vazamento, duas mutações temporárias em `gerador.tsx`, desfeitas em seguida
+  (`git status` limpo):
+  - `fetch("/x?n=" + cidade)` → o teste de rede falhou nos dois projetos, listando
+    `GET http://127.0.0.1:4175/x?n=Pindamonhangaba`.
+  - `localStorage.setItem("vazou", nome)` → o teste de armazenamento falhou nos dois
+    projetos.
+
+### T043 — correções e conferência do código
+
+Nada a corrigir: T042 não apontou falhas. `grep` em `apps/reciboja/web/src`:
+
+| Padrão                                                                                      | Resultado                                                    |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `dangerouslySetInnerHTML`, `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write` | nenhum                                                       |
+| `console.`                                                                                  | nenhum                                                       |
+| `localStorage`, `sessionStorage`, `indexedDB`, `document.cookie`, `caches.`                 | nenhum (o tema, único uso permitido, chega com a US10)       |
+| `eval(`, `new Function`                                                                     | nenhum                                                       |
+| `fetch(`, `sendBeacon`, `XMLHttpRequest`, `WebSocket`, `EventSource`                        | só `lib/pdf.ts`: `fetch` das duas fontes fixas em `/fontes/` |
+
+### Verificação da fase
+
+| Verificação                               | Resultado                                                |
+| ----------------------------------------- | -------------------------------------------------------- |
+| `pnpm format:check` (raiz)                | "All matched files use Prettier code style!"             |
+| `pnpm lint` (app)                         | sem erros                                                |
+| `pnpm typecheck` (app)                    | sem erros                                                |
+| `vitest run` (app)                        | 229 testes, 229 passando                                 |
+| `pnpm build` (app)                        | `csp-estatica: 3 páginas, 4 hashes`                      |
+| `playwright test` (app, os dois projetos) | 92 passed, 6 skipped (US5 só no celular), três execuções |

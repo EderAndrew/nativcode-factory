@@ -162,8 +162,8 @@ selecionável, sem cortes, nome correto.
 
 **Independent Test**: fluxo completo com a rede observada; recarregar e conferir.
 
-- [ ] T042 [P] [US6] Escrever `apps/reciboja/web/e2e/us6-privacidade.spec.ts`: registrar todas as requisições do fluxo completo (preencher com valores únicos, gerar, imprimir emulado; o logotipo entra na T046) e falhar se alguma URL, cabeçalho ou corpo contiver um desses valores; nenhuma requisição para outra origem; `localStorage`/`sessionStorage`/`IndexedDB`/cookies sem dados do recibo (só `reciboja-tema`); recarregar e reabrir não recupera nada; URL sem parâmetros; texto com `<script>`/`<img onerror>` aparece literal na prévia e no PDF (E11)
-- [ ] T043 [US6] Corrigir o que T042 apontar; conferir com `grep` que o app não usa `dangerouslySetInnerHTML`, `console.*`, `localStorage` fora do tema nem `sessionStorage`; registrar em `validation.md`
+- [x] T042 [P] [US6] Escrever `apps/reciboja/web/e2e/us6-privacidade.spec.ts`: registrar todas as requisições do fluxo completo (preencher com valores únicos, gerar, imprimir emulado; o logotipo entra na T046) e falhar se alguma URL, cabeçalho ou corpo contiver um desses valores; nenhuma requisição para outra origem; `localStorage`/`sessionStorage`/`IndexedDB`/cookies sem dados do recibo (só `reciboja-tema`); recarregar e reabrir não recupera nada; URL sem parâmetros; texto com `<script>`/`<img onerror>` aparece literal na prévia e no PDF (E11)
+- [x] T043 [US6] Corrigir o que T042 apontar; conferir com `grep` que o app não usa `dangerouslySetInnerHTML`, `console.*`, `localStorage` fora do tema nem `sessionStorage`; registrar em `validation.md`
 
 ---
 
