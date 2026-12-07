@@ -1705,3 +1705,106 @@ Os 10 pulados são os mesmos `test.skip` por projeto das fases anteriores.
 
 **Aprovação do responsável: textos aprovados em 2026-12-07**, depois de revisados no
 build local (`http://127.0.0.1:4176/privacidade/` e `/termos/`), sem alterações.
+
+## Phase 15 — Entregáveis de design (evidências)
+
+### T072 — `e2e/evidencias.spec.ts`
+
+- Projeto Playwright `evidencias`, fora do `test:e2e` (que nomeia os três projetos). Roda
+  com `pnpm --filter @nativcode/orcapro-web evidencias` sobre o build e grava em
+  `specs/007-orcapro-mvp/evidencias/`.
+- **Dados fictícios fixos.** O orçamento de "Conceição Reformas Ltda." para "Mário
+  Araújo" é montado no teste como arquivo do OrçaPro (contracts/arquivo.md) e aberto
+  por "Abrir orçamento". O conteúdo fica igual a cada rodada e o teste não depende de
+  digitar 45 itens.
+- **Data simulada.** `page.clock.setFixedTime` em 2026-12-07 10:00, fuso
+  `America/Sao_Paulo` e `locale` `pt-BR`. Só `Date` fica parado; os temporizadores
+  correm.
+- **Capturas.** Saem sem animações e sem cursor de texto. Os recortes são feitos por
+  componente (`locator.screenshot`).
+- **Gerados (27 arquivos):**
+  - quatro capturas de página inteira: `pagina-1440-claro`, `pagina-1440-escuro`,
+    `pagina-390-claro` e `pagina-390-escuro`;
+  - 21 capturas de estado: `estado-01` a `estado-19`, mais `estado-08b` e `estado-10b`
+    (logotipo e cor na prévia);
+  - `orcamento-simples.pdf` (1 página, 5 itens) e `orcamento-varias-paginas.pdf`
+    (3 páginas, 45 itens). O teste confere o número de páginas e o texto, lidos com
+    `pdfjs-dist`.
+- **Correção no próprio teste.** Na primeira rodada falhou o estado "confirmação de novo
+  orçamento" (15 passaram, 1 falhou). O teste editava o título antes de a abertura do
+  arquivo terminar, e o app pedia, corretamente, a confirmação de substituição.
+  `abrirArquivo` passou a esperar o selo "Salvo em arquivo".
+- **Reprodutibilidade.** Rodei duas vezes seguidas e comparei com `md5`. As 25 imagens
+  saíram idênticas. Nos PDFs só mudam 64 bytes: os dois identificadores `/ID` aleatórios
+  que o jsPDF grava no trailer. `/CreationDate` segue a data simulada
+  (`D:20261207100000-03'00'`).
+- **Conferência visual.** Conferi as quatro capturas, campos inválidos, gerando PDF,
+  ampliação, remoção com desfazer, arquivo inválido e cor recusada.
+- **Captura de 390 px.** A barra fixa do celular aparece no fim da primeira tela, sobre
+  um campo. É como a captura de página inteira do Chromium desenha um elemento fixo, e
+  está explicado no `componentes.md`.
+- **"Abrindo arquivo".** Não tem tela própria: a leitura termina sem estado
+  intermediário visível. A evidência é o orçamento aberto (`estado-12`), com a
+  explicação no `componentes.md`.
+
+### T073 — `evidencias/componentes.md`
+
+Inclui:
+
+- a tabela dos oito entregáveis;
+- os tokens Orange & Stone com os valores claro e escuro e os principais pares de
+  contraste de T032 (a tabela completa continua aqui, em T032);
+- as cores fixas do documento;
+- 14 componentes, com os estados e a captura correspondente;
+- a lista dos estados de contracts/ui.md, cada um com o arquivo.
+
+```text
+$ pnpm --filter @nativcode/orcapro-web evidencias
+  16 passed (22.9s)
+$ pnpm lint                     # check-boundaries (nenhuma violação) + eslint, 6 tasks, exit 0
+$ pnpm exec turbo run typecheck --filter=@nativcode/orcapro-web
+  Tasks:    1 successful, 1 total
+$ pnpm exec prettier --check "apps/orcapro/web/e2e/*.ts" "specs/007-orcapro-mvp/**/*.md"
+  All matched files use Prettier code style!
+```
+
+Arquivos em `specs/007-orcapro-mvp/evidencias/` (bytes):
+
+| Arquivo                                       | Bytes   |
+| --------------------------------------------- | ------- |
+| `componentes.md`                              | 13.377  |
+| `pagina-1440-claro.png`                       | 406.449 |
+| `pagina-1440-escuro.png`                      | 407.866 |
+| `pagina-390-claro.png`                        | 357.718 |
+| `pagina-390-escuro.png`                       | 359.730 |
+| `estado-01-vazio-exemplo.png`                 | 117.031 |
+| `estado-02-preenchido.png`                    | 147.923 |
+| `estado-03-secoes-abertas-e-fechadas.png`     | 158.963 |
+| `estado-04-cinco-itens.png`                   | 86.919  |
+| `estado-05-remocao-com-desfazer.png`          | 77.223  |
+| `estado-06-campos-invalidos.png`              | 117.795 |
+| `estado-07-desconto-invalido.png`             | 52.921  |
+| `estado-08-logotipo-carregado.png`            | 56.216  |
+| `estado-08b-logotipo-na-previa.png`           | 46.915  |
+| `estado-09-logotipo-recusado.png`             | 61.019  |
+| `estado-10-cor-personalizada.png`             | 53.527  |
+| `estado-10b-cor-na-previa.png`                | 46.089  |
+| `estado-11-cor-recusada.png`                  | 58.562  |
+| `estado-12-orcamento-aberto.png`              | 23.838  |
+| `estado-13-arquivo-invalido.png`              | 28.951  |
+| `estado-14-confirmacao-de-substituicao.png`   | 139.833 |
+| `estado-15-gerando-pdf.png`                   | 79.274  |
+| `estado-16-falha-na-geracao.png`              | 87.719  |
+| `estado-17-documento-com-3-paginas.png`       | 91.894  |
+| `estado-18-ampliacao.png`                     | 211.089 |
+| `estado-19-confirmacao-de-novo-orcamento.png` | 149.017 |
+| `orcamento-simples.pdf`                       | 40.755  |
+| `orcamento-varias-paginas.pdf`                | 77.539  |
+
+### T074 — Aprovação das evidências e do logotipo (aprovadas)
+
+**Aprovação do responsável: evidências e logotipo aprovados em 2026-12-07**, sem
+ajustes. A revisão cobriu as evidências de `specs/007-orcapro-mvp/evidencias/` e o
+logotipo do produto (`marca.tsx`, `icon.svg`, `apple-icon.png` e
+`opengraph-image.png`), contra a referência visual e os tokens Orange & Stone. SC-011
+está cumprido para a primeira publicação.

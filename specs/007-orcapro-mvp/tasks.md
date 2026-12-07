@@ -259,9 +259,9 @@ pergunta (spec US10).
 
 **Purpose**: os oito entregáveis a partir da aplicação (Clarifications, Q3; research §28).
 
-- [ ] T072 Escrever `apps/orcapro/web/e2e/evidencias.spec.ts` (projeto `evidencias`, data simulada e dados fictícios fixos) gerando em `specs/007-orcapro-mvp/evidencias/`: as quatro capturas (1440 e 390 px, claro e escuro), uma captura por estado de contracts/ui.md ("Estados obrigatórios"), `orcamento-simples.pdf` (1 página) e `orcamento-varias-paginas.pdf` (3 páginas); script `evidencias` em `apps/orcapro/web/package.json`
-- [ ] T073 Escrever `specs/007-orcapro-mvp/evidencias/componentes.md` (tokens com valores e contraste de T032; componentes com estados e o recorte de captura correspondente); rodar `pnpm --filter @nativcode/orcapro-web evidencias` e registrar a lista de arquivos gerados em `validation.md`
-- [ ] T074 **(responsável)** Revisar as evidências e o logotipo do produto contra a referência visual e os tokens Orange & Stone; registrar a aprovação (ou os ajustes pedidos e a nova rodada) em `specs/007-orcapro-mvp/validation.md` antes de qualquer publicação (SC-011)
+- [x] T072 Escrever `apps/orcapro/web/e2e/evidencias.spec.ts` (projeto `evidencias`, data simulada e dados fictícios fixos) gerando em `specs/007-orcapro-mvp/evidencias/`: as quatro capturas (1440 e 390 px, claro e escuro), uma captura por estado de contracts/ui.md ("Estados obrigatórios"), `orcamento-simples.pdf` (1 página) e `orcamento-varias-paginas.pdf` (3 páginas); script `evidencias` em `apps/orcapro/web/package.json`
+- [x] T073 Escrever `specs/007-orcapro-mvp/evidencias/componentes.md` (tokens com valores e contraste de T032; componentes com estados e o recorte de captura correspondente); rodar `pnpm --filter @nativcode/orcapro-web evidencias` e registrar a lista de arquivos gerados em `validation.md`
+- [x] T074 **(responsável)** Revisar as evidências e o logotipo do produto contra a referência visual e os tokens Orange & Stone; registrar a aprovação (ou os ajustes pedidos e a nova rodada) em `specs/007-orcapro-mvp/validation.md` antes de qualquer publicação (SC-011)
 
 ---
 
