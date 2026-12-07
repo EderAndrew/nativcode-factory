@@ -391,3 +391,107 @@ check-boundaries: 8 pacote(s) verificado(s), nenhuma violação.
 $ pnpm exec prettier --check "apps/orcapro/**/*.{ts,tsx,md}" "specs/007-orcapro-mvp/**/*.md"
 All matched files use Prettier code style!
 ```
+
+## Phase 3 — US1: montar um orçamento e baixar em PDF
+
+Guias do modern-web-guidance reconsultados em 2026-12-07 (versão da skill
+`2026_11_26-0b45137d`, CLI 1.0.3): `accordion`, `validate-input-after-interaction`,
+`accessible-error-announcement`; a busca "button loading state" não trouxe guia
+específico além de `spinner` (não usado: o botão troca o texto e marca `aria-busy`).
+
+### T035 e T036 — Testes primeiro (vistos falhando)
+
+```text
+$ pnpm exec vitest run src/lib/pdf.test.ts        # antes de src/lib/pdf.ts
+ Test Files  1 failed (1)
+      Tests  no tests                             # import "./pdf" inexistente
+
+$ pnpm exec playwright test e2e/us1-gerar.spec.ts --project=computador   # página da fase 1
+  11 failed (cenários 1 e 2, FR-009, FR-010, erros, axe, E31–E33)
+  1 passed (4.7m)                                  # cenário 3 (sem cadastro) já valia
+```
+
+`src/lib/pdf.test.ts`: PDF de 1 e de 3 páginas a partir de `paginar`, lido com
+`pdfjs-dist`: número de páginas igual ao modelo, 595 × 842 pt, texto de cada página
+igual às linhas do modelo (comparação sem espaços, por causa do espaçamento entre
+letras dos rótulos), acentos, "Página X de Y", metadados só com "Orçamento" e
+"OrçaPro", recusa do documento de exemplo e o limite de 20 s de `comLimite` (relógio
+simulado). Ajuste do próprio teste: "120" coincidia com a data de criação do PDF nos
+metadados; a busca passou a usar "120,00" e "300,00".
+
+`e2e/us1-gerar.spec.ts` (13 testes): cenários 1–3, nome do arquivo (FR-045, com e sem
+número), bloqueio com a seção reaberta e foco no primeiro campo (FR-033), erro ao sair
+do campo editado, FR-009 (resumo das seções 1–3), FR-010, axe na abertura e com erros,
+E31 (cliques repetidos, `aria-busy`), E32 (falha com "Tentar de novo") e E33 (relógio
+do Playwright: 20 s passam, a geração vira falha e o resultado tardio é descartado).
+
+### T037–T041 — Implementação
+
+- `src/components/gerador.tsx`: `useReducer` com o `EstadoFormulario`, campos editados e
+  tocados, pedido de PDF, seções abertas (1 a 4 na abertura); "hoje" por
+  `useSyncExternalStore` depois da hidratação (a emissão acompanha o "hoje" até ser
+  mudada); item inicial com `id` fixo (`inicial`) para o HTML estático e a hidratação
+  coincidirem; região de anúncios `#anuncio` (`role="status"`).
+- `src/components/secoes/`: `secao.tsx` (`<details>` não exclusivo, `summary` sem
+  heading, resumo só fechada, "Revise N campo(s)" com ícone), `campo.tsx`
+  (`aria-invalid` sempre presente, mensagem no `aria-describedby` só enquanto aparece,
+  contador a partir de 80%, anúncio ao atingir o limite), `parte.tsx` (seções 1 e 2,
+  `autocomplete` com `section-fornecedor`/`section-cliente`), `identificacao.tsx`
+  (vencimento num `<output>`), `item.tsx` (item inicial, `<datalist>` de unidades,
+  total num `<output>`, campos empilhados por consulta de contêiner), `contexto.ts`.
+- `src/lib/mensagens.ts`: textos de contracts/ui.md, "Mensagens de validação".
+- `src/lib/pdf.ts` e `src/lib/baixar.ts`: jsPDF por `import()`, pré-carga no primeiro
+  `pointerenter`/`focus`, fontes da origem, uma página por `Pagina`, metadados sem dados
+  pessoais, conferência final de páginas e tamanho; `comLimite` (20 s).
+- `src/components/acoes.tsx`: "Baixar PDF" com tentativa numerada (resultado de uma
+  tentativa vencida é descartado), trabalho depois da pintura, aviso de falha com
+  "Tentar de novo" e a mensagem de FR-049. `src/app/page.tsx`: cabeçalho, apresentação,
+  "Seu orçamento", gerador e rodapé de contracts/ui.md.
+- `globals.css`: chevron do `summary` por máscara e abertura animada por
+  `::details-content`/`interpolate-size`, só sem `prefers-reduced-motion`.
+
+Correções encontradas pelos E2E nos projetos de toque (320 e 390 px):
+
+1. Tocar em "Baixar PDF" com um campo inválido em foco perdia o toque: o erro aparecia
+   no `blur` (no `pointerdown`), o botão descia e o `click` não chegava a ele. Com o
+   ponteiro pressionado, o erro do campo agora espera o fim do toque.
+2. Foco no primeiro inválido intermitente (4 de 12 repetições): logo depois de a seção
+   reabrir, o conteúdo do `<details>` ainda estava com `content-visibility: hidden` e
+   recusava o foco. O foco agora é tentado de novo nos quadros seguintes (`focar`);
+   reprodução isolada depois: 0 falhas em 16.
+
+Desvios provisórios desta fase (retomados nas tarefas indicadas):
+
+- Só as seções 1–4 existem; 5–7 entram com US3 (T047) e US8 (T061). O teste de FR-010
+  confere 1–4 abertas e qualquer outra seção fechada, na ordem de FR-008.
+- O erro "total acima do limite" aparece na seção 4 até o resumo financeiro da seção 5
+  existir (T047).
+- A coluna da prévia tem só o título e as ações; a folha entra com US4 (T049, T050).
+  Os links "Política de Privacidade" e "Termos de Uso" do rodapé apontam para páginas da
+  fase 14 (T068).
+
+### T042 — Verificação da fase
+
+```text
+$ pnpm exec playwright test e2e/ --project=celular --project=celular-390 --project=computador --repeat-each=3
+  117 passed (20.2s)
+
+$ pnpm exec turbo run lint typecheck test build test:e2e --filter=@nativcode/orcapro-web --force
+@nativcode/orcapro-web:build: $ next build && csp-estatica out --form-action none
+@nativcode/orcapro-web:test:  Test Files  14 passed (14)
+@nativcode/orcapro-web:test:       Tests  359 passed (359)
+@nativcode/orcapro-web:build: csp-estatica: 4 páginas, 4 hashes
+@nativcode/orcapro-web:test:e2e:   39 passed (9.4s)
+ Tasks:    5 successful, 5 total
+(exit 0)
+
+$ node scripts/check-boundaries.mjs
+check-boundaries: 8 pacote(s) verificado(s), nenhuma violação.
+
+$ pnpm exec prettier --check "apps/orcapro/**/*.{ts,tsx,md}"
+All matched files use Prettier code style!
+```
+
+JS inicial (scripts de `out/index.html`, gzip nível 9): 8 scripts, **194,9 KB** (meta
+≤ 200 KB, research §22). O jsPDF fica num chunk à parte (130,8 KB gzip), fora do
+carregamento inicial. A folga é pequena (5,1 KB): medir de novo a cada história.

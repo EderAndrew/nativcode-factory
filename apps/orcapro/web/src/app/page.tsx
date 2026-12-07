@@ -1,16 +1,71 @@
-// Página mínima da fase de Setup (T009): só a apresentação de FR-004. O gerador entra
-// com as histórias de usuário (contracts/ui.md, "Estrutura e marcos").
+import { Gerador } from "../components/gerador";
+import { Marca } from "../components/marca";
+
+// Página do gerador (contracts/ui.md, "Estrutura e marcos"; FR-001–FR-004). A barra do
+// orçamento (US7), a prévia (US4), a barra fixa do celular (US5) e o alternador de tema
+// (US11) entram com as próprias histórias.
+
 export default function Inicio() {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8">
-      <p className="text-sm font-semibold">Simples do início ao PDF</p>
-      <h1 className="mt-2 text-3xl font-bold text-balance">
-        Orçamentos profissionais, sem complicação.
-      </h1>
-      <p className="mt-3 max-w-prose text-pretty">
-        Crie, personalize e compartilhe seus orçamentos gratuitamente, sem
-        cadastro.
-      </p>
-    </main>
+    <>
+      <header className="border-b border-borda bg-cartao">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
+          <a
+            href="/"
+            className="flex min-h-11 items-center gap-2 rounded-lg text-lg font-bold text-texto"
+          >
+            <Marca />
+            OrçaPro
+          </a>
+          <span className="text-sm text-texto-suave">
+            Uma criação NativCode
+          </span>
+        </div>
+      </header>
+
+      <main className="mx-auto grid max-w-7xl gap-6 px-4 py-8">
+        <div className="grid gap-2">
+          <p className="text-sm font-semibold text-secundaria">
+            Simples do início ao PDF
+          </p>
+          <h1 className="text-3xl font-bold text-balance">
+            Orçamentos profissionais, sem complicação.
+          </h1>
+          <p className="max-w-prose text-pretty text-texto-suave">
+            Crie, personalize e compartilhe seus orçamentos gratuitamente, sem
+            cadastro.
+          </p>
+        </div>
+
+        <h2 id="seu-orcamento" className="text-xl font-semibold">
+          Seu orçamento
+        </h2>
+        <Gerador />
+      </main>
+
+      <footer className="border-t border-borda">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-6 text-sm text-texto-suave">
+          <span className="font-semibold text-texto">OrçaPro</span>
+          <a
+            href="https://nativcode.com.br"
+            className="inline-flex min-h-11 items-center underline underline-offset-4"
+          >
+            Desenvolvido por NativCode
+          </a>
+          <a
+            href="/privacidade/"
+            className="inline-flex min-h-11 items-center underline underline-offset-4"
+          >
+            Política de Privacidade
+          </a>
+          <a
+            href="/termos/"
+            className="inline-flex min-h-11 items-center underline underline-offset-4"
+          >
+            Termos de Uso
+          </a>
+        </div>
+      </footer>
+    </>
   );
 }
