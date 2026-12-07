@@ -374,7 +374,7 @@ test("cenário 2: endereço e armazenamento sem dados; só a preferência de tem
   expect(guardado.cookies).toEqual([]);
   expect(guardado.cookieDocumento).toBe("");
   const tema = guardado.localStorage["orcapro-tema"];
-  if (tema !== undefined) expect(["claro", "escuro"]).toContain(tema);
+  if (tema !== undefined) expect(["light", "dark"]).toContain(tema);
 });
 
 test("cenário 2: recarregar, reabrir ou voltar pelo histórico não recupera nada", async ({

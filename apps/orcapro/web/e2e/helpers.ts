@@ -8,15 +8,31 @@ import { expect, type Locator, type Page } from "@playwright/test";
 export async function verificarAcessibilidade(page: Page): Promise<void> {
   // Audita a tela parada: no meio da abertura de uma seção, o conteúdo ainda recortado
   // fica sob o resumo da seção seguinte e o `target-size` o acusaria como encoberto.
-  await page.evaluate(() =>
-    Promise.all(
-      document.getAnimations().map((a) => a.finished.catch(() => undefined)),
-    ),
-  );
+  await esperarAnimacoes(page);
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
   expect(violations).toEqual([]);
+}
+
+/**
+ * Espera o fim das animações e transições dos elementos renderizados. As de elementos
+ * fora da renderização (seção fechada, com `content-visibility: hidden`, ou a barra do
+ * celular oculta) nunca avançam e não afetam o axe: esperar por elas travaria o teste
+ * (por exemplo, as transições de cor da troca de tema).
+ */
+export async function esperarAnimacoes(page: Page): Promise<void> {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => {
+          const alvo = (a.effect as KeyframeEffect | null)?.target;
+          return !alvo || alvo.checkVisibility();
+        })
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
 }
 
 /** Campos de identificador fixo (contracts/ui.md, "Seções"). */

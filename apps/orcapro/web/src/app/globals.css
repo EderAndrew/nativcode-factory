@@ -177,6 +177,33 @@ body {
   font-size-adjust: from-font;
 }
 
+/* Alternador de tema (US11; research §18; guia `dark-mode-toggle`): os dois nomes ficam
+   no HTML e só o do tema exibido aparece, pela escolha salva ou pelo sistema, mesmo sem
+   JavaScript. `display: none` tira o outro nome da árvore de acessibilidade. */
+.alternar-tema .tema-escuro {
+  display: none;
+}
+
+:root[data-color-scheme="dark"] .alternar-tema {
+  .tema-claro {
+    display: none;
+  }
+  .tema-escuro {
+    display: inline-flex;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-color-scheme]) .alternar-tema {
+    .tema-claro {
+      display: none;
+    }
+    .tema-escuro {
+      display: inline-flex;
+    }
+  }
+}
+
 /* Itens de grid podem ficar mais estreitos que a palavra mais longa (sem rolagem
    horizontal em 320 px). Na camada base, para os utilitários `min-w-*` continuarem
    valendo. */

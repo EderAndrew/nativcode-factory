@@ -418,7 +418,9 @@ limite) e verifica que nada sai da área útil.
 - **A01/A05**: só arquivos estáticos; cabeçalhos e CSP da spec 005 (`csp-estatica out
 --form-action none`), sem `blob:` nem `unsafe-*` para scripts.
 - **A03 (injeção/XSS)**: texto do usuário e do arquivo aberto sempre como texto (React
-  escapa; proibido `dangerouslySetInnerHTML`, conferido por lint/grep); no PDF como
+  escapa; proibido `dangerouslySetInnerHTML`, conferido por lint/grep, com uma única
+  exceção autorizada pelo responsável em 2026-12-07: o script de tema de §18, uma
+  constante do código sem texto do usuário, liberada na CSP pelo hash); no PDF como
   string. Caracteres de controle removidos; cor aceita só no formato `#RRGGBB`
   (nunca valor CSS livre, evitando injeção de estilo pelo arquivo).
 - **Entrada não confiável (arquivo)**: tamanho antes de ler, `JSON.parse` sem reviver,

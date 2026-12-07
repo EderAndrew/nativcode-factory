@@ -1,25 +1,31 @@
 import { Gerador } from "../components/gerador";
 import { Marca } from "../components/marca";
+import { ThemeToggle } from "../components/theme-toggle";
 
 // Página do gerador (contracts/ui.md, "Estrutura e marcos"; FR-001–FR-004). A barra do
 // orçamento, com o título "Seu orçamento", fica no gerador (depende do estado dele); o
-// alternador de tema (US11) entra com a própria história.
+// alternador de tema (US11) fica no fim do cabeçalho.
 
 export default function Inicio() {
   return (
     <>
       <header className="border-b border-borda bg-cartao">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
-          <a
-            href="/"
-            className="flex min-h-11 items-center gap-2 rounded-lg text-lg font-bold text-texto"
-          >
-            <Marca />
-            OrçaPro
-          </a>
-          <span className="text-sm text-texto-suave">
-            Uma criação NativCode
-          </span>
+        <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            <a
+              href="/"
+              className="flex min-h-11 items-center gap-2 rounded-lg text-lg font-bold text-texto"
+            >
+              <Marca />
+              OrçaPro
+            </a>
+            <span className="text-sm text-texto-suave">
+              Uma criação NativCode
+            </span>
+          </div>
+          <div className="ms-auto">
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 

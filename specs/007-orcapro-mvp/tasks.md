@@ -239,8 +239,8 @@ pergunta (spec US10).
 
 **Independent Test**: alternar, recarregar, conferir documento branco (spec US11).
 
-- [ ] T066 [P] [US11] Escrever `apps/orcapro/web/e2e/us11-tema.spec.ts`: sistema na primeira visita, troca, persistência, sincronização entre abas, armazenamento bloqueado sem erro, documento branco nos dois temas, axe no tema escuro
-- [ ] T067 [US11] Implementar `apps/orcapro/web/src/components/theme-script.ts` e `apps/orcapro/web/src/components/theme-toggle.tsx` (chave `orcapro-tema`; `data-model.md` PreferenciaTema; research §18; guia `dark-mode-toggle`); conferir o hash do script no `csp-estatica`; rodar T066 até passar e registrar
+- [x] T066 [P] [US11] Escrever `apps/orcapro/web/e2e/us11-tema.spec.ts`: sistema na primeira visita, troca, persistência, sincronização entre abas, armazenamento bloqueado sem erro, documento branco nos dois temas, axe no tema escuro
+- [x] T067 [US11] Implementar `apps/orcapro/web/src/components/theme-script.ts` e `apps/orcapro/web/src/components/theme-toggle.tsx` (chave `orcapro-tema`; `data-model.md` PreferenciaTema; research §18; guia `dark-mode-toggle`); conferir o hash do script no `csp-estatica`; rodar T066 até passar e registrar
 
 ---
 

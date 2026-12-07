@@ -1462,6 +1462,7 @@ diálogo segue o guia `dialog` registrado na fase 9.
   - foco em "Nome ou razão social" do fornecedor.
 
   Um segundo "Novo" não pergunta nada, e recarregar não dispara o aviso ao sair.
+
 - **Cenário 3.** Nada é perguntado em três casos: página vazia, dado apagado de volta ao
   vazio, e depois de salvar.
 
@@ -1497,3 +1498,99 @@ $ pnpm exec turbo run test:e2e --filter=@nativcode/orcapro-web
 ```
 
 Os 10 pulados são os mesmos `test.skip` por projeto da fase 11.
+
+## Phase 13 — US11: escolher o tema
+
+Guias consultados em 2026-12-07 (Modern Web Guidance), busca "dark mode toggle": guia
+`dark-mode-toggle`.
+
+- **Seguido.** Dois estados: o sistema e o oposto dele. O alvo é o oposto do tema
+  exibido, e a chave sai quando o alvo é o do sistema. A comparação com o sistema só
+  acontece no clique, e nunca é refeita depois. Script inline mínimo antes da primeira
+  pintura, com `try/catch`. Sincronização pelo evento `storage`. Os dois nomes do botão
+  ficam no HTML, e o CSS esconde o do tema que não está exibido, sem depender de JS.
+- **Divergência mantida.** O guia hoje aplica a escolha num `<meta name="color-scheme">`.
+  O OrçaPro mantém o atributo `data-color-scheme` no `<html>`, que é a decisão de
+  research §18, o padrão do site e do ReciboJá, e o que o `globals.css` já tratava. O
+  efeito é o mesmo: a base continua `light dark` e, sem JavaScript, a página segue o
+  sistema.
+- **Botão no cabeçalho.** O guia desaconselha um alternador sempre visível. Ele fica no
+  cabeçalho porque é o que contracts/ui.md ("Estrutura e marcos") define.
+
+**Exceção de lint autorizada.** O script de tema precisa estar inline no `<head>`, e no
+React isso exige `dangerouslySetInnerHTML`. A regra de research §23 proíbe esse atributo.
+O responsável autorizou em 2026-12-07 uma única exceção, igual à do ReciboJá e do site:
+`SCRIPT_TEMA` é uma constante do código, sem texto do usuário nem do arquivo. Há um
+`eslint-disable-next-line` comentado em `layout.tsx`, e research §23 foi atualizado.
+
+### T066 — Testes (vistos falhando)
+
+Rodei o spec contra o build da fase 12, antes de qualquer mudança em `src/`:
+
+```text
+$ pnpm exec playwright test e2e/us11-tema.spec.ts --project=computador
+  4 passed, 7 failed       # sem alternador de tema nem script
+```
+
+Os 4 que passavam são os três axe e o de valor salvo desconhecido, que valem sem tema.
+
+`e2e/us11-tema.spec.ts` tem 11 testes por projeto:
+
+- **Primeira visita.** Segue o sistema, sem escolha salva (cenário 1).
+- **Troca e volta.** Trocar grava `light`/`dark` e mantém dados e prévia; recarregar
+  preserva a escolha. Voltar ao tema do sistema remove a chave (cenário 2).
+- **Sem piscar.** Com os bundles bloqueados, a escolha salva vale na primeira pintura, e
+  o nome certo do botão já vem do HTML estático (cenário 2).
+- **Armazenamento bloqueado.** A troca vale na visita, sem erro no console.
+- **Outra aba.** A escolha feita lá é aplicada pelo evento `storage`.
+- **Valor desconhecido.** Um valor salvo fora de `light`/`dark` é ignorado.
+- **Documento.** A folha fica branca, com texto `#292524`, no escuro do sistema e no
+  escuro escolhido.
+- **Acessibilidade.** axe nos temas claro e escuro do sistema, e no escuro escolhido com
+  o sistema claro.
+
+Duas correções fora do spec novo:
+
+- **`e2e/helpers.ts`.** `verificarAcessibilidade` passou a usar `esperarAnimacoes`, que
+  espera só as animações de elementos renderizados. Depois da troca de tema, os botões
+  dentro de seções fechadas (`content-visibility: hidden`) e da barra oculta do celular
+  ficam com transições de cor que o Chromium nunca avança, e a espera antiga travava até
+  o tempo limite.
+- **`e2e/us6-privacidade.spec.ts`.** A verificação do valor da chave de tema esperava
+  `claro`/`escuro`, mas data-model.md define `light`/`dark`. Ela não rodava antes, porque
+  nenhum tema era salvo naquele teste.
+
+### T067 — Implementação
+
+- **`components/theme-script.ts`.** `CHAVE_TEMA = "orcapro-tema"` e `SCRIPT_TEMA`. O
+  script só aceita `light` ou `dark`, e uma falha ao ler o armazenamento é ignorada.
+- **`components/theme-toggle.tsx`.** Botão de 44 × 44 px com sol ou lua e o nome da
+  ação ("Usar tema escuro" ou "Usar tema claro"). Ouve o evento `storage` (`key` nulo
+  vale como armazenamento limpo).
+- **`app/layout.tsx`.** O script entra no `<head>`, com `suppressHydrationWarning` no
+  `<html>`.
+- **`app/page.tsx`.** O botão fica no fim do cabeçalho. Marca e assinatura passaram para
+  um grupo próprio: em 320 px, a assinatura quebra a linha e o botão fica na primeira.
+- **`app/globals.css`.** `.alternar-tema` mostra o nome do tema exibido, pela escolha
+  salva ou por `prefers-color-scheme`.
+- **CSP.** `csp-estatica: 4 páginas, 5 hashes`. O SHA-256 de `SCRIPT_TEMA` está em
+  `out/index.html`, `out/404.html` e `out/_not-found/index.html`.
+
+O JS inicial ficou com 9 scripts e **199,68 KB** (204.475 bytes, gzip nível 9; meta
+≤ 200 KB). Na fase 11 eram 199,2 KB. A folga agora é de 325 bytes.
+
+Conferência visual do cabeçalho: em 320 px nos temas claro e escuro, e em 1440 px.
+
+```text
+$ pnpm exec playwright test e2e/us11-tema.spec.ts --project=celular \
+    --project=celular-390 --project=computador
+  33 passed
+$ pnpm lint                     # check-boundaries (nenhuma violação) + eslint, 6 tasks, exit 0
+$ pnpm exec turbo run typecheck test build test:e2e --filter=@nativcode/orcapro-web
+  Test Files  14 passed (14)
+  Tests  359 passed (359)
+  341 passed, 10 skipped (1.3m)
+  Tasks:    4 successful, 4 total
+```
+
+Os 10 pulados são os mesmos `test.skip` por projeto das fases anteriores.
