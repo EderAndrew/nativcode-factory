@@ -235,3 +235,45 @@ body {
       content-visibility 0.25s allow-discrete;
   }
 }
+
+/* Ações dos itens (T044; research §11; NFR-010, NFR-011; guias `menu`, `dynamic-sort`).
+   No contêiner do item com menos de 520 px, os quatro botões dão lugar ao menu "Ações do
+   item N". Sem `popover`, os botões continuam visíveis (degradação). */
+.acoes-item-menu {
+  display: none;
+}
+@supports selector(:popover-open) {
+  @container (width < 520px) {
+    .acoes-item-botoes {
+      display: none;
+    }
+    .acoes-item-menu {
+      display: block;
+    }
+  }
+}
+/* O menu abre abaixo do botão, alinhado à direita, e vira quando não cabe. Sem ancoragem
+   CSS, o script posiciona (`posicionarSemAncoragem`). */
+@supports (position-area: block-end) {
+  .menu-acoes-item {
+    inset: auto;
+    margin: 0.25rem 0;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline;
+  }
+}
+/* Reordenação animada por transição de visualização, só sem movimento reduzido (o
+   script nem inicia a transição com a preferência; esta regra cobre o restante). */
+.lista-itens > .item-da-lista {
+  view-transition-name: match-element;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+}

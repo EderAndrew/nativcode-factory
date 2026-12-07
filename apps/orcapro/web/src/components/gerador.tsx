@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useReducer,
   useRef,
@@ -13,8 +14,11 @@ import { flushSync } from "react-dom";
 import { hoje as hojeLocal } from "../domain/datas";
 import {
   estadoInicial,
+  itemVazio,
+  MAXIMO_ITENS,
   montarOrcamento,
   nomeArquivo,
+  novoItem,
 } from "../domain/orcamento";
 import type {
   EstadoFormulario,
@@ -43,7 +47,14 @@ import {
   type Formulario,
   type IdSecao,
 } from "./secoes/contexto";
-import { Item, ListaUnidades } from "./secoes/item";
+import {
+  ID_ADICIONAR_ITEM,
+  ID_DESFAZER_REMOCAO,
+  ID_LISTA_ITENS,
+  ListaItens,
+  resumoItens,
+  type Removido,
+} from "./secoes/lista-itens";
 import { CamposParte } from "./secoes/parte";
 import { Secao } from "./secoes/secao";
 
@@ -72,6 +83,8 @@ interface EstadoTela {
   readonly tentouGerar: boolean;
   /** Seções abertas; 1 a 4 na abertura (FR-010). */
   readonly abertas: ReadonlySet<IdSecao>;
+  /** Último item removido com dados, até a próxima mudança da lista (FR-018). */
+  readonly removido: Removido | null;
 }
 
 type CampoParte = keyof FornecedorBruto;
@@ -96,6 +109,11 @@ type Acao =
       readonly campo: CampoItem;
       readonly valor: string;
     }
+  | { readonly tipo: "adicionar"; readonly id: string }
+  | { readonly tipo: "duplicar"; readonly id: string; readonly novoId: string }
+  | { readonly tipo: "remover"; readonly id: string }
+  | { readonly tipo: "desfazer" }
+  | { readonly tipo: "mover"; readonly id: string; readonly sentido: -1 | 1 }
   | { readonly tipo: "sair"; readonly caminho: string }
   | {
       readonly tipo: "secao";
@@ -112,6 +130,32 @@ function criarEstado(): EstadoTela {
     tocados: new Set(),
     tentouGerar: false,
     abertas: new Set(SECOES.slice(0, 4)),
+    removido: null,
+  };
+}
+
+/** Cópia da lista com `item` na posição `i`. */
+const inserir = <T,>(lista: readonly T[], i: number, item: T): T[] => [
+  ...lista.slice(0, i),
+  item,
+  ...lista.slice(i),
+];
+/** Cópia da lista sem a posição `i`. */
+const semPosicao = <T,>(lista: readonly T[], i: number): T[] => [
+  ...lista.slice(0, i),
+  ...lista.slice(i + 1),
+];
+
+/** Nova lista de itens: toda mudança da lista descarta o aviso de desfazer. */
+function comItens(
+  estado: EstadoTela,
+  itens: readonly ItemBruto[],
+  removido: Removido | null = null,
+): EstadoTela {
+  return {
+    ...estado,
+    formulario: { ...estado.formulario, itens },
+    removido,
   };
 }
 
@@ -155,6 +199,41 @@ function reduzir(estado: EstadoTela, acao: Acao): EstadoTela {
           i.id === acao.id ? { ...i, [acao.campo]: acao.valor } : i,
         ),
       });
+    case "adicionar":
+      if (f.itens.length >= MAXIMO_ITENS) return estado;
+      return comItens(estado, [...f.itens, novoItem(acao.id)]);
+    case "duplicar": {
+      const i = f.itens.findIndex((it) => it.id === acao.id);
+      const original = f.itens[i];
+      if (!original || f.itens.length >= MAXIMO_ITENS) return estado;
+      return comItens(
+        estado,
+        inserir(f.itens, i + 1, { ...original, id: acao.novoId }),
+      );
+    }
+    case "remover": {
+      const i = f.itens.findIndex((it) => it.id === acao.id);
+      const item = f.itens[i];
+      if (!item) return estado;
+      return comItens(
+        estado,
+        semPosicao(f.itens, i),
+        itemVazio(item) ? null : { item, posicao: i },
+      );
+    }
+    case "desfazer": {
+      const r = estado.removido;
+      if (!r || f.itens.length >= MAXIMO_ITENS) return estado;
+      const posicao = Math.min(r.posicao, f.itens.length);
+      return comItens(estado, inserir(f.itens, posicao, r.item));
+    }
+    case "mover": {
+      const i = f.itens.findIndex((it) => it.id === acao.id);
+      const destino = i + acao.sentido;
+      const item = f.itens[i];
+      if (!item || destino < 0 || destino >= f.itens.length) return estado;
+      return comItens(estado, inserir(semPosicao(f.itens, i), destino, item));
+    }
     case "sair":
       return estado.editados.has(acao.caminho)
         ? { ...estado, tocados: com(estado.tocados, acao.caminho) }
@@ -211,6 +290,26 @@ function focar(elemento: HTMLElement | null, tentativas = 5): void {
   if (document.activeElement !== elemento && tentativas > 1) {
     requestAnimationFrame(() => focar(elemento, tentativas - 1));
   }
+}
+
+/** O usuário pediu menos movimento (NFR-011). */
+const movimentoReduzido = () =>
+  matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * Aplica a reordenação numa transição de visualização (guia `dynamic-sort`): escopada à
+ * lista onde houver, senão no documento, senão sem animação. Com movimento reduzido,
+ * nem inicia a transição.
+ */
+function comTransicao(lista: HTMLElement | null, atualizar: () => void): void {
+  type ComTransicao = { startViewTransition?: (f: () => void) => unknown };
+  const escopo = lista as (HTMLElement & ComTransicao) | null;
+  const documento = document as Document & ComTransicao;
+  if (movimentoReduzido()) atualizar();
+  else if (escopo?.startViewTransition) escopo.startViewTransition(atualizar);
+  else if (documento.startViewTransition)
+    documento.startViewTransition(atualizar);
+  else atualizar();
 }
 
 /** Resumo de uma parte fechada: "nome fantasia ou nome · e-mail" (FR-009). */
@@ -342,6 +441,78 @@ export function Gerador() {
 
   const geracao = useGeracaoPdf({ preparar, anunciar });
 
+  // Lista de itens (T045; contracts/ui.md, "Itens"): cada ação aplica a mudança de uma
+  // vez (`flushSync`), põe o foco no lugar previsto e faz um único anúncio. A lista mais
+  // recente fica num ref: a reordenação animada roda depois do clique.
+  const itensAtuais = useRef(estado.formulario.itens);
+  useLayoutEffect(() => {
+    itensAtuais.current = estado.formulario.itens;
+  });
+  const posicaoDe = (id: string) =>
+    itensAtuais.current.findIndex((i) => i.id === id);
+  const descricaoDe = (id: string) =>
+    document.getElementById(idDoCampo(`itens.${id}.descricao`));
+
+  function adicionarItem() {
+    const id = crypto.randomUUID();
+    flushSync(() => despachar({ tipo: "adicionar", id }));
+    const i = posicaoDe(id);
+    if (i < 0) return;
+    focar(descricaoDe(id));
+    anunciar(`Item ${i + 1} adicionado.`);
+  }
+
+  function duplicarItem(id: string) {
+    const i = posicaoDe(id);
+    const novoId = crypto.randomUUID();
+    flushSync(() => despachar({ tipo: "duplicar", id, novoId }));
+    if (posicaoDe(novoId) < 0) return;
+    focar(descricaoDe(novoId));
+    anunciar(`Item ${i + 1} duplicado.`);
+  }
+
+  function removerItem(id: string) {
+    const i = posicaoDe(id);
+    if (i < 0) return;
+    flushSync(() => despachar({ tipo: "remover", id }));
+    // Com aviso, o foco vai ao "Desfazer"; sem (item vazio), ao vizinho.
+    const restantes = itensAtuais.current;
+    const vizinho = restantes[i] ?? restantes[i - 1];
+    focar(
+      document.getElementById(ID_DESFAZER_REMOCAO) ??
+        (vizinho
+          ? descricaoDe(vizinho.id)
+          : document.getElementById(ID_ADICIONAR_ITEM)),
+    );
+    anunciar(`Item ${i + 1} removido.`);
+  }
+
+  function desfazerRemocao() {
+    const r = estado.removido;
+    if (!r) return;
+    flushSync(() => despachar({ tipo: "desfazer" }));
+    if (posicaoDe(r.item.id) < 0) return;
+    focar(descricaoDe(r.item.id));
+    anunciar("Item restaurado.");
+  }
+
+  function moverItem(id: string, sentido: -1 | 1) {
+    // O foco fica no controle usado (o botão ou o botão do menu), que acompanha o item:
+    // se o React o tirar do documento ao mover o nó, volta para ele.
+    const usado =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    comTransicao(document.getElementById(ID_LISTA_ITENS), () => {
+      const i = posicaoDe(id);
+      const destino = i + sentido;
+      if (i < 0 || destino < 0 || destino >= itensAtuais.current.length) return;
+      flushSync(() => despachar({ tipo: "mover", id, sentido }));
+      if (usado?.isConnected && document.activeElement !== usado) usado.focus();
+      anunciar(`Item ${i + 1} movido para a posição ${destino + 1}.`);
+    });
+  }
+
   /** Campos com erro visível em cada seção (aviso "Revise N campo(s)", FR-009). */
   const errosNaSecao = (secao: IdSecao) =>
     [...erros.keys()].filter((c) => secaoDoCampo(c) === secao && visivel(c))
@@ -409,21 +580,20 @@ export function Gerador() {
             {...propsSecao("itens")}
             nome="Produtos e serviços"
             icone={<IconeLista />}
+            resumo={resumoItens(f.itens)}
           >
-            <ListaUnidades />
-            <ol aria-label="Itens do orçamento" className="grid gap-4">
-              {f.itens.map((item, i) => (
-                <li key={item.id}>
-                  <Item
-                    item={item}
-                    numero={i + 1}
-                    alterar={(campo, valor) =>
-                      despachar({ tipo: "item", id: item.id, campo, valor })
-                    }
-                  />
-                </li>
-              ))}
-            </ol>
+            <ListaItens
+              itens={f.itens}
+              removido={estado.removido}
+              alterar={(id, campo, valor) =>
+                despachar({ tipo: "item", id, campo, valor })
+              }
+              adicionar={adicionarItem}
+              duplicar={duplicarItem}
+              remover={removerItem}
+              mover={moverItem}
+              desfazer={desfazerRemocao}
+            />
             {erroItens ? (
               <p
                 id="erro-itens"

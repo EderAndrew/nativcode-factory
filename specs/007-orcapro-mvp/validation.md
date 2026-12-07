@@ -495,3 +495,115 @@ All matched files use Prettier code style!
 JS inicial (scripts de `out/index.html`, gzip nível 9): 8 scripts, **194,9 KB** (meta
 ≤ 200 KB, research §22). O jsPDF fica num chunk à parte (130,8 KB gzip), fora do
 carregamento inicial. A folga é pequena (5,1 KB): medir de novo a cada história.
+
+## Phase 4 — US2: adicionar e organizar itens
+
+Guias do modern-web-guidance consultados em 2026-12-07 (skill `2026_11_26-0b45137d`):
+`dynamic-sort`, `menu` e `persistent-toast-notifications`.
+
+### T043 — Testes
+
+`e2e/us2-itens.spec.ts` (13 testes):
+
+- Cenários 1–4 da US2 e o foco depois de cada ação (contracts/ui.md, "Itens").
+- Um único anúncio por ação: um `MutationObserver` grava cada texto da região `#anuncio`,
+  e a leitura espera 700 ms, mais que a espera dos anúncios de erro.
+- "Desfazer" devolve o item à mesma posição. O aviso some na próxima mudança da lista, e
+  editar um campo não o apaga.
+- Remover um item vazio não deixa aviso. Primeiro e último ficam com `aria-disabled`.
+- E9: 100 itens. 320 px sem rolagem horizontal.
+- NFR-010: as ações têm ao menos 44 × 44 px no projeto `celular`.
+- NFR-011: `startViewTransition` é envolvido para contar as chamadas. São 0 com
+  `reducedMotion: 'reduce'` e mais de 0 sem a preferência.
+- Também cobrem o resumo FR-009 ("2 itens · subtotal R$ 4.700,00"), o axe com 5 itens e
+  um aviso de remoção, e o menu pelo teclado.
+
+Desvio do TDD: os testes foram escritos antes do código, mas não foram rodados contra a
+versão anterior; a primeira execução já foi com a implementação. Ela teve 10 falhas,
+todas do próprio teste ou de acessibilidade:
+
+- O Playwright não clica em controles com `aria-disabled`. O teste passou a usar
+  `click({ force: true })` para provar que o clique não faz nada.
+- "1.000" é um valor ambíguo. O teste passou a usar "1.000,00".
+- Os nomes "Ações do item 1" e "Ações do item 10" coincidiam. Os seletores passaram a ser
+  exatos.
+- O axe acusou `label-content-name-mismatch` (WCAG 2.5.3) no menu: o texto visível
+  "Mover para cima" não estava contido no nome "Mover item 2 para cima". O texto visível
+  passou a ser o próprio nome.
+
+O teste de teclado revelou uma corrida. O evento `toggle` chega numa tarefa depois do
+clique, então uma seta pressionada antes dele tinha o foco devolvido ao primeiro item. O
+`toggle` não move mais o foco se ele já estiver dentro do menu.
+
+### T044–T045 — Implementação
+
+`src/components/secoes/lista-itens.tsx`:
+
+- `<ol id="lista-itens">` com chave estável, e "Item N" num grupo nomeado.
+- No contêiner a partir de 520 px, as ações aparecem como botões só com ícone, de 48 px.
+  Abaixo de 520 px ficam no menu "Ações do item N" (`popover="auto"`).
+- O menu abre por `commandfor`, com `popovertarget` onde não houver comandos de
+  invocação, e usa `focusgroup="menu nomemory"`, com o script de setas, `role="menu"` e
+  `role="menuitem"` onde não houver `focusgroup`.
+- Abrir pelo teclado entra no menu, e Esc devolve o foco ao botão. O foco que sai do menu
+  o fecha. A posição usa `position-area` com `@supports`; sem ancoragem, o script
+  posiciona o menu.
+- Sem `popover`, os botões continuam visíveis (CSS `@supports selector(:popover-open)`).
+- O aviso "Item N removido." com "Desfazer" fica em linha, no lugar do item, sem toast.
+- Também estão no componente "Adicionar item", o "Subtotal" (`<output>`), o limite de 100
+  com "Limite de 100 itens atingido." e o resumo da seção fechada.
+
+`item.tsx`: as ações ficam ao lado do título.
+
+`gerador.tsx`, ações do reducer:
+
+- `adicionar`, `duplicar` (cópia logo abaixo), `remover` (guarda `Removido` só para item
+  com dados), `desfazer` e `mover`.
+- Toda mudança da lista descarta `Removido`; editar um campo não descarta.
+
+`gerador.tsx`, manipuladores:
+
+- Cada manipulador aplica a mudança com `flushSync`, põe o foco no alvo do contrato e faz
+  um único anúncio.
+- Mover usa uma transição de visualização: escopada à lista onde houver, senão no
+  documento, e sem transição com movimento reduzido. O foco volta ao controle usado, que
+  o React tira do documento ao mover o nó.
+
+`globals.css`: a troca botões ↔ menu é feita por `@container (width < 520px)`. Os itens
+usam `view-transition-name: match-element`, e as animações ficam desligadas em
+`prefers-reduced-motion: reduce`.
+
+Desvio provisório: o cenário 3 da US2 confere "2,5 m²" e os totais no texto do PDF,
+porque a prévia ainda não existe (T049–T050). A prévia fica coberta pelos testes de
+T048.
+
+### Verificação da fase
+
+```text
+$ pnpm exec playwright test e2e/us2-itens.spec.ts --repeat-each=3
+  108 passed (29.5s)
+
+$ node scripts/check-boundaries.mjs
+check-boundaries: 8 pacote(s) verificado(s), nenhuma violação.
+$ pnpm run lint          # eslint . (sem erros)
+$ pnpm run typecheck     # tsc --noEmit (sem erros)
+$ pnpm exec vitest run
+ Test Files  14 passed (14)
+      Tests  359 passed (359)
+$ pnpm run build
+csp-estatica: 4 páginas, 4 hashes
+$ pnpm exec playwright test --project=celular --project=celular-390 --project=computador
+  3 skipped
+  75 passed (19.7s)
+```
+
+Os 3 testes pulados são o NFR-010, medido só no `celular`, e o do menu pelo teclado no
+`computador`, onde o menu não aparece.
+
+O JS inicial ficou com 8 scripts e **197,5 KB** (gzip nível 9; meta ≤ 200 KB). A fase 3
+tinha 194,9 KB, então a lista de itens somou 2,6 KB. A folga é de 2,5 KB: a próxima
+história precisa caber nela ou carregar sob demanda.
+
+`pnpm format:check` acusa `specs/006-reciboja-mvp/validation.md`. É um problema
+anterior, do commit `9213a50`, de outro produto e não alterado nesta fase; os arquivos
+desta fase estão formatados.

@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { totalItem } from "../../domain/contas";
 import {
   formatarMoeda,
@@ -61,11 +63,14 @@ export function Item({
   item,
   numero,
   alterar,
+  acoes,
 }: {
   readonly item: ItemBruto;
   /** Posição na lista, a partir de 1. */
   readonly numero: number;
   readonly alterar: (campo: CampoItem, valor: string) => void;
+  /** Ações do item (mover, duplicar, remover), ao lado do título. */
+  readonly acoes?: ReactNode;
 }) {
   const caminho = (campo: CampoItem) => `itens.${item.id}.${campo}`;
   const idTitulo = `item-${item.id}-titulo`;
@@ -75,9 +80,12 @@ export function Item({
       aria-labelledby={idTitulo}
       className="@container grid gap-3"
     >
-      <h3 id={idTitulo} className="font-semibold text-texto">
-        Item {numero}
-      </h3>
+      <div className="flex min-h-12 items-center justify-between gap-2">
+        <h3 id={idTitulo} className="font-semibold text-texto">
+          Item {numero}
+        </h3>
+        {acoes}
+      </div>
       <div className="grid gap-3 @lg:grid-cols-[1fr_1fr_1fr_auto]">
         <Campo
           caminho={caminho("descricao")}
