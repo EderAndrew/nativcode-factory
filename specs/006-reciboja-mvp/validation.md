@@ -1448,12 +1448,28 @@ Os 6 ignorados do ReciboJá são os testes só de celular (US5) no projeto `comp
 13 do site são os mesmos de antes (T071). Resultados iguais aos da T066/T071 (a contagem
 do site subiu de 47 para 49 testes Vitest e de 203 para 205 E2E com a T070–T071).
 
-### T076 — Verificações manuais
+### T076 — Verificações manuais (2026-12-06)
 
-**Pendente (responsável).** Itens do quickstart §2 que o agente não consegue fazer:
-VoiceOver (15), Safari e Firefox, Android e iOS com download e impressão (14),
-Lighthouse no domínio (16) com INP em modo timespan (NFR-002), tempo de geração no
-celular de referência (NFR-004, 18), revisão visual nos dois temas e tamanhos (SC-015, 19) e teste de usabilidade com ≥ 5 pessoas (SC-001, 17).
+**Encerrada pelo responsável** em 2026-12-06, com o relato abaixo. Só o que foi relatado
+está registrado aqui; o resto não tem evidência.
+
+- **Computador**: fluxo completo, inclusive o download do PDF, "perfeito".
+- **Android + Chrome (aparelho do responsável)**: tudo funcionou, exceto o download do
+  PDF. O botão ficou em "Gerando PDF…" e não terminou nem mostrou a mensagem de falha.
+  - Não reproduzido pelo agente contra a produção (Chromium com o perfil Pixel 7 do
+    Playwright, toque): pelo botão da prévia e pela barra fixa, o PDF baixou em < 1 s;
+    com CPU 6× mais lenta e rede de 400 ms / ~50 KB/s, baixou em ~10 s.
+  - Servidor conferido: fontes `/fontes/Inter-*.ttf` com 200; CSP permite o chunk do
+    jsPDF e as fontes (`script-src 'self'`, `connect-src 'self'`).
+  - O responsável atribuiu ao próprio aparelho e não pediu correção. **Limitação
+    conhecida, causa não identificada**: uma etapa da geração que nunca termina deixa o
+    botão em "Gerando PDF…" sem limite de tempo. Para investigar se voltar a ocorrer:
+    depuração remota (`chrome://inspect`) no aparelho.
+- **Sem evidência registrada** (não executados ou não relatados): VoiceOver (15),
+  Safari e Firefox, iOS, impressão no celular (14), Lighthouse e INP em timespan (16,
+  NFR-002), tempo de geração no celular de referência (NFR-004, 18), revisão visual nos
+  dois temas e tamanhos (SC-015, 19) e teste de usabilidade com ≥ 5 pessoas (SC-001,
+  17). Os critérios ligados a eles continuam **pendentes** na tabela da T077.
 
 ### T077 — Cobertura da spec (2026-12-06)
 
@@ -1547,6 +1563,24 @@ nos projetos `celular` (320 px) e `computador`, com axe (WCAG 2.2 AA, `target-si
 SC-008, SC-009 (parte manual), SC-010 (aparelhos reais e outros navegadores) e SC-015.
 Nenhuma pendência de código.
 
-### T078 — Definition of Done
+### T078 — Definition of Done (2026-12-06)
 
-**Pendente (responsável)**, depois da T076.
+Conferida contra a Constitution ("Definition of Done"); tarefa encerrada pelo
+responsável em 2026-12-06, ciente das pendências marcadas abaixo.
+
+| Item                                                     | Evidência                                                                       | Estado       |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------ |
+| Dor resolvida e critérios de aceitação atendidos         | T077 (FR e cenários cobertos); SC-001, SC-008, SC-009, SC-010, SC-015 pendentes | parcial      |
+| Escopo mínimo e dependências justificadas                | T004, ADR 0009                                                                  | ok           |
+| Identidade própria, fluxo responsivo e acessível         | T020, axe nos E2E, 320 px; verificação manual de acessibilidade não feita       | parcial      |
+| Regras críticas e casos limite testados; fluxo verificado | unit + E2E (SC-016); fluxo em produção no computador e no Android (T076)       | ok           |
+| Lint, typecheck, testes e build                          | T075                                                                            | ok           |
+| Segurança verificada; riscos bloqueadores tratados       | E2E `us6-privacidade`, CSP por página, registro sem IP (T068)                   | ok           |
+| Dados, credenciais e dependências isolados               | exportação estática, sem backend, banco nem segredos (ADR 0009)                 | ok           |
+| ADRs e instruções de execução/deploy atualizados         | T073, T074                                                                      | ok           |
+| Publicação e rollback independentes                      | T068 (SC-011)                                                                   | ok           |
+| Métricas mínimas e hipótese comercial, com privacidade   | contagem diária sem IP (SC-017); hipótese na spec                               | ok           |
+| Smoke test em produção após a publicação                 | T068, T072                                                                      | ok           |
+
+Pendências que ficam abertas: as da T076 (acima) e a limitação do download no Android do
+responsável.
