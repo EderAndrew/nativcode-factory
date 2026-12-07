@@ -91,6 +91,12 @@ async function retrato(page: Page): Promise<{
   readonly campos: readonly string[];
   readonly previa: string;
 }> {
+  // A prévia e a personalização chegam por `lazy()`: o retrato espera as duas, senão a
+  // tela "antes" sai incompleta num navegador mais lento (como o da CI).
+  await expect(page.locator("#previa").getByText(/^A4 · /)).toBeVisible();
+  await expect(
+    page.locator('input[name="cor-documento"]').first(),
+  ).toBeAttached();
   const campos = await formulario(page).evaluate((raiz) =>
     [...raiz.querySelectorAll("input, textarea, select, output")].map((e) => {
       if (e instanceof HTMLInputElement && /radio|checkbox/.test(e.type))
@@ -404,8 +410,6 @@ test.describe("cenário 3: com alterações não salvas, abrir pede confirmaçã
   }) => {
     await page.goto("/");
     await page.locator(CAMPOS.clienteNome).fill("Cliente Atual");
-    // O retrato só vale com a página pronta: a prévia já mostra o cliente digitado.
-    await expect(page.locator("#previa")).toContainText("Cliente Atual");
     const antes = await retrato(page);
     await abrir(page, []);
     await expect(dialogo(page)).toHaveCount(0);
