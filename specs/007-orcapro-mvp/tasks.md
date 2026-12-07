@@ -216,8 +216,8 @@ desligar assinaturas; conferir prévia e PDF (spec US8).
 
 **Independent Test**: orçamento válido de 3 páginas impresso (spec US9).
 
-- [ ] T062 [P] [US9] Escrever `apps/orcapro/web/e2e/us9-imprimir.spec.ts`: com `emulateMedia({ media: 'print' })`, só as folhas visíveis, N folhas A4 com quebra entre elas; inválido bloqueia a impressão com a mesma validação; `window.print` só depois de validar
-- [ ] T063 [US9] Implementar "Imprimir orçamento" em `apps/orcapro/web/src/components/acoes.tsx` e o CSS de impressão em `apps/orcapro/web/src/app/globals.css` (`@page { size: A4; margin: 0 }`, todas as folhas, `break-after: page`, resto oculto; contracts/documento.md); rodar T062 até passar e registrar
+- [x] T062 [P] [US9] Escrever `apps/orcapro/web/e2e/us9-imprimir.spec.ts`: com `emulateMedia({ media: 'print' })`, só as folhas visíveis, N folhas A4 com quebra entre elas; inválido bloqueia a impressão com a mesma validação; `window.print` só depois de validar
+- [x] T063 [US9] Implementar "Imprimir orçamento" em `apps/orcapro/web/src/components/acoes.tsx` e o CSS de impressão em `apps/orcapro/web/src/app/globals.css` (`@page { size: A4; margin: 0 }`, todas as folhas, `break-after: page`, resto oculto; contracts/documento.md); rodar T062 até passar e registrar
 
 ---
 

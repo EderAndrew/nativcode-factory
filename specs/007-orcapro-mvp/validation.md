@@ -1325,3 +1325,117 @@ O JS inicial ficou com 9 scripts e **199,98 KB** (204.776 bytes, gzip nível 9; 
 ≤ 200 KB). Na fase 9 eram 199,5 KB. A folga agora é de **24 bytes**, então a fase 11
 (impressão) precisa abrir espaço antes de acrescentar código ao lote inicial. Por
 exemplo, pode levar a impressão para um chunk carregado no clique.
+
+## Phase 11 — US9: imprimir o orçamento
+
+Guias consultados em 2026-12-07 (Modern Web Guidance), buscas "print stylesheet page
+breaks" e "print media page size": nenhum trata de CSS de impressão. O desenho segue
+contracts/documento.md, "Prévia e impressão".
+
+### T062 — Testes (vistos falhando)
+
+Rodei o spec contra o build da fase 10, antes de qualquer mudança em `src/`:
+
+```text
+$ pnpm exec playwright test e2e/us9-imprimir.spec.ts --project=computador
+  7 failed             # sem "Imprimir orçamento"
+```
+
+`e2e/us9-imprimir.spec.ts` tem 7 testes por projeto. `window.print` é trocado por um
+registro que guarda, em cada chamada, quantas folhas estavam prontas e se as imagens
+já tinham carregado. Sem o `afterprint`, as folhas ficam no DOM e
+`emulateMedia({ media: "print" })` mostra o que seria impresso. O `page.pdf()` do
+Chromium imprime de fato, com o CSS de impressão.
+
+- **Posição.** "Imprimir orçamento" é o botão logo depois de "Baixar PDF".
+- **Cenário 1, 3 páginas.** 30 itens de descrição longa dão 3 páginas, conforme a sonda:
+  2 páginas a partir de 12 itens, 3 a partir de 25 e 4 a partir de 39.
+  - `window.print` é chamado uma vez, com 3 folhas prontas.
+  - Na tela, as folhas de impressão não aparecem.
+  - Na impressão, só as 3 folhas aparecem: nenhum campo, botão, cabeçalho, prévia ou
+    selo "Exemplo".
+  - Cada folha mede 210 × 297 mm, tem fundo branco e `break-after: page`, menos a
+    última (`auto`), para não sobrar folha em branco.
+  - O `page.pdf()` dá 3 páginas de 595 × 842 pt, com o mesmo texto do PDF baixado,
+    página a página.
+- **Cenário 1, outros casos.**
+  - No tema escuro, a folha impressa continua branca, com o texto `#292524`.
+  - Com logotipo, a imagem já está carregada quando `window.print` é chamado.
+- **Cenário 2.** Inválido, imprimir faz a mesma validação do PDF:
+  - foco no primeiro campo, `aria-invalid` e "Adicione pelo menos um item.";
+  - "Revise 3 campos antes de gerar o orçamento." anunciado;
+  - nenhuma chamada a `window.print` e nenhuma folha no DOM.
+
+  Com dois campos ainda faltando, anuncia "Revise 2 campos…". Válido, imprime uma vez.
+
+- **Depois.** O `afterprint` tira as folhas do DOM e o foco continua no botão. Imprimir
+  não conta como salvar (FR-061): sair da página ainda mostra o aviso.
+- **axe.** Sem violações.
+
+O `test.fixme` do cenário 1 do us6 virou teste. Logotipo, salvar, recarregar, abrir o
+arquivo salvo e imprimir: nenhum dado em URL, cabeçalho ou corpo de requisição, nada
+para outra origem, só `GET`/`HEAD` e nenhuma violação de CSP. A conferência da rede
+virou a função `conferirRede`, usada pelos dois testes do cenário 1.
+
+### T063 — Implementação
+
+- **`components/acoes.tsx`.** "Imprimir orçamento" (`secundaria`, largura total, ícone
+  de impressora) vem logo depois de "Baixar PDF". A barra fixa do celular não muda:
+  ela continua com "Ver prévia" e "Baixar PDF" (contracts/ui.md).
+- **`components/gerador.tsx`.** `imprimir()` usa o mesmo `preparar()` do PDF. Se for
+  válido, guarda o documento no estado e renderiza `Impressao` (lazy) dentro de
+  `Suspense`. Não mexe na referência de salvamento.
+- **`components/previa/impressao.tsx`** (chunk à parte).
+  - Pagina o documento validado com `paginar` e desenha todas as folhas com a mesma
+    `Folha` da prévia.
+  - As folhas vão para um portal direto no `<body>`.
+  - `window.print()` só é chamado depois de `document.fonts.ready` e do `decode()` das
+    imagens. O `afterprint` limpa o estado.
+  - O `limpar` é o `set` do estado, que é estável: uma nova renderização do gerador não
+    imprime de novo. Uma chamada cancelada não imprime, inclusive no Strict Mode.
+- **`app/globals.css`.**
+  - `@page { size: A4; margin: 0 }`.
+  - `.impressao` fica oculto na tela. Na impressão, tudo o que não é `.impressao` some
+    do `<body>`, inclusive o espaço da barra do celular.
+  - Folhas em 1:1 (`--mm: 1mm`, 210 × 297 mm, sem sombra) com
+    `print-color-adjust: exact`.
+  - `break-after: page` em todas as folhas, menos a última.
+
+JS inicial (research §22). Só a impressão levaria o JS inicial a 200,18 KB, acima da
+meta. Duas mudanças abriram espaço:
+
+- **Textos dos diálogos.** Os textos de "Novo" e "Substituir" foram para o chunk do
+  diálogo (`confirmar-dialogo.tsx`). `confirmar()` agora recebe `"novo"` ou
+  `"substituir"`.
+- **`lib/pdf.ts`.** O módulo era importado de forma estática por `acoes.tsx` e por isso
+  entrava no lote inicial, com o carregamento de fontes e a conversão para base64.
+  Agora ele é carregado no pré-carregamento de "Baixar PDF" ou no pedido. Uma falha ao
+  carregá-lo vira a mesma mensagem de falha (FR-047). O limite de 20 s continua valendo
+  para a geração.
+
+O JS inicial ficou com 9 scripts e **199,2 KB** (203.987 bytes, gzip nível 9; meta
+≤ 200 KB). Na fase 10 eram 199,98 KB. A folga agora é de 813 bytes.
+
+Conferência visual:
+
+- Ações em 320 px no tema claro e em 1440 px no tema escuro: os dois botões em largura
+  total e a hierarquia primária e secundária legível.
+- O PDF de `page.pdf()` com 26 itens: 2 páginas A4 (594,96 × 841,92 pt), só o
+  documento, com a faixa da tabela.
+
+```text
+$ pnpm exec playwright test e2e/us9-imprimir.spec.ts
+  21 passed (10.4s)
+$ pnpm exec playwright test e2e/us9-imprimir.spec.ts e2e/us6-privacidade.spec.ts --repeat-each 4
+  216 passed (1.2m)
+$ pnpm lint                     # check-boundaries (nenhuma violação) + eslint, exit 0
+$ pnpm exec turbo run typecheck test build test:e2e --filter=@nativcode/orcapro-web --force
+  Test Files  14 passed (14)
+  Tests  359 passed (359)
+  290 passed, 10 skipped (1.2m)
+  Tasks:    4 successful, 4 total
+```
+
+Os 10 testes pulados são `test.skip` por projeto (us2 e us5: medidas que valem só em
+320 px, só no layout de duas colunas etc.). Na fase 10 eram 13: o `fixme` do us6, um
+por projeto, agora roda e passa. Não sobra nenhum `fixme` nos E2E.

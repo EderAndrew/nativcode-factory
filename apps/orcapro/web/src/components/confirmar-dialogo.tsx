@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-import type { PendenteConfirmacao } from "./confirmar";
+import type { PedidoConfirmacao, PendenteConfirmacao } from "./confirmar";
 import { Button } from "./ui/button";
 
 // Diálogo da confirmação (T057), em chunk à parte: carregado só no primeiro pedido,
@@ -10,12 +10,31 @@ import { Button } from "./ui/button";
 
 const CONFIRMAR = "confirmar";
 
+/** Título, texto e o rótulo do botão que confirma (contracts/ui.md, "Diálogos"). */
+const TEXTOS: Record<
+  PedidoConfirmacao,
+  { readonly titulo: string; readonly texto: string; readonly acao: string }
+> = {
+  novo: {
+    titulo: "Começar um novo orçamento?",
+    texto: "As alterações que não foram salvas em arquivo serão perdidas.",
+    acao: "Começar novo",
+  },
+  substituir: {
+    titulo: "Substituir o orçamento atual?",
+    texto:
+      "O orçamento aberto vai substituir o atual. As alterações não salvas serão perdidas.",
+    acao: "Substituir",
+  },
+};
+
 export default function Dialogo({
   pedido,
 }: {
   readonly pedido: PendenteConfirmacao;
 }) {
   const dialogo = useRef<HTMLDialogElement>(null);
+  const { titulo, texto, acao } = TEXTOS[pedido.pedido];
   useEffect(() => {
     const d = dialogo.current;
     if (d && !d.open) d.showModal();
@@ -35,17 +54,17 @@ export default function Dialogo({
       className="m-auto w-[min(28rem,calc(100%-2rem))] max-w-none rounded-xl border border-borda bg-cartao p-6 text-texto shadow-lg backdrop:bg-black/50"
     >
       <h1 id="confirmar-titulo" className="text-lg font-semibold text-balance">
-        {pedido.titulo}
+        {titulo}
       </h1>
       <p id="confirmar-texto" className="mt-2 text-pretty text-texto-suave">
-        {pedido.texto}
+        {texto}
       </p>
       <form method="dialog" className="mt-6 flex flex-wrap justify-end gap-2">
         <Button type="submit" value="" variante="contornada" autoFocus>
           Cancelar
         </Button>
         <Button type="submit" value={CONFIRMAR}>
-          {pedido.acao}
+          {acao}
         </Button>
       </form>
     </dialog>

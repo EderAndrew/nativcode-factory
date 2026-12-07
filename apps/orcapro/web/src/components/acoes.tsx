@@ -5,12 +5,12 @@ import { useRef, useState } from "react";
 import type { EstadoGeracao, OrcamentoDocumento } from "../domain/tipos";
 import { baixar } from "../lib/baixar";
 import {
-  comLimite,
-  gerarPdf,
-  LIMITE_GERACAO_MS,
-  preCarregarPdf,
-} from "../lib/pdf";
-import { IconeAlerta, IconeBaixar, IconeCadeado, IconeOlho } from "./icones";
+  IconeAlerta,
+  IconeBaixar,
+  IconeCadeado,
+  IconeImpressora,
+  IconeOlho,
+} from "./icones";
 import { Button, buttonVariants } from "./ui/button";
 
 // Ações de exportação (contracts/ui.md, "Prévia e exportação"; FR-044–FR-047, FR-049;
@@ -18,6 +18,10 @@ import { Button, buttonVariants } from "./ui/button";
 // dispositivo e baixa. Pedidos durante a geração são ignorados (E31). Cada geração tem
 // um número de tentativa: passado o limite de 20 s, ela vira falha e um resultado tardio
 // é descartado (E33). O trabalho começa depois de o botão pintar "Gerando PDF…" (INP).
+// O módulo do PDF (lib/pdf.ts) também é um chunk à parte, carregado no pré-carregamento
+// ou no pedido (research §22); uma falha ao carregá-lo vira a mesma mensagem de falha.
+
+const moduloPdf = () => import("../lib/pdf");
 
 export const MENSAGEM_FALHA_PDF =
   "Não foi possível gerar o PDF. Seus dados continuam aqui.";
@@ -55,7 +59,9 @@ export function useGeracaoPdf({
   function preCarregar() {
     if (preCarregado.current) return;
     preCarregado.current = true;
-    preCarregarPdf();
+    moduloPdf()
+      .then((m) => m.preCarregarPdf())
+      .catch(() => undefined);
   }
 
   async function baixarPdf() {
@@ -69,9 +75,10 @@ export function useGeracaoPdf({
     anunciar("Gerando PDF…");
     try {
       await depoisDaPintura();
-      const arquivo = await comLimite(
-        gerarPdf(pronto.documento),
-        LIMITE_GERACAO_MS,
+      const pdf = await moduloPdf();
+      const arquivo = await pdf.comLimite(
+        pdf.gerarPdf(pronto.documento),
+        pdf.LIMITE_GERACAO_MS,
       );
       if (tentativa !== tentativaAtual.current) return;
       baixar(arquivo, pronto.nomeArquivo);
@@ -90,8 +97,16 @@ export function useGeracaoPdf({
   return { geracao, baixarPdf, preCarregar };
 }
 
-/** Ações junto à prévia: "Baixar PDF", aviso de falha e a mensagem de FR-049. */
-export function Acoes({ geracao, baixarPdf, preCarregar }: GeracaoPdf) {
+/**
+ * Ações junto à prévia: "Baixar PDF", "Imprimir orçamento" (secundária; FR-048), aviso
+ * de falha e a mensagem de FR-049.
+ */
+export function Acoes({
+  geracao,
+  baixarPdf,
+  preCarregar,
+  imprimir,
+}: GeracaoPdf & { readonly imprimir: () => void }) {
   const botao = useRef<HTMLButtonElement>(null);
   const ocupado = geracao.fase === "gerando";
 
@@ -107,6 +122,10 @@ export function Acoes({ geracao, baixarPdf, preCarregar }: GeracaoPdf) {
       >
         <IconeBaixar />
         {ocupado ? "Gerando PDF…" : "Baixar PDF"}
+      </Button>
+      <Button variante="secundaria" className="w-full" onClick={imprimir}>
+        <IconeImpressora />
+        Imprimir orçamento
       </Button>
       {geracao.fase === "falhou" ? (
         <div className="grid gap-2 rounded-lg border border-erro p-3 text-sm text-texto">

@@ -32,6 +32,7 @@ import type {
   ErroCampo,
   FornecedorBruto,
   ItemBruto,
+  OrcamentoDocumento,
 } from "../domain/tipos";
 import { baixar } from "../lib/baixar";
 import { mensagemDeErro, reviseCampos } from "../lib/mensagens";
@@ -102,6 +103,8 @@ const hojeNoServidor = () => "";
 const Previa = lazy(() => import("./previa/previa"));
 /** Seção 7 (logotipo, cor e assinaturas) também em chunk à parte, pelo mesmo motivo. */
 const CamposPersonalizacao = lazy(() => import("./secoes/personalizacao"));
+/** Folhas de impressão (US9): chunk à parte, carregado no pedido. */
+const Impressao = lazy(() => import("./previa/impressao"));
 const semServidor = () => true;
 const noServidor = () => false;
 
@@ -616,6 +619,14 @@ export function Gerador() {
 
   const geracao = useGeracaoPdf({ preparar, anunciar });
 
+  // Imprimir (T063; FR-048): a mesma validação do PDF; válido, as folhas entram no DOM e
+  // `window.print()` vem depois que elas ficam prontas. Não marca salvamento (FR-061).
+  const [impressao, setImpressao] = useState<OrcamentoDocumento | null>(null);
+  function imprimir() {
+    const pronto = preparar();
+    if (pronto) setImpressao(pronto.documento);
+  }
+
   // Arquivo do orçamento (T058; research §12; contracts/arquivo.md). O retorno em linha
   // vale para o orçamento em que foi dado: some na próxima alteração.
   const { confirmar, dialogo } = useConfirmacao();
@@ -672,15 +683,7 @@ export function Gerador() {
       anunciar(r.mensagem);
       return;
     }
-    if (
-      alteradoAtual.current &&
-      !(await confirmar({
-        titulo: "Substituir o orçamento atual?",
-        texto:
-          "O orçamento aberto vai substituir o atual. As alterações não salvas serão perdidas.",
-        acao: "Substituir",
-      }))
-    ) {
+    if (alteradoAtual.current && !(await confirmar("substituir"))) {
       return;
     }
     despachar({ tipo: "aberto", formulario: r.estado });
@@ -693,14 +696,7 @@ export function Gerador() {
   }
 
   async function novo() {
-    if (
-      alteradoAtual.current &&
-      !(await confirmar({
-        titulo: "Começar um novo orçamento?",
-        texto: "As alterações que não foram salvas em arquivo serão perdidas.",
-        acao: "Começar novo",
-      }))
-    ) {
+    if (alteradoAtual.current && !(await confirmar("novo"))) {
       return;
     }
     flushSync(() => despachar({ tipo: "novo" }));
@@ -962,7 +958,7 @@ export function Gerador() {
           ) : (
             <PreviaReservada />
           )}
-          <Acoes {...geracao} />
+          <Acoes {...geracao} imprimir={imprimir} />
         </section>
       </div>
       <BarraAcoes
@@ -971,6 +967,11 @@ export function Gerador() {
         verPrevia={verPrevia}
       />
       {dialogo}
+      {impressao ? (
+        <Suspense fallback={null}>
+          <Impressao documento={impressao} limpar={setImpressao} />
+        </Suspense>
+      ) : null}
       <p id="anuncio" ref={regiao} role="status" className="sr-only" />
     </ContextoFormulario>
   );

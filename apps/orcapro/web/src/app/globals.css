@@ -366,3 +366,46 @@ dialog::backdrop {
     padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* Impressão (T063; FR-048; contracts/documento.md, "Prévia e impressão"). As folhas de
+   impressão ficam num contêiner direto do `<body>`, oculto na tela; na impressão, só ele
+   aparece: todas as folhas, uma por página A4 sem margem, em 1:1 (`--mm: 1mm`), com a
+   quebra entre elas e nenhuma folha em branco no fim. O resto da interface some, inclusive
+   o espaço reservado para a barra do celular. `print-color-adjust: exact` mantém os
+   fundos do documento (faixa da tabela) mesmo com "gráficos de fundo" desligados. */
+@page {
+  size: A4;
+  margin: 0;
+}
+
+.impressao {
+  display: none;
+}
+
+@media print {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #ffffff;
+  }
+  body > :not(.impressao) {
+    display: none !important;
+  }
+  .impressao {
+    display: block;
+  }
+  .impressao .folha-moldura {
+    width: 210mm;
+  }
+  .impressao .folha-moldura:not(:last-child) {
+    break-after: page;
+  }
+  .impressao .folha {
+    --mm: 1mm;
+    width: 210mm;
+    height: 297mm;
+    box-shadow: none;
+    print-color-adjust: exact;
+  }
+}

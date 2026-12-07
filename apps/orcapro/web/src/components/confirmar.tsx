@@ -9,14 +9,14 @@ import { lazy, Suspense, useCallback, useState, type ReactNode } from "react";
 // cancelar). O foco inicial fica em "Cancelar", a ação segura. Sem `role`, `aria-modal`,
 // foco preso manual nem tratamento de `Esc`.
 
-export interface PedidoConfirmacao {
-  readonly titulo: string;
-  readonly texto: string;
-  /** Rótulo do botão que confirma ("Substituir", "Começar novo"). */
-  readonly acao: string;
-}
+/**
+ * Diálogos de contracts/ui.md: "Novo" e "Substituir". Os textos ficam no chunk do
+ * diálogo (confirmar-dialogo.tsx), fora do JS inicial (research §22).
+ */
+export type PedidoConfirmacao = "novo" | "substituir";
 
-export interface PendenteConfirmacao extends PedidoConfirmacao {
+export interface PendenteConfirmacao {
+  readonly pedido: PedidoConfirmacao;
   readonly decidir: (confirmado: boolean) => void;
 }
 
@@ -36,7 +36,7 @@ export function useConfirmacao(): {
     (pedido: PedidoConfirmacao) =>
       new Promise<boolean>((resolver) => {
         setPendente({
-          ...pedido,
+          pedido,
           decidir: (confirmado) => {
             setPendente(null);
             resolver(confirmado);

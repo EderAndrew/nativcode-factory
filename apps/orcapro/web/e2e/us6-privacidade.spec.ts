@@ -13,8 +13,8 @@ import { CAMPOS, item, lerPdf } from "./helpers";
 
 // T054 — US6: proteger os meus dados e os do cliente (spec US6, cenários 1–4; FR-059 a
 // FR-064; NFR-016, NFR-017; SC-019; research §9). Valores fictícios e incomuns, para que
-// qualquer vazamento seja reconhecível. Logotipo, salvar/abrir arquivo e impressão
-// chegam com US7–US9: as partes deles ficam em `test.fixme` até lá (validation.md).
+// qualquer vazamento seja reconhecível. O cenário 1 também passa pelo logotipo (US8), por
+// salvar e abrir o arquivo (US7) e pela impressão (US9).
 
 const VALORES = {
   fornecedorNome: "Quixabeira Vandresen Tolstoi",
@@ -205,25 +205,16 @@ function registrarAvisos(page: Page, aceitar: boolean): Dialog[] {
   return avisos;
 }
 
-test("cenário 1: no fluxo completo, nenhum dado sai pela rede e nada vai para outra origem", async ({
-  page,
-}) => {
-  const lerRede = registrarRede(page);
-  const lerCsp = await registrarCsp(page);
-  await page.goto("/");
+/**
+ * Depois de a rede parar: nenhuma requisição leva um dado do orçamento (URL, cabeçalhos
+ * ou corpo), nenhuma vai para outra origem, só `GET`/`HEAD`, e nenhuma violação de CSP.
+ */
+async function conferirRede(
+  page: Page,
+  lerRede: () => Promise<Registro[]>,
+  lerCsp: () => Promise<string[]>,
+): Promise<void> {
   const origem = new URL(page.url()).origin;
-
-  await preencherTudo(page);
-  await expect(page.locator("#previa")).toContainText(VALORES.clienteNome);
-  const texto = await baixarPdf(page);
-  expect(texto).toContain(VALORES.clienteNome);
-
-  // Uma volta pelo foco e pela rolagem, que não podem disparar nada.
-  await page.locator(CAMPOS.clienteNome).focus();
-  await page.keyboard.press("Tab");
-  await page.evaluate(() =>
-    window.scrollTo(0, document.documentElement.scrollHeight),
-  );
   await page.waitForLoadState("networkidle");
   const registros = await lerRede();
 
@@ -246,11 +237,118 @@ test("cenário 1: no fluxo completo, nenhum dado sai pela rede e nada vai para o
   expect(externas).toEqual([]);
   for (const r of registros) expect(["GET", "HEAD"]).toContain(r.metodo);
   expect(await lerCsp()).toEqual([]);
+}
+
+test("cenário 1: no fluxo completo, nenhum dado sai pela rede e nada vai para outra origem", async ({
+  page,
+}) => {
+  const lerRede = registrarRede(page);
+  const lerCsp = await registrarCsp(page);
+  await page.goto("/");
+
+  await preencherTudo(page);
+  await expect(page.locator("#previa")).toContainText(VALORES.clienteNome);
+  const texto = await baixarPdf(page);
+  expect(texto).toContain(VALORES.clienteNome);
+
+  // Uma volta pelo foco e pela rolagem, que não podem disparar nada.
+  await page.locator(CAMPOS.clienteNome).focus();
+  await page.keyboard.press("Tab");
+  await page.evaluate(() =>
+    window.scrollTo(0, document.documentElement.scrollHeight),
+  );
+  await conferirRede(page, lerRede, lerCsp);
 });
 
-test.fixme("cenário 1: logotipo, salvar e abrir arquivo e impressão sem dados na rede (US7–US9)", () => {
-  // Completado quando "Salvar orçamento", "Abrir orçamento" (US7), o logotipo (US8) e
-  // "Imprimir orçamento" (US9) existirem.
+test("cenário 1: logotipo, salvar e abrir arquivo e impressão sem dados na rede (US7–US9)", async ({
+  page,
+}) => {
+  registrarAvisos(page, true);
+  const lerRede = registrarRede(page);
+  const lerCsp = await registrarCsp(page);
+  // A impressão do navegador trocada por um contador (o diálogo nativo travaria o teste).
+  await page.addInitScript(() => {
+    const w = window as typeof window & { __vezesImpresso?: number };
+    w.__vezesImpresso = 0;
+    window.print = () => {
+      w.__vezesImpresso = (w.__vezesImpresso ?? 0) + 1;
+    };
+  });
+  await page.goto("/");
+  await preencherTudo(page);
+
+  // Logotipo (US8): gerado e redesenhado no dispositivo.
+  await page.locator("summary", { hasText: "Personalização" }).click();
+  const png = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 160;
+    c.height = 80;
+    const g = c.getContext("2d");
+    if (g) {
+      g.fillStyle = "#0f766e";
+      g.fillRect(0, 0, 160, 80);
+    }
+    return c.toDataURL("image/png").split(",")[1] ?? "";
+  });
+  const escolhaLogo = page.waitForEvent("filechooser");
+  await page
+    .getByRole("button", { name: "Enviar logotipo", exact: true })
+    .click();
+  await (
+    await escolhaLogo
+  ).setFiles({
+    name: "logo.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(png, "base64"),
+  });
+  await expect(page.getByAltText("Logotipo carregado")).toBeVisible();
+
+  // Salvar (US7): o arquivo é gerado no dispositivo e baixado.
+  const baixou = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Salvar orçamento", exact: true })
+    .click();
+  const salvo = await readFile(await (await baixou).path());
+  expect(salvo.toString("utf8")).toContain(VALORES.clienteNome);
+
+  // Abrir (US7) depois de recarregar: lido no dispositivo.
+  await page.reload();
+  await formularioVazio(page);
+  const escolhaArquivo = page.waitForEvent("filechooser");
+  await page
+    .getByRole("button", { name: "Abrir orçamento", exact: true })
+    .click();
+  await (
+    await escolhaArquivo
+  ).setFiles({
+    name: "orcamento.json",
+    mimeType: "application/json",
+    buffer: salvo,
+  });
+  await expect(page.locator(CAMPOS.clienteNome)).toHaveValue(
+    VALORES.clienteNome,
+  );
+
+  // Imprimir (US9): as folhas são montadas na página e impressas pelo navegador.
+  await page
+    .locator("#previa")
+    .getByRole("button", { name: "Imprimir orçamento" })
+    .click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (window as typeof window & { __vezesImpresso?: number })
+            .__vezesImpresso,
+      ),
+    )
+    .toBe(1);
+  await expect(page.locator(".impressao")).toContainText(VALORES.clienteNome);
+  await expect(
+    page.locator(".impressao").getByAltText("Logotipo do fornecedor"),
+  ).toHaveCount(1);
+
+  await conferirRede(page, lerRede, lerCsp);
 });
 
 test("cenário 2: endereço e armazenamento sem dados; só a preferência de tema é permitida", async ({
