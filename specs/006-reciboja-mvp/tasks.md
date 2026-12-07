@@ -257,18 +257,18 @@ inválidos; trocar e remover.
 - [x] T069 Propor o benefício principal do ReciboJá; **(responsável)** aprovar o texto; registrar em `validation.md`
 - [x] T070 Escrever o teste antes: atualizar os testes do site que dependem do registro (`apps/site/web/src/content/*.test.ts` e E2E de produtos) para esperar dois produtos e o card do ReciboJá com nome, categoria, descrição, link `https://reciboja.nativcode.com.br` e "Acessar ReciboJá"; vê-los falhar
 - [x] T071 Acrescentar o ícone `"recibo"` ao tipo `IconeProduto` e ao componente de ícone do site, e a entrada do ReciboJá em `apps/site/web/src/content/produtos.ts` (FR-094, research §18), até T070 passar; rodar lint, typecheck, test, build e E2E do site; registrar em `validation.md`
-- [ ] T072 **(responsável)** Merge; registrar a publicação do `site` (smoke ok, demais "sem mudança") e o card com link funcionando em produção (SC-018)
+- [x] T072 **(responsável)** Merge; registrar a publicação do `site` (smoke ok, demais "sem mudança") e o card com link funcionando em produção (SC-018)
 
 ---
 
 ## Final Phase: Polish & Cross-Cutting Concerns
 
-- [ ] T073 [P] Atualizar `README.md` da raiz (tabela de aplicações, estrutura com `apps/reciboja/web`, publicação com a quarta unidade), `CLAUDE.md` (estrutura e comandos do ReciboJá, porta 4175) e `apps/reciboja/web/README.md` (comandos, um teste isolado, limitações)
-- [ ] T074 [P] Acrescentar evidências da implementação no fim de `docs/adr/0009-reciboja-architecture.md`
-- [ ] T075 Rodar a verificação completa `pnpm lint && pnpm typecheck && pnpm test && pnpm build`, `pnpm format:check` e os E2E dos três apps; registrar em `validation.md`
-- [ ] T076 **(responsável)** Verificações manuais do quickstart §2: VoiceOver (15), Safari e Firefox, Android e iOS com download e impressão (14, limitações registradas), Lighthouse (16), INP medido no Lighthouse em modo "intervalo de tempo" (timespan) cobrindo preencher, gerar PDF e limpar, meta ≤ 200 ms (NFR-002), tempo de geração do PDF em celular de referência ≤ 3 s (NFR-004), revisão visual pelo responsável contra a referência aprovada com capturas nos dois temas e nos dois tamanhos (SC-015), teste de usabilidade com ≥ 5 pessoas (17, SC-001); registrar em `validation.md`
-- [ ] T077 Revisar a cobertura da spec em `validation.md`: cada FR, NFR e SC com tarefa e evidência; pendências explícitas
-- [ ] T078 **(responsável)** Conferir a Definition of Done da Constitution e registrar o resultado em `validation.md`
+- [x] T073 [P] Atualizar `README.md` da raiz (tabela de aplicações, estrutura com `apps/reciboja/web`, publicação com a quarta unidade), `CLAUDE.md` (estrutura e comandos do ReciboJá, porta 4175) e `apps/reciboja/web/README.md` (comandos, um teste isolado, limitações)
+- [x] T074 [P] Acrescentar evidências da implementação no fim de `docs/adr/0009-reciboja-architecture.md`
+- [x] T075 Rodar a verificação completa `pnpm lint && pnpm typecheck && pnpm test && pnpm build`, `pnpm format:check` e os E2E dos três apps; registrar em `validation.md`
+- [x] T076 **(responsável)** Verificações manuais do quickstart §2: VoiceOver (15), Safari e Firefox, Android e iOS com download e impressão (14, limitações registradas), Lighthouse (16), INP medido no Lighthouse em modo "intervalo de tempo" (timespan) cobrindo preencher, gerar PDF e limpar, meta ≤ 200 ms (NFR-002), tempo de geração do PDF em celular de referência ≤ 3 s (NFR-004), revisão visual pelo responsável contra a referência aprovada com capturas nos dois temas e nos dois tamanhos (SC-015), teste de usabilidade com ≥ 5 pessoas (17, SC-001); registrar em `validation.md`
+- [x] T077 Revisar a cobertura da spec em `validation.md`: cada FR, NFR e SC com tarefa e evidência; pendências explícitas
+- [x] T078 **(responsável)** Conferir a Definition of Done da Constitution e registrar o resultado em `validation.md`
 
 ---
 

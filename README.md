@@ -9,6 +9,7 @@ documentação), os produtos e o site institucional:
 | Aplicação                                           | O que resolve                                                             | Estado                                |
 | --------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------- |
 | [Precifica](apps/precifica/web/README.md) (web)     | Preço de venda a partir de custos, margem e taxas, calculado no navegador | No ar em `precifica.nativcode.com.br` |
+| [ReciboJá](apps/reciboja/web/README.md) (web)       | Recibo de pagamento em PDF, sem cadastro, gerado no navegador             | No ar em `reciboja.nativcode.com.br`  |
 | [Site institucional](apps/site/web/README.md) (web) | Apresenta a NativCode, os produtos disponíveis e o contato                | No ar em `nativcode.com.br`           |
 | [Envio do contato](apps/site/api/README.md) (api)   | Repassa o formulário do site ao e-mail da NativCode, sem guardar nada     | No ar, atrás do site (`/api/contato`) |
 
@@ -115,8 +116,8 @@ pnpm format         # corrige
 pnpm format:check   # só verifica
 ```
 
-Hoje o Precifica (`@nativcode/precifica-web`) e o site institucional
-(`@nativcode/site-web`) declaram essas tarefas; o serviço de envio
+Hoje o Precifica (`@nativcode/precifica-web`), o ReciboJá (`@nativcode/reciboja-web`) e o
+site institucional (`@nativcode/site-web`) declaram essas tarefas; o serviço de envio
 (`@nativcode/site-api`) declara `lint`, `typecheck`, `test` e `clean`. Além delas,
 `pnpm lint` roda a verificação de fronteiras e `pnpm test` roda os testes dela, descritos
 em "Fronteiras entre produtos", além dos testes de `infra/` (`node --test
@@ -128,6 +129,7 @@ Playwright, veja o [README do Precifica](apps/precifica/web/README.md#um-único-
 
 ```sh
 pnpm exec turbo run test:e2e --filter=@nativcode/precifica-web   # build + E2E
+pnpm exec turbo run test:e2e --filter=@nativcode/reciboja-web    # build + E2E do ReciboJá
 pnpm exec turbo run test:e2e --filter=@nativcode/site-web        # build + E2E do site
 ```
 
@@ -137,6 +139,7 @@ Os diretórios são criados conforme a necessidade. Hoje existem:
 
 ```text
 apps/precifica/web                 # @nativcode/precifica-web
+apps/reciboja/web                  # @nativcode/reciboja-web (ADR 0009)
 apps/site/web                      # @nativcode/site-web (site institucional, ADR 0006)
 apps/site/api                      # @nativcode/site-api (envio do contato, ADR 0007)
 packages/shared/csp-estatica       # @nativcode/shared-csp-estatica (CSP por página no build)
@@ -314,13 +317,18 @@ Critério para criar uma nova biblioteca em `packages/shared/<nome>`:
 ## Publicação
 
 Spec [005](specs/005-production-deploy/spec.md) e
-[ADR 0008](docs/adr/0008-production-deploy.md). O passo a passo do servidor (preparação
+[ADR 0008](docs/adr/0008-production-deploy.md), com a unidade `reciboja` acrescentada pela spec
+[006](specs/006-reciboja-mvp/spec.md) ([ADR 0009](docs/adr/0009-reciboja-architecture.md)).
+O passo a passo do servidor (preparação
 única, publicação manual, levantamento e rollback) está em
 [`infra/README.md`](infra/README.md).
 
 - **Unidades**: `site` (estático, `nativcode.com.br`), `site-api` (serviço Node com pm2,
-  atrás do site) e `precifica` (estático, `precifica.nativcode.com.br`). Cada uma é
-  publicada e revertida sozinha.
+  atrás do site), `precifica` (estático, `precifica.nativcode.com.br`) e `reciboja`
+  (estático, `reciboja.nativcode.com.br`). Cada uma é publicada e revertida sozinha.
+- **Visitas do ReciboJá**: o Nginx grava um registro próprio sem IP, referer, query
+  string nem user agent; `infra/servidor/visitas-reciboja.sh` (só leitura) conta as
+  visitas por dia.
 - **Pull request para `main`**: roda só o job `verificar` (lint, typecheck, testes,
   build, E2E, `pnpm audit`, `shellcheck` e busca de chaves privadas), que nunca lê
   segredos.
@@ -340,7 +348,7 @@ Testes de `infra/` (rodam em `pnpm test`):
 ```sh
 node --test "infra/**/*.test.mjs"
 node --test infra/ci/precisa-publicar.test.mjs   # um só
-shellcheck infra/servidor/levantamento.sh
+shellcheck infra/servidor/levantamento.sh infra/servidor/visitas-reciboja.sh
 ```
 
 ## Extração de um produto

@@ -1368,7 +1368,219 @@ Verificação (Node 24):
 | `pnpm lint && pnpm typecheck && pnpm test && pnpm build` | exit 0; fronteiras 14/14, infra 162/162; builds: site 8 páginas/9 hashes, ReciboJá 6/7, Precifica 3/4 |
 | `pnpm format:check`                                      | ok                                                                                                    |
 
-### T072 — Publicação do site
+### T072 — Publicação do site (2026-12-06)
 
-Pendente (responsável): merge, publicação do `site` com smoke ok, as outras unidades
-"sem mudança", e o card com o link funcionando em produção (SC-018).
+PR #20 (T068 e T069–T071) mergeado em `72491d6`. A CI do PR e o push na `main`
+([47601958449](https://github.com/EderAndrew/nativcode-factory/actions/runs/47601958449))
+falharam no `verificar` pelo mesmo E2E do ReciboJá, sem relação com o PR:
+`us10-tema.spec.ts`, "a escolha feita em outra aba é aplicada (evento storage)". Na CI
+do PR, a segunda rodada passou; no push da `main`, nada foi publicado. Causa: os botões
+de tema vêm no HTML estático, mas o clique e o ouvinte de `storage` só valem depois da
+hidratação, e o teste podia clicar antes. O PR #21 (só o teste) passou a esperar
+`networkidle` nas duas abas e a conferir a escolha gravada antes de olhar a outra aba.
+Localmente: `--repeat-each=15` deu 30 passed, 0 failed; o arquivo inteiro, 20 passed.
+
+PR #21 mergeado em `da7ae52`; run
+[47603168731](https://github.com/EderAndrew/nativcode-factory/actions/runs/47603168731):
+
+| Unidade     | Decisão                                                            | Resultado             |
+| ----------- | ------------------------------------------------------------------ | --------------------- |
+| `site`      | `sim`: a pasta da unidade mudou desde `a1af037`                    | publicado, smoke ok   |
+| `reciboja`  | `sim`: `e2e/us10-tema.spec.ts` mudou (o pacote é o mesmo conteúdo) | republicado, smoke ok |
+| `precifica` | `não`: sem mudança desde `a1af037`                                 | —                     |
+| `site-api`  | `não`: sem mudança desde `a1af037`                                 | —                     |
+
+O `precisa-publicar` olha a pasta inteira da unidade, inclusive `e2e/`: uma mudança só
+de teste republica o app com o mesmo conteúdo.
+
+Conferido de fora, em `https://nativcode.com.br/`: 200; os `<h3>` da seção de produtos
+são Precifica e ReciboJá, nessa ordem; o `article#reciboja` tem o benefício aprovado, o
+ícone `recibo` e o link "Acessar ReciboJá" para `https://reciboja.nativcode.com.br`, que
+responde 200; o JSON-LD tem o ReciboJá em `makesOffer`. O responsável abriu o site no
+navegador e conferiu o card e o link em produção (SC-018).
+
+## Final Phase — Polish & Cross-Cutting Concerns (T073–T078)
+
+Ambiente: Node v24.23.0, pnpm 11.25.0, base `835155c`.
+
+### T073 — Documentação (2026-12-06)
+
+- `README.md` da raiz: ReciboJá na tabela de aplicações ("No ar em
+  `reciboja.nativcode.com.br`"), `apps/reciboja/web` na estrutura, comando do E2E, as
+  tarefas declaradas pelo pacote e, em "Publicação", a quarta unidade (`reciboja`), a
+  métrica de visitas sem IP e o `shellcheck` do `visitas-reciboja.sh`.
+- `CLAUDE.md`: `apps/reciboja/web` na estrutura, "três apps web" no build com
+  `csp-estatica`, `reciboja` nas unidades da publicação (com o ADR 0009), seção de
+  comandos do ReciboJá (Vitest, E2E na porta 4175, um teste isolado) e `shellcheck` do
+  script de visitas. O mesmo Chromium serve aos três apps (`@playwright/test` 1.65.2 em
+  todos).
+- `apps/reciboja/web/README.md`: o que o app faz, comandos, um teste isolado, como servir
+  o `out/`, telemetria, build (jsPDF e fontes sob demanda, opcionais excluídas),
+  publicação, limitações (nada guardado, não é nota fiscal, CPF/CNPJ só pela estrutura,
+  faixas de valor e data, limites do logotipo, uma página A4, download no iOS, E2E só no
+  Chromium) e estrutura.
+
+### T074 — Evidências no ADR 0009 (2026-12-06)
+
+Seção "Evidências da implementação" no fim de `docs/adr/0009-reciboja-architecture.md`,
+no formato do ADR 0008: uma linha por decisão com os números e as runs deste arquivo, e
+as pendências da T076.
+
+### T075 — Verificação completa (2026-12-06)
+
+Rodada duas vezes: a primeira com o cache do Turborepo (11 tarefas reaproveitadas); a
+segunda, registrada abaixo, com `TURBO_FORCE=true` (0 `cache hit`, todas as tarefas
+executadas).
+
+| Verificação                                                                                                          | Resultado                                                                                                                                        |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm lint`                                                                                                          | `check-boundaries: 7 pacote(s) verificado(s), nenhuma violação.`; 5 tarefas ok                                                                   |
+| `pnpm typecheck`                                                                                                     | 5 tarefas ok                                                                                                                                     |
+| `pnpm test` (boundaries)                                                                                             | 14 testes, 14 passando                                                                                                                           |
+| `pnpm test` (`infra/**/*.test.mjs`)                                                                                  | 162 testes, 162 passando                                                                                                                         |
+| `pnpm test` (Vitest)                                                                                                 | csp 18, site-api 83, site 49, precifica 177, reciboja 251 — todos passando                                                                       |
+| `pnpm build`                                                                                                         | 3 tarefas; reciboja 6 páginas / 7 hashes, precifica 3 / 4, site 8 / 9                                                                            |
+| `pnpm format:check`                                                                                                  | 1ª: `apps/reciboja/web/README.md` fora do padrão (tabela); corrigido com `prettier --write`; depois "All matched files use Prettier code style!" |
+| `turbo run test:e2e --filter=@nativcode/reciboja-web --filter=@nativcode/precifica-web --filter=@nativcode/site-web` | 6 tarefas ok: precifica 130 passed; reciboja 184 passed, 6 skipped; site 205 passed, 13 skipped                                                  |
+| `shellcheck infra/servidor/visitas-reciboja.sh infra/servidor/levantamento.sh`                                       | sem avisos                                                                                                                                       |
+
+Os 6 ignorados do ReciboJá são os testes só de celular (US5) no projeto `computador`; os
+13 do site são os mesmos de antes (T071). Resultados iguais aos da T066/T071 (a contagem
+do site subiu de 47 para 49 testes Vitest e de 203 para 205 E2E com a T070–T071).
+
+### T076 — Verificações manuais (2026-12-06)
+
+**Encerrada pelo responsável** em 2026-12-06, com o relato abaixo. Só o que foi relatado
+está registrado aqui; o resto não tem evidência.
+
+- **Computador**: fluxo completo, inclusive o download do PDF, "perfeito".
+- **Android + Chrome (aparelho do responsável)**: tudo funcionou, exceto o download do
+  PDF. O botão ficou em "Gerando PDF…" e não terminou nem mostrou a mensagem de falha.
+  - Não reproduzido pelo agente contra a produção (Chromium com o perfil Pixel 7 do
+    Playwright, toque): pelo botão da prévia e pela barra fixa, o PDF baixou em < 1 s;
+    com CPU 6× mais lenta e rede de 400 ms / ~50 KB/s, baixou em ~10 s.
+  - Servidor conferido: fontes `/fontes/Inter-*.ttf` com 200; CSP permite o chunk do
+    jsPDF e as fontes (`script-src 'self'`, `connect-src 'self'`).
+  - O responsável atribuiu ao próprio aparelho e não pediu correção. **Limitação
+    conhecida, causa não identificada**: uma etapa da geração que nunca termina deixa o
+    botão em "Gerando PDF…" sem limite de tempo. Para investigar se voltar a ocorrer:
+    depuração remota (`chrome://inspect`) no aparelho.
+- **Sem evidência registrada** (não executados ou não relatados): VoiceOver (15),
+  Safari e Firefox, iOS, impressão no celular (14), Lighthouse e INP em timespan (16,
+  NFR-002), tempo de geração no celular de referência (NFR-004, 18), revisão visual nos
+  dois temas e tamanhos (SC-015, 19) e teste de usabilidade com ≥ 5 pessoas (SC-001,
+  17). Os critérios ligados a eles continuam **pendentes** na tabela da T077.
+
+### T077 — Cobertura da spec (2026-12-06)
+
+Cada FR, NFR e SC de `spec.md` (95 FR, 24 NFR, 18 SC; conferido por script contra as
+marcações `**FR-…**`, `**NFR-…**` e `**SC-…**`) com a tarefa que o entrega e a evidência
+neste arquivo. "E2E" = `apps/reciboja/web/e2e/`; "unit" = Vitest em `src/`. Os E2E rodam
+nos projetos `celular` (320 px) e `computador`, com axe (WCAG 2.2 AA, `target-size`).
+
+**Requisitos funcionais**
+
+| Requisitos                                                        | Tarefas               | Evidência                                                                                                                                                    |
+| ----------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| FR-001–FR-009 (emitente e pagador, CPF/CNPJ, sem consulta)        | T011, T017, T027–T028 | unit `documento.test.ts`, `recibo.test.ts`; E2E `us1-gerar` (formatação e erro de CPF); `fetch` só das fontes (T043)                                         |
+| FR-010–FR-013, FR-081 (valor, formato, extenso, formas)           | T009, T010, T016      | unit `valor.test.ts`, `extenso.test.ts`; E2E `us1-gerar` (valor inválido, "Outros"), `us3-extenso`                                                           |
+| FR-014–FR-022 (descrição, forma, data, local, número)             | T012–T014, T027       | unit `texto.test.ts`, `data.test.ts`, `recibo.test.ts`; E2E `us1-gerar`, `us2-previa`. FR-022 por inspeção: o nº é campo livre, sem sugestão nem contador    |
+| FR-023–FR-027 (extenso atualizado, plural, igual, só leitura)     | T010, T034–T035       | unit `extenso.test.ts` (tabela da spec, SC-003); E2E `us3-extenso` (campo, prévia e PDF iguais; não editável)                                                |
+| FR-028–FR-037 (logotipo)                                          | T044–T048             | unit `imagem.test.ts`; E2E `us7-logotipo` (válidos, recusas com motivo, trocar, remover, 48 × 20 mm), `us6-privacidade` com logotipo                         |
+| FR-038–FR-044 (prévia, exemplos, mesmo conteúdo, fundo branco)    | T031–T032, T040–T041  | E2E `us2-previa` (texto do PDF = prévia), `us10-tema` (documento branco), `us5-celular` (documento inteiro); unit `pdf.test.ts` (recusa exemplos)            |
+| FR-045–FR-057 (PDF)                                               | T023–T026, T036–T039  | unit `layout-pdf.test.ts`, `pdf.test.ts` (1 página A4, acentos, texto selecionável, limite); E2E `us1-gerar`, `us4-pdf` (andamento, falha, cliques); T039    |
+| FR-058–FR-062 (impressão)                                         | T049–T050             | E2E `us8-imprimir` (só o documento, A4, inválido não abre, dados intactos)                                                                                   |
+| FR-063–FR-068 (limpar)                                            | T051–T052             | E2E `us9-limpar`; unit `recibo.test.ts` (`estadoInicial`, `noEstadoInicial`)                                                                                 |
+| FR-069–FR-074 (tema)                                              | T053–T054             | E2E `us10-tema` (sistema, troca lembrada, armazenamento bloqueado, outra aba, documento branco)                                                              |
+| FR-075–FR-080, FR-082, FR-089, FR-090 (institucional, legal, SEO) | T055–T057             | E2E `paginas.spec.ts`; textos aprovados pelo responsável (T056)                                                                                              |
+| FR-083–FR-088 (erros, limites, espaços, texto literal, memória)   | T012, T028, T042–T043 | unit `texto.test.ts`; E2E `us1-gerar` (`aria-describedby`, foco), `us6-privacidade` (E11, armazenamento); `close()`/`revokeObjectURL` no código (T026, T048) |
+| FR-091, FR-093, FR-095 (publicação, servidor, log sem IP)         | T058–T068             | `infra/**/*.test.mjs`; T067 (servidor), T068 (run `47596951540`, 0 IPs no registro)                                                                          |
+| FR-092 (visitas por dia)                                          | T061, T063, T068      | `visitas-reciboja.test.mjs`; contagem mostrada em produção (T068)                                                                                            |
+| FR-094 (card no site)                                             | T069–T072             | testes do site (T070–T071); card em produção (T072)                                                                                                          |
+
+**Requisitos não funcionais**
+
+| Requisito | Tarefas          | Evidência                                                                                                       | Estado       |
+| --------- | ---------------- | --------------------------------------------------------------------------------------------------------------- | ------------ |
+| NFR-001   | T033, T076       | Lighthouse preliminar no build local: 98–99 / 100 / 96 / 100 (T033); medição final no domínio                   | **pendente** |
+| NFR-002   | T033, T076       | LCP 2,2–2,3 s e CLS 0 no Lighthouse preliminar; INP em modo timespan e celular de referência                    | **pendente** |
+| NFR-003   | T033             | máx. 40 ms com CPU 4× (meta 100 ms)                                                                             | ok           |
+| NFR-004   | T037–T038, T076  | E2E `us4-pdf` (andamento visível, sem travar); tempo ≤ 3 s no celular de referência                             | **pendente** |
+| NFR-005   | T038–T039        | JS inicial sem jsPDF; E2E `us4-pdf` (chunk e fontes só sob demanda)                                             | ok           |
+| NFR-006   | T028, T051, T076 | E2E com teclado (Tab, Esc) e foco nos erros; percurso completo só pelo teclado na verificação manual            | **pendente** |
+| NFR-007   | T027–T028        | E2E `us1-gerar` ("campos obrigatórios identificados no texto")                                                  | ok           |
+| NFR-008   | T028, T038, T048 | E2E: `role=status` do resumo, `aria-busy` e anúncio da geração, recusa do logotipo; leitor de tela real na T076 | **pendente** |
+| NFR-009   | T020             | tabela de contraste dos dois temas, com ajustes (T020); axe nos dois temas                                      | ok           |
+| NFR-010   | T008             | axe com `target-size` em todos os E2E                                                                           | ok           |
+| NFR-011   | T020             | `@media (prefers-reduced-motion: reduce)` em `globals.css`                                                      | ok           |
+| NFR-012   | T051–T052        | E2E `us9-limpar` (foco em "Cancelar", Esc, foco devolvido)                                                      | ok           |
+| NFR-013   | T008, T076       | axe sem violações em todos os E2E; verificação com leitor de tela                                               | **pendente** |
+| NFR-014   | T076             | Safari, Firefox, Edge, Android e iOS com download e impressão                                                   | **pendente** |
+| NFR-015   | T040–T041        | E2E `us5-celular` (320 px, erros, textos longos, texto a 200%)                                                  | ok           |
+| NFR-016   | T042, T046       | E2E `us6-privacidade` com rede observada e logotipo; mutação provocada detectada (T046)                         | ok           |
+| NFR-017   | T042, T054       | E2E `us6-privacidade` (só `reciboja-tema`)                                                                      | ok           |
+| NFR-018   | T042             | E2E `us6-privacidade` (nada para outra origem); CSP do build                                                    | ok           |
+| NFR-019   | T054, T063, T068 | `csp-estatica: 6 páginas, 7 hashes`; E2E "CSP sem violações"; smoke em produção com cabeçalhos                  | ok           |
+| NFR-020   | T012, T045, T048 | unit `texto.test.ts`, `imagem.test.ts`; E2E `us7-logotipo` (3 MB recusado antes de ler)                         | ok           |
+| NFR-021   | T004, T066       | `pnpm audit --prod --audit-level high` sem vulnerabilidades (T004); `pnpm audit` no `verificar` de cada PR      | ok           |
+| NFR-022   | T043             | nenhum segredo nem variável de ambiente no app; busca de chaves privadas no `verificar`                         | ok           |
+| NFR-023   | T009–T019        | domínio em `src/domain/` sem React, 251 testes Vitest                                                           | ok           |
+| NFR-024   | T003             | `check-boundaries`: nenhuma violação (T075)                                                                     | ok           |
+
+**Critérios de sucesso**
+
+| Critério | Evidência                                                                                                                                         | Estado       |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| SC-001   | teste de usabilidade com ≥ 5 pessoas (T076)                                                                                                       | **pendente** |
+| SC-002   | E2E `us1-gerar` ("sem cadastro"); nenhuma rota de conta ou pagamento                                                                              | ok           |
+| SC-003   | unit `extenso.test.ts`; E2E `us3-extenso` (campo, prévia e PDF); impressão = mesmo documento da prévia (`us8`)                                    | ok           |
+| SC-004   | E2E `us6-privacidade`                                                                                                                             | ok           |
+| SC-005   | E2E `us6-privacidade` ("recarregar ou reabrir a página não recupera nada")                                                                        | ok           |
+| SC-006   | unit `layout-pdf.test.ts`, `pdf.test.ts` (mínimo, limite, logotipo alto); E2E `us7-logotipo`                                                      | ok           |
+| SC-007   | E2E `us2-previa`, `us3-extenso`, `us7-logotipo` (texto e imagem do PDF)                                                                           | ok           |
+| SC-008   | ver NFR-001 e NFR-002                                                                                                                             | **pendente** |
+| SC-009   | axe sem violações nos E2E (ok); verificação manual (T076)                                                                                         | **pendente** |
+| SC-010   | 320 px nos E2E e cenários 2, 9, 12 e 14 em produção (T068); Android, iOS e navegadores de NFR-014 (T076)                                          | **pendente** |
+| SC-011   | rollback automático, `publicar` e `reverter` só do `reciboja`, outras unidades intactas (T068)                                                    | ok           |
+| SC-012   | E2E do Precifica e do site verdes (T066, T075)                                                                                                    | ok           |
+| SC-013   | ver NFR-021                                                                                                                                       | ok           |
+| SC-014   | exportação estática, sem backend nem banco (ADR 0009); nenhuma requisição além dos arquivos do app                                                | ok           |
+| SC-015   | revisão visual do responsável nos dois temas e tamanhos (T076)                                                                                    | **pendente** |
+| SC-016   | um teste automatizado por cenário crítico: tabelas acima (valor, extenso, documentos, datas, logotipo, conteúdo, privacidade, geração, impressão) | ok           |
+| SC-017   | contagem por dia e 0 IPs nos registros (T068)                                                                                                     | ok           |
+| SC-018   | card publicado depois da T068, link conferido pelo responsável (T072); testes do site verdes                                                      | ok           |
+
+**Observações**
+
+- SC-011: o primeiro merge com a unidade (PR #18) republicou também as outras três,
+  porque mudou `infra/` e o workflow; é a regra de `precisa-publicar`
+  (contracts/publicacao.md), e as três passaram no smoke. Reversão e republicação do
+  ReciboJá não tocaram nas outras.
+- FR-022 e FR-087 têm evidência por inspeção do código, não por teste dedicado.
+
+**Pendências explícitas** (todas da T076, do responsável): NFR-001, NFR-002, NFR-004
+(tempo), NFR-006 (percurso manual), NFR-008 e NFR-013 (leitor de tela), NFR-014, SC-001,
+SC-008, SC-009 (parte manual), SC-010 (aparelhos reais e outros navegadores) e SC-015.
+Nenhuma pendência de código.
+
+### T078 — Definition of Done (2026-12-06)
+
+Conferida contra a Constitution ("Definition of Done"); tarefa encerrada pelo
+responsável em 2026-12-06, ciente das pendências marcadas abaixo.
+
+| Item                                                     | Evidência                                                                       | Estado       |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------ |
+| Dor resolvida e critérios de aceitação atendidos         | T077 (FR e cenários cobertos); SC-001, SC-008, SC-009, SC-010, SC-015 pendentes | parcial      |
+| Escopo mínimo e dependências justificadas                | T004, ADR 0009                                                                  | ok           |
+| Identidade própria, fluxo responsivo e acessível         | T020, axe nos E2E, 320 px; verificação manual de acessibilidade não feita       | parcial      |
+| Regras críticas e casos limite testados; fluxo verificado | unit + E2E (SC-016); fluxo em produção no computador e no Android (T076)       | ok           |
+| Lint, typecheck, testes e build                          | T075                                                                            | ok           |
+| Segurança verificada; riscos bloqueadores tratados       | E2E `us6-privacidade`, CSP por página, registro sem IP (T068)                   | ok           |
+| Dados, credenciais e dependências isolados               | exportação estática, sem backend, banco nem segredos (ADR 0009)                 | ok           |
+| ADRs e instruções de execução/deploy atualizados         | T073, T074                                                                      | ok           |
+| Publicação e rollback independentes                      | T068 (SC-011)                                                                   | ok           |
+| Métricas mínimas e hipótese comercial, com privacidade   | contagem diária sem IP (SC-017); hipótese na spec                               | ok           |
+| Smoke test em produção após a publicação                 | T068, T072                                                                      | ok           |
+
+Pendências que ficam abertas: as da T076 (acima) e a limitação do download no Android do
+responsável.

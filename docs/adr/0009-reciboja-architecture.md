@@ -95,3 +95,47 @@ Cenários do [quickstart](../../specs/006-reciboja-mvp/quickstart.md), registrad
 - [Constitution](../../.specify/memory/constitution.md): I, II, V, VI, VII, VIII.
 - [ADR 0003](0003-dependency-and-runtime-management.md),
   [ADR 0005](0005-precifica-architecture.md), [ADR 0008](0008-production-deploy.md).
+
+## Evidências da implementação
+
+Nota de evidência; as decisões acima não mudam. Saídas completas em
+[validation.md da 006](../../specs/006-reciboja-mvp/validation.md).
+
+- **Nível A e domínio puro** (decisões 1, 3, 5, 6): `apps/reciboja/web` com exportação
+  estática; Vitest com 10 arquivos e 251 testes (valor, extenso, documentos, texto,
+  datas, imagem, recibo, layout do PDF e o PDF gerado); sem biblioteca de validação nem
+  de ícones; fronteiras entre produtos sem violação.
+- **PDF no navegador** (decisão 2): o texto extraído do PDF com `pdfjs-dist` é igual ao
+  da prévia (US2, US3, US4); 1 página A4 (595 × 842 pt) com todos os campos no limite e
+  acentos; JS inicial 191,3 KB gzip (meta ≤ 200 KB) sem o jsPDF, que fica num chunk de
+  130,5 KB gzip carregado sob demanda com as duas fontes (21,5 e 21,4 KB). Nenhum código
+  de `html2canvas`, `dompurify` ou `canvg` no build (T039).
+- **Logotipo** (decisão 4): assinatura e dimensões conferidas antes de decodificar;
+  SVG, texto renomeado, PNG truncado, cabeçalho de 7000 px e arquivo de 3 MB recusados
+  com o motivo; válidos na prévia e no PDF; o teste de privacidade não encontra os bytes
+  do logotipo em nenhuma requisição (T044–T048).
+- **Privacidade e CSP**: E2E com rede observada em todo o fluxo (com logotipo): 0
+  requisições com dados e nenhuma para outra origem; só `reciboja-tema` no
+  armazenamento. Nenhum `dangerouslySetInnerHTML`, `console.*` ou `eval` no código;
+  `fetch` só das duas fontes fixas (T043). `csp-estatica: 6 páginas, 7 hashes`, sem
+  `'unsafe-inline'` em scripts. `pnpm audit --prod --audit-level high`: nenhuma
+  vulnerabilidade conhecida (T004).
+- **Qualidade**: E2E (Playwright + axe, WCAG 2.2 AA com `target-size`) nos projetos
+  `celular` (320 px) e `computador`; Precifica e site sem mudança de resultado (T066,
+  T075).
+- **Publicação** (decisão 7): merge do PR #18 (`a1af037`, run `47596951540`) publicou a
+  unidade `reciboja` com smoke ok; as demais foram republicadas porque o merge mudou o
+  workflow (regra do `precisa-publicar`), todas com smoke ok. Rollback automático com
+  falha provocada (run `47598962201`) voltou à versão anterior sem tocar nas outras
+  unidades; `publicar` e `reverter` manuais em 19 s e 15 s (runs `47599515092`,
+  `47599922154`), com a troca em menos de 2 s nos logs. Smoke de fora: cabeçalhos, CSP,
+  404 do app, fontes, 301 e certificado válido até 2027-03-06.
+- **Métrica sem IP** (decisão 8): `visitas-reciboja.sh` mostra a contagem por dia, e a
+  busca de endereços IPv4 nos registros de visitas (inclusive os rotacionados) deu 0
+  (SC-017). Levantamento do servidor "antes" e "depois" sem mudanças fora do previsto.
+- **Site institucional**: card do ReciboJá publicado depois da verificação em produção
+  (PR #21, run `47603168731`), com o link conferido pelo responsável (SC-018).
+- **Pendente** (T076, responsável): VoiceOver, Safari, Firefox, Android e iOS reais,
+  Lighthouse com INP em modo timespan, tempo de geração no celular de referência,
+  revisão visual e teste de usabilidade. Até lá, os itens correspondentes deste ADR
+  (riscos 4 e 5) não têm evidência em aparelho real.
