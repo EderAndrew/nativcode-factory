@@ -1,0 +1,59 @@
+{
+  "__proto__": { "poluido": true },
+  "formato": "orcapro.orcamento",
+  "versao": 1,
+  "extra": "chave desconhecida na raiz",
+  "orcamento": {
+    "__proto__": { "poluido": true },
+    "constructor": { "prototype": { "poluido": true } },
+    "fornecedor": {
+      "__proto__": { "nome": "Herdado" },
+      "nome": "Fornecedora Exemplo",
+      "nomeFantasia": "",
+      "documento": "",
+      "telefone": "",
+      "email": "",
+      "endereco": "",
+      "campoNovo": "ignorado"
+    },
+    "cliente": {
+      "nome": "Cliente Exemplo",
+      "documento": "",
+      "telefone": "",
+      "email": "",
+      "endereco": ""
+    },
+    "identificacao": {
+      "numero": "",
+      "titulo": "",
+      "emissao": "2026-12-06",
+      "validadeDias": 15
+    },
+    "itens": [
+      {
+        "__proto__": { "descricao": "Herdada" },
+        "descricao": "Serviço",
+        "unidade": "un",
+        "quantidade": "1",
+        "valorUnitario": "100.00",
+        "id": "nao-copiado"
+      }
+    ],
+    "ajustes": {
+      "desconto": { "tipo": "nenhum", "valor": "" },
+      "despesas": { "descricao": "", "valor": "0.00" }
+    },
+    "condicoes": {
+      "pagamento": "",
+      "prazo": "",
+      "garantia": "",
+      "observacoes": ""
+    },
+    "personalizacao": {
+      "cor": "#C2410C",
+      "assinaturaFornecedor": false,
+      "aceiteCliente": false,
+      "logotipo": null
+    }
+  }
+}

@@ -203,3 +203,191 @@ All matched files use Prettier code style!
 
 Fora desta fase: `pnpm format:check` da raiz acusa `specs/006-reciboja-mvp/validation.md`,
 arquivo que esta implementação não alterou (problema anterior, não corrigido aqui).
+
+## Phase 2 — Foundational
+
+### T010–T020 — Testes primeiro
+
+Os onze arquivos de teste do domínio e as fixtures de contracts/arquivo.md
+(`e2e/fixtures/orcamentos/`: `valido-completo.json`, `valido-rascunho.json`,
+`valido-com-logotipo.json` com um PNG real de 8 × 4 px, `invalido-nao-json.txt`,
+`invalido-formato.json`, `invalido-versao-futura.json`, `invalido-numero.json`,
+`invalido-cor.json`, `invalido-limite.json`, `invalido-caractere.json`,
+`invalido-logotipo.json`, `prototipo.json`; o arquivo acima de 4 MB é gerado no teste)
+foram escritos antes do código. Execução antes da implementação (os módulos ainda não
+existiam):
+
+```text
+$ pnpm exec vitest run
+ FAIL  src/domain/arquivo.test.ts [ src/domain/arquivo.test.ts ]
+ FAIL  src/domain/contas.test.ts [ src/domain/contas.test.ts ]
+ FAIL  src/domain/contato.test.ts [ src/domain/contato.test.ts ]
+ FAIL  src/domain/cor.test.ts [ src/domain/cor.test.ts ]
+ FAIL  src/domain/datas.test.ts [ src/domain/datas.test.ts ]
+ FAIL  src/domain/documento.test.ts [ src/domain/documento.test.ts ]
+ FAIL  src/domain/imagem.test.ts [ src/domain/imagem.test.ts ]
+ FAIL  src/domain/numeros.test.ts [ src/domain/numeros.test.ts ]
+ FAIL  src/domain/orcamento.test.ts [ src/domain/orcamento.test.ts ]
+ FAIL  src/domain/paginar.test.ts [ src/domain/paginar.test.ts ]
+ FAIL  src/domain/salvamento.test.ts [ src/domain/salvamento.test.ts ]
+ FAIL  src/domain/texto.test.ts [ src/domain/texto.test.ts ]
+ Test Files  12 failed | 1 passed (13)
+      Tests  13 passed (13)
+```
+
+Depois da implementação (T021–T031), testes por arquivo:
+
+```text
+$ pnpm exec vitest run --reporter=verbose   (contagem dos ✓ por arquivo)
+  49 src/domain/arquivo.test.ts
+  22 src/domain/contas.test.ts
+  29 src/domain/contato.test.ts
+  27 src/domain/cor.test.ts
+  36 src/domain/datas.test.ts
+  17 src/domain/documento.test.ts
+  17 src/domain/imagem.test.ts
+  13 src/domain/metricas-inter.test.ts
+  81 src/domain/numeros.test.ts
+  27 src/domain/orcamento.test.ts
+  16 src/domain/paginar.test.ts
+   9 src/domain/salvamento.test.ts
+  10 src/domain/texto.test.ts
+ Test Files  13 passed (13)
+      Tests  353 passed (353)
+```
+
+Dois ajustes nos próprios testes durante a implementação, sem mudar o que eles exigem:
+a cor esperada da faixa (`faixaDaCor`) foi recalculada à mão (`#FAF0EC` para `#C2410C`,
+`#EDF1FC` para `#1D4ED8`), e a verificação da linha compacta passou a usar o número do
+próprio orçamento (o pior caso tem número de 20 "W").
+
+### T021–T031 — Implementação
+
+`src/domain/`: `tipos.ts`, `numeros.ts`, `contas.ts`, `datas.ts`, `documento.ts`,
+`contato.ts`, `texto.ts`, `cor.ts`, `imagem.ts`, `exemplo.ts`, `orcamento.ts`,
+`layout.ts`, `paginar.ts`, `arquivo.ts`, `salvamento.ts`. Nenhum importa código de outro
+produto (`check-boundaries` abaixo); CPF/CNPJ, entrada em reais, logotipo e datas foram
+reescritos a partir das regras do ReciboJá.
+
+Decisões tomadas na implementação, onde os documentos da spec não fixavam o detalhe:
+
+1. **Quantidade "1.000"**: ponto seguido de exatamente 3 casas, com parte inteira
+   diferente de zero, é recusado como ambíguo (pode ser milhar), pela mesma regra que
+   recusa `1.234` em reais. `1,000`, `0.125` e `2.5` são aceitos.
+2. **Desconto escolhido e vazio**: tipo "percentual" ou "fixo" com o valor em branco
+   conta como sem desconto (não é erro); o valor digitado de cada tipo continua guardado
+   (E12).
+3. **CPF/CNPJ no documento**: o texto final leva o tipo na frente ("CNPJ
+   12.345.678/0001-95"); no arquivo, só o número formatado (contracts/arquivo.md).
+4. **Sinal de menos**: a fonte do PDF não tem U+2212 ("−"), que contracts/documento.md
+   usa no desconto; o documento usa o travessão "–" (U+2013, dentro das faixas de
+   `caracteres.ts`): "– R$ 235,00".
+5. **Rascunho salvo**: emissão e validade continuam obrigatórias no arquivo, porque o
+   formato exige `emissao` válida e `validadeDias` inteiro (contracts/arquivo.md); os
+   dois já vêm preenchidos no estado inicial. Os demais obrigatórios podem ir vazios.
+6. **Despesas zeradas**: o arquivo grava `"0.00"` (como no exemplo do contrato) e, ao
+   abrir, o campo volta vazio, como num orçamento novo.
+7. **Prévia parcial** (`documentoDaPrevia`): o estado inicial mostra o exemplo
+   (`exemplo: true`); com qualquer alteração, só os dados reais válidos entram. Campo
+   opcional inválido e item incompleto ficam de fora; obrigatório vazio fica em branco.
+   O "espaço reservado discreto" visual é da prévia (T049–T050).
+8. **Colunas numéricas**: valores mais largos que a coluna de 22/28 mm (por exemplo,
+   total de item acima de R$ 99 milhões) quebram depois de "R$", dentro da coluna, em vez
+   de invadir a descrição. As larguras do contrato foram mantidas.
+9. **Tipo de erro `contraste`**: acrescentado aos tipos de data-model.md para a recusa da
+   cor (FR-029), separado de `formato`.
+
+`paginar` com 100 itens no Node (T029), 20 execuções de aquecimento e 100 medidas:
+
+```text
+$ (teste temporário em src/, apagado depois)
+20 itens curtos: 1 páginas; mediana 0.08 ms; p95 0.15 ms; máx 0.33 ms
+100 itens curtos: 4 páginas; mediana 0.33 ms; p95 1.38 ms; máx 1.98 ms
+100 itens com 300 caracteres e 6 linhas: 26 páginas; mediana 1.92 ms; p95 2.05 ms; máx 2.35 ms
+$ node -v
+v24.23.0
+(Apple M4)
+```
+
+A meta de NFR-003 (prévia ≤ 100 ms com 20 itens no celular de referência) é medida no
+navegador nas fases de tela; no Node, 20 itens levam menos de 1 ms.
+
+### T032 — Tokens e contraste
+
+modern-web-guidance (versão `2026_11_26-0b45137d`, a mesma de research §20): buscas
+`"light dark theme tokens"`, `"visible focus indicator"`, `"custom checkbox radio
+styling"`, `"accessible button component"`, `"form input styling"`; guias lidos e
+aplicados: `dark-mode` (valores brutos + `light-dark()` + fallback), `color`,
+`brand-consistent-forms` e `checkbox` (`accent-color` na primária, rótulo com área de
+44 px), `natural-interactions` (hover, pressão e foco distintos; `:focus-visible`) e
+`icons` (SVG inline, `aria-hidden`, nome no controle).
+
+`src/app/globals.css`: tokens da spec, mais Secundária escura `#FDBA74`, Realce escuro
+`#FB923C` (research §19 não fixa um valor; é só decorativo), Controle (borda de campo)
+`#78716C`, Erro, Sucesso e Aviso de research §19; `light-dark()` com fallback por
+`prefers-color-scheme` e `data-color-scheme`; anel de foco de 2 px na primária com
+afastamento. Contraste calculado com `contraste()` de `src/domain/cor.ts` (WCAG 2.x):
+
+| Par                                                 | Mínimo | Claro | Escuro |
+| --------------------------------------------------- | ------ | ----- | ------ |
+| Texto sobre Fundo                                   | 4,50   | 14,52 | 16,74  |
+| Texto sobre Cartão                                  | 4,50   | 15,17 | 14,52  |
+| Texto sobre Destaque                                | 4,50   | 14,29 | 14,99  |
+| Texto suave sobre Fundo                             | 4,50   | 4,59  | 6,93   |
+| Texto suave sobre Cartão                            | 4,50   | 4,80  | 6,01   |
+| Texto suave sobre Destaque                          | 4,50   | 4,52  | 6,21   |
+| Primária sobre Fundo (texto, link, foco)            | 4,50   | 4,96  | 7,73   |
+| Primária sobre Cartão                               | 4,50   | 5,18  | 6,70   |
+| Primária sobre Destaque                             | 4,50   | 4,88  | 6,92   |
+| Texto da primária sobre Primária (botão)            | 4,50   | 5,18  | 7,73   |
+| Texto da primária sobre Secundária (botão em hover) | 4,50   | 7,31  | 10,37  |
+| Secundária sobre Cartão                             | 4,50   | 7,31  | 8,99   |
+| Erro sobre Cartão                                   | 4,50   | 6,47  | 5,48   |
+| Erro sobre Fundo                                    | 4,50   | 6,19  | 6,32   |
+| Sucesso sobre Cartão                                | 4,50   | 5,02  | 8,71   |
+| Aviso sobre Cartão                                  | 4,50   | 5,02  | 9,09   |
+| Aviso sobre Fundo                                   | 4,50   | 4,81  | 10,48  |
+| Controle (borda de campo) sobre Cartão              | 3,00   | 4,80  | 3,16   |
+| Controle sobre Fundo                                | 3,00   | 4,59  | 3,65   |
+| Borda sobre Cartão (decorativa)                     | —      | 1,26  | 1,48   |
+| Realce sobre Cartão (decorativo)                    | —      | 2,26  | 6,70   |
+
+Todos os pares de texto passam de 4,5:1 e os de componente, de 3:1. Borda e Realce não
+são usados como único indicador. Cores fixas do documento (contracts/documento.md), no
+mesmo cálculo: texto `#292524` sobre o branco 15,17; secundário `#57534E` sobre o branco
+7,63 e sobre o fundo da tabela `#F5F5F4` 6,99; cor padrão `#C2410C` sobre a faixa do
+total 4,62.
+
+### T033 — Componentes base
+
+`src/components/ui/`: `button.tsx` (variantes primária, secundária, contornada e
+fantasma; tamanho só ícone com 48 px), `input.tsx`, `label.tsx`, `textarea.tsx`,
+`opcao.tsx` (`Checkbox` e `Radio` nativos, rótulo com 44 px de altura mínima),
+`output.tsx` e `campo-base.ts`; `src/lib/utils.ts` (`cn`). `src/components/icones.tsx`:
+os ícones de research §14, copiados do Lucide 0.462.0 (cópia local do pacote, sem
+instalar nada), com a licença ISC no topo; "file-signature" não existe nessa versão e a
+seção de assinaturas usa "handshake"; `IconeAlerta` (circle-alert) foi acrescentado para
+os avisos de erro. `src/components/marca.tsx`: logotipo próprio (quadrado na primária,
+folha de documento e traço de "check" no realce), nas cores dos tokens. Os componentes
+ainda não aparecem na página; entram com as histórias (T037 em diante). A aprovação
+visual da marca fica com as evidências (research §14, §28).
+
+### T034 — Verificação da fase
+
+```text
+$ pnpm exec prettier --write "apps/orcapro/**/*.{ts,tsx,md}"
+$ pnpm exec turbo run lint typecheck test build test:e2e --filter=@nativcode/orcapro-web --force
+@nativcode/orcapro-web:build: $ next build && csp-estatica out --form-action none
+@nativcode/orcapro-web:test:  Test Files  13 passed (13)
+@nativcode/orcapro-web:test:       Tests  353 passed (353)
+@nativcode/orcapro-web:build: csp-estatica: 4 páginas, 4 hashes
+@nativcode/orcapro-web:test:e2e:   3 passed (1.0s)
+ Tasks:    5 successful, 5 total
+(exit 0)
+
+$ node scripts/check-boundaries.mjs
+check-boundaries: 8 pacote(s) verificado(s), nenhuma violação.
+
+$ pnpm exec prettier --check "apps/orcapro/**/*.{ts,tsx,md}" "specs/007-orcapro-mvp/**/*.md"
+All matched files use Prettier code style!
+```

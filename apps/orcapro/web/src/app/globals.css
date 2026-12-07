@@ -1,19 +1,194 @@
 @import "tailwindcss";
 
-/* Base mínima da fase de Setup (T009). Tokens Orange & Stone, tema e componentes entram
-   na fase Foundational (plan.md, "Identidade visual"; research §18–§19).
-   Tipografia pelo guia modern-web-guidance `typography` (line-height sem unidade) e
+/* Identidade Orange & Stone (spec "Identidade visual"; research §18–§19). Tema pelos guias
+   modern-web-guidance `dark-mode`, `dark-mode-toggle` e
+   `component-specific-light-dark-theme`, no mesmo padrão do site e do ReciboJá:
+   1. Valores brutos de cada tema (`--*-claro`, `--*-escuro`).
+   2. Tokens com `light-dark()`, que segue o `color-scheme` da raiz.
+   3. Sem `light-dark()` (Baseline 2024): fallback por `prefers-color-scheme` e pelo
+      atributo `data-color-scheme` do `<html>` (gravado pelo script de tema).
+   Contraste de cada par: validation.md, T032. Tokens que a spec não define (research
+   §19): `--secundaria-escuro`, `--realce-escuro` (o mesmo laranja: só decorativo),
+   `--controle-*` (borda de campo, 3:1 de componente, porque `--borda` não chega a 3:1),
+   `--erro-*`, `--sucesso-*` e `--aviso-*`. `--realce` nunca é usado em texto nem como
+   único indicador sobre fundo claro (2,26:1). */
+:root {
+  --primaria-claro: #c2410c;
+  --primaria-escuro: #fb923c;
+  --primaria-texto-claro: #ffffff;
+  --primaria-texto-escuro: #1c1917;
+  --secundaria-claro: #9a3412;
+  --secundaria-escuro: #fdba74;
+  --realce-claro: #fb923c;
+  --realce-escuro: #fb923c;
+  --destaque-claro: #fff7ed;
+  --destaque-escuro: #431407;
+  --fundo-claro: #fafaf9;
+  --fundo-escuro: #1c1917;
+  --cartao-claro: #ffffff;
+  --cartao-escuro: #292524;
+  --texto-claro: #292524;
+  --texto-escuro: #fafaf9;
+  --texto-suave-claro: #78716c;
+  --texto-suave-escuro: #a8a29e;
+  --borda-claro: #e7e5e4;
+  --borda-escuro: #44403c;
+  --controle-claro: #78716c;
+  --controle-escuro: #78716c;
+  --erro-claro: #b91c1c;
+  --erro-escuro: #f87171;
+  --sucesso-claro: #15803d;
+  --sucesso-escuro: #4ade80;
+  --aviso-claro: #b45309;
+  --aviso-escuro: #fbbf24;
+
+  /* A base segue o sistema; o script de tema só fixa o atributo quando há escolha salva.
+     Sem JavaScript, nada quebra. */
+  color-scheme: light dark;
+
+  &[data-color-scheme="dark"] {
+    color-scheme: dark;
+  }
+  &[data-color-scheme="light"] {
+    color-scheme: light;
+  }
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --primaria: light-dark(var(--primaria-claro), var(--primaria-escuro));
+    --primaria-texto: light-dark(
+      var(--primaria-texto-claro),
+      var(--primaria-texto-escuro)
+    );
+    --secundaria: light-dark(var(--secundaria-claro), var(--secundaria-escuro));
+    --realce: light-dark(var(--realce-claro), var(--realce-escuro));
+    --destaque: light-dark(var(--destaque-claro), var(--destaque-escuro));
+    --fundo: light-dark(var(--fundo-claro), var(--fundo-escuro));
+    --cartao: light-dark(var(--cartao-claro), var(--cartao-escuro));
+    --texto: light-dark(var(--texto-claro), var(--texto-escuro));
+    --texto-suave: light-dark(
+      var(--texto-suave-claro),
+      var(--texto-suave-escuro)
+    );
+    --borda: light-dark(var(--borda-claro), var(--borda-escuro));
+    --controle: light-dark(var(--controle-claro), var(--controle-escuro));
+    --erro: light-dark(var(--erro-claro), var(--erro-escuro));
+    --sucesso: light-dark(var(--sucesso-claro), var(--sucesso-escuro));
+    --aviso: light-dark(var(--aviso-claro), var(--aviso-escuro));
+  }
+}
+
+/* Fallback sem `light-dark()`: claro por padrão, escuro pela mídia e, por cima, a escolha
+   salva no `<html>`. */
+@supports not (color: light-dark(white, black)) {
+  :root,
+  :root[data-color-scheme="light"] {
+    --primaria: var(--primaria-claro);
+    --primaria-texto: var(--primaria-texto-claro);
+    --secundaria: var(--secundaria-claro);
+    --realce: var(--realce-claro);
+    --destaque: var(--destaque-claro);
+    --fundo: var(--fundo-claro);
+    --cartao: var(--cartao-claro);
+    --texto: var(--texto-claro);
+    --texto-suave: var(--texto-suave-claro);
+    --borda: var(--borda-claro);
+    --controle: var(--controle-claro);
+    --erro: var(--erro-claro);
+    --sucesso: var(--sucesso-claro);
+    --aviso: var(--aviso-claro);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-color-scheme="light"]) {
+      --primaria: var(--primaria-escuro);
+      --primaria-texto: var(--primaria-texto-escuro);
+      --secundaria: var(--secundaria-escuro);
+      --realce: var(--realce-escuro);
+      --destaque: var(--destaque-escuro);
+      --fundo: var(--fundo-escuro);
+      --cartao: var(--cartao-escuro);
+      --texto: var(--texto-escuro);
+      --texto-suave: var(--texto-suave-escuro);
+      --borda: var(--borda-escuro);
+      --controle: var(--controle-escuro);
+      --erro: var(--erro-escuro);
+      --sucesso: var(--sucesso-escuro);
+      --aviso: var(--aviso-escuro);
+    }
+  }
+
+  :root[data-color-scheme="dark"] {
+    --primaria: var(--primaria-escuro);
+    --primaria-texto: var(--primaria-texto-escuro);
+    --secundaria: var(--secundaria-escuro);
+    --realce: var(--realce-escuro);
+    --destaque: var(--destaque-escuro);
+    --fundo: var(--fundo-escuro);
+    --cartao: var(--cartao-escuro);
+    --texto: var(--texto-escuro);
+    --texto-suave: var(--texto-suave-escuro);
+    --borda: var(--borda-escuro);
+    --controle: var(--controle-escuro);
+    --erro: var(--erro-escuro);
+    --sucesso: var(--sucesso-escuro);
+    --aviso: var(--aviso-escuro);
+  }
+}
+
+/* Utilitários do Tailwind sobre os tokens (`bg-cartao`, `text-texto-suave`…). `inline`
+   mantém a referência à variável, para o `light-dark()` continuar resolvendo. */
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --color-primaria: var(--primaria);
+  --color-primaria-texto: var(--primaria-texto);
+  --color-secundaria: var(--secundaria);
+  --color-realce: var(--realce);
+  --color-destaque: var(--destaque);
+  --color-fundo: var(--fundo);
+  --color-cartao: var(--cartao);
+  --color-texto: var(--texto);
+  --color-texto-suave: var(--texto-suave);
+  --color-borda: var(--borda);
+  --color-controle: var(--controle);
+  --color-erro: var(--erro);
+  --color-sucesso: var(--sucesso);
+  --color-aviso: var(--aviso);
+}
+
+/* Cor de destaque dos controles nativos (checkbox, radio) pelo guia
+   `brand-consistent-forms`: `accent-color` é aprimoramento progressivo; sem suporte, o
+   navegador usa as cores dele, com o mesmo comportamento. Primária tem 4,96:1 (claro) e
+   7,73:1 (escuro) sobre o fundo, acima dos 3:1 pedidos para o estado marcado. */
+html {
+  background-color: var(--fundo);
+  color: var(--texto);
+  accent-color: var(--primaria);
+  /* Palavras longas quebram em vez de alargar a página (WCAG 1.4.10; NFR-015). */
+  overflow-wrap: break-word;
+}
+
+/* Tipografia pelos guias `typography` (entrelinha sem unidade) e
    `visually-stable-font-fallbacks` (`font-size-adjust: from-font` normaliza o fallback
    enquanto a Inter carrega; sem suporte, só não normaliza). */
-@theme {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-}
-
-:root {
-  color-scheme: light dark;
-}
-
 body {
   line-height: 1.5;
   font-size-adjust: from-font;
+}
+
+/* Itens de grid podem ficar mais estreitos que a palavra mais longa (sem rolagem
+   horizontal em 320 px). Na camada base, para os utilitários `min-w-*` continuarem
+   valendo. */
+@layer base {
+  .grid > * {
+    min-width: 0;
+  }
+}
+
+/* Foco sempre visível (guia `natural-interactions`): anel de 2 px na primária com
+   afastamento, 4,96:1 (claro) e 7,73:1 (escuro) sobre o fundo, acima dos 3:1 (NFR-008). */
+:focus-visible {
+  outline: 2px solid var(--primaria);
+  outline-offset: 2px;
 }

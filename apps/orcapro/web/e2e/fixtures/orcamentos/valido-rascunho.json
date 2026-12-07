@@ -1,0 +1,63 @@
+{
+  "formato": "orcapro.orcamento",
+  "versao": 1,
+  "orcamento": {
+    "fornecedor": {
+      "nome": "",
+      "nomeFantasia": "",
+      "documento": "",
+      "telefone": "",
+      "email": "",
+      "endereco": ""
+    },
+    "cliente": {
+      "nome": "Cliente Rascunho",
+      "documento": "",
+      "telefone": "",
+      "email": "",
+      "endereco": ""
+    },
+    "identificacao": {
+      "numero": "",
+      "titulo": "",
+      "emissao": "2026-12-06",
+      "validadeDias": 15
+    },
+    "itens": [
+      {
+        "descricao": "Pintura da sala",
+        "unidade": "m²",
+        "quantidade": "12.5",
+        "valorUnitario": ""
+      },
+      {
+        "descricao": "",
+        "unidade": "un",
+        "quantidade": "1",
+        "valorUnitario": "80.00"
+      }
+    ],
+    "ajustes": {
+      "desconto": {
+        "tipo": "fixo",
+        "valor": ""
+      },
+      "despesas": {
+        "descricao": "Material",
+        "valor": "0.00"
+      }
+    },
+    "condicoes": {
+      "pagamento": "",
+      "prazo": "",
+      "garantia": "",
+      "observacoes": "Rascunho em andamento."
+    },
+    "personalizacao": {
+      "cor": "#0F766E",
+      "assinaturaFornecedor": false,
+      "aceiteCliente": true,
+      "logotipo": null
+    }
+  }
+}

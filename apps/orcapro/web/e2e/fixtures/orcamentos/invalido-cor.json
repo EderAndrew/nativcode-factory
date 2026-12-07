@@ -1,0 +1,63 @@
+{
+  "formato": "orcapro.orcamento",
+  "versao": 1,
+  "orcamento": {
+    "fornecedor": {
+      "nome": "Sofia Costa",
+      "nomeFantasia": "Sofia Costa · Design & Estratégia",
+      "documento": "12.345.678/0001-95",
+      "telefone": "(11) 99999-1234",
+      "email": "oi@exemplo.test",
+      "endereco": "Rua Exemplo, 100\nSão Paulo, SP"
+    },
+    "cliente": {
+      "nome": "Estúdio Aurora",
+      "documento": "",
+      "telefone": "",
+      "email": "contato@exemplo.test",
+      "endereco": ""
+    },
+    "identificacao": {
+      "numero": "ORC-2026-001",
+      "titulo": "Identidade visual",
+      "emissao": "2026-12-06",
+      "validadeDias": 15
+    },
+    "itens": [
+      {
+        "descricao": "Identidade visual",
+        "unidade": "un",
+        "quantidade": "1",
+        "valorUnitario": "3500.00"
+      },
+      {
+        "descricao": "Templates para redes sociais",
+        "unidade": "un",
+        "quantidade": "6",
+        "valorUnitario": "200.00"
+      }
+    ],
+    "ajustes": {
+      "desconto": {
+        "tipo": "percentual",
+        "valor": "5"
+      },
+      "despesas": {
+        "descricao": "",
+        "valor": "0.00"
+      }
+    },
+    "condicoes": {
+      "pagamento": "50% na aprovação e 50% na entrega.",
+      "prazo": "15 dias úteis após a aprovação.",
+      "garantia": "",
+      "observacoes": ""
+    },
+    "personalizacao": {
+      "cor": "#FDE68A",
+      "assinaturaFornecedor": true,
+      "aceiteCliente": false,
+      "logotipo": null
+    }
+  }
+}
