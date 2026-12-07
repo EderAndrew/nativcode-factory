@@ -152,10 +152,10 @@ desfazer, mover e conferir totais no formulário, na prévia e no PDF (spec US2)
 **Independent Test**: cada mudança aparece na prévia; com muitos itens, navegar entre
 páginas e ampliar (spec US4).
 
-- [ ] T048 [P] [US4] Escrever `apps/orcapro/web/e2e/us4-previa.spec.ts`: cenários 1–5 da US4; selo "Exemplo" e exemplo nunca no PDF; 40 itens → mesmo número de páginas na prévia e no PDF e mesmo texto por página; nenhuma linha transbordando a folha (largura de cada linha ≤ coluna) nos três tamanhos; ampliação com `Esc` e foco devolvido; documento branco no tema escuro; axe na ampliação
-- [ ] T049 [US4] Implementar `apps/orcapro/web/src/components/previa/folha.tsx` (folha `<article aria-label="Página X de Y">`, linhas posicionadas em mm via `cqi`, `white-space: pre`, `color-scheme: only light`, cor do documento numa variável; contracts/documento.md, "Prévia e impressão")
-- [ ] T050 [US4] Implementar `apps/orcapro/web/src/components/previa/previa.tsx` ("Pré-visualização", "A4 · N páginas", selo "Exemplo", controles de página com "Página X de Y" em `role="status"`, ajuste da página atual quando N diminui, `sticky` com `@media (min-height: 760px)`) e `apps/orcapro/web/src/components/previa/ampliacao.tsx` (`<dialog>`; guia `dialog`); rodar T048 até passar
-- [ ] T051 [US4] Medir a atualização da prévia com 20 e 100 itens (NFR-003) no build de produção e, se passar de 100 ms, aplicar `useDeferredValue` na paginação (research §22); registrar em `validation.md`
+- [x] T048 [P] [US4] Escrever `apps/orcapro/web/e2e/us4-previa.spec.ts`: cenários 1–5 da US4; selo "Exemplo" e exemplo nunca no PDF; 40 itens → mesmo número de páginas na prévia e no PDF e mesmo texto por página; nenhuma linha transbordando a folha (largura de cada linha ≤ coluna) nos três tamanhos; ampliação com `Esc` e foco devolvido; documento branco no tema escuro; axe na ampliação
+- [x] T049 [US4] Implementar `apps/orcapro/web/src/components/previa/folha.tsx` (folha `<article aria-label="Página X de Y">`, linhas posicionadas em mm via `cqi`, `white-space: pre`, `color-scheme: only light`, cor do documento numa variável; contracts/documento.md, "Prévia e impressão")
+- [x] T050 [US4] Implementar `apps/orcapro/web/src/components/previa/previa.tsx` ("Pré-visualização", "A4 · N páginas", selo "Exemplo", controles de página com "Página X de Y" em `role="status"`, ajuste da página atual quando N diminui, `sticky` com `@media (min-height: 760px)`) e `apps/orcapro/web/src/components/previa/ampliacao.tsx` (`<dialog>`; guia `dialog`); rodar T048 até passar
+- [x] T051 [US4] Medir a atualização da prévia com 20 e 100 itens (NFR-003) no build de produção e, se passar de 100 ms, aplicar `useDeferredValue` na paginação (research §22); registrar em `validation.md`
 
 ---
 

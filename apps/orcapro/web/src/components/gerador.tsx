@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -13,6 +15,7 @@ import { flushSync } from "react-dom";
 
 import { hoje as hojeLocal } from "../domain/datas";
 import {
+  documentoDaPrevia,
   estadoInicial,
   itemVazio,
   MAXIMO_ITENS,
@@ -31,7 +34,6 @@ import { Acoes, useGeracaoPdf } from "./acoes";
 import {
   IconeAperto,
   IconeCalendario,
-  IconeDocumento,
   IconeLista,
   IconePercentual,
   IconePredio,
@@ -59,6 +61,7 @@ import {
   resumoItens,
   type Removido,
 } from "./secoes/lista-itens";
+import { PreviaReservada } from "./previa/cabecalho";
 import { CamposParte } from "./secoes/parte";
 import { Secao } from "./secoes/secao";
 
@@ -71,6 +74,17 @@ import { Secao } from "./secoes/secao";
 const semInscricao = () => () => {};
 const hojeNoNavegador = () => hojeLocal();
 const hojeNoServidor = () => "";
+
+/**
+ * Prévia em chunk à parte (research §22). O HTML estático e a hidratação mostram a
+ * reserva do mesmo tamanho; logo depois, o chunk carrega e a prévia aparece (sem
+ * deslocar nada). Renderizar a prévia "preguiçosa" no servidor faria o HTML estático
+ * trazê-la num trecho revelado depois, em lote, por script: uma corrida com a
+ * hidratação.
+ */
+const Previa = lazy(() => import("./previa/previa"));
+const semServidor = () => true;
+const noServidor = () => false;
 
 /** O item inicial tem `id` fixo: o HTML estático e a hidratação precisam coincidir. */
 const ID_ITEM_INICIAL = "inicial";
@@ -361,6 +375,13 @@ export function Gerador() {
     [estado, hoje],
   );
   const erros = useMemo(() => errosPorCampo(formulario), [formulario]);
+  const hidratado = useSyncExternalStore(semInscricao, semServidor, noServidor);
+  // Prévia (US4): o exemplo enquanto nada mudou; depois, os dados válidos. A paginação
+  // fica no chunk da prévia (contracts/documento.md).
+  const documentoPrevia = useMemo(
+    () => documentoDaPrevia(formulario, hoje),
+    [formulario, hoje],
+  );
 
   // Região de anúncios (uma por página). Esvazia antes, para repetir a mesma frase.
   const regiao = useRef<HTMLParagraphElement>(null);
@@ -663,15 +684,15 @@ export function Gerador() {
           id="previa"
           aria-labelledby="previa-titulo"
           tabIndex={-1}
-          className="grid gap-4 rounded-xl border border-borda bg-cartao p-4 lg:sticky lg:top-4"
+          className="previa grid gap-4 rounded-xl border border-borda bg-cartao p-4"
         >
-          <h2
-            id="previa-titulo"
-            className="flex items-center gap-2 font-semibold"
-          >
-            <IconeDocumento className="size-5 text-primaria" />
-            Pré-visualização
-          </h2>
+          {hidratado ? (
+            <Suspense fallback={<PreviaReservada />}>
+              <Previa documento={documentoPrevia} />
+            </Suspense>
+          ) : (
+            <PreviaReservada />
+          )}
           <Acoes {...geracao} />
         </section>
       </div>

@@ -1,5 +1,4 @@
-import { PAGINA } from "../domain/layout";
-import { paginar } from "../domain/paginar";
+import type * as Layout from "../domain/layout";
 import type {
   Elemento,
   OrcamentoDocumento,
@@ -11,7 +10,11 @@ import type {
 // "PDF"). O jsPDF e as fontes só são baixados no primeiro pedido, da própria origem;
 // nada sai do dispositivo. Cada `Pagina` de `paginar` vira uma página A4, com o texto
 // nas coordenadas do modelo, sem quebrar linhas de novo: prévia, impressão e PDF
-// desenham as mesmas linhas.
+// desenham as mesmas linhas. A paginação (com as métricas) vem do chunk da prévia, por
+// importação dinâmica: nada dela entra no JS inicial (research §22).
+
+/** Altura do A4 em mm; o tipo a prende a `PAGINA.altura` (importação só de tipo). */
+const ALTURA_A4: (typeof Layout.PAGINA)["altura"] = 297;
 
 const FONTES = {
   regular: "/fontes/Inter-Regular.ttf",
@@ -145,7 +148,7 @@ function desenharPaginas(
   const altura = pdf.internal.pageSize.getHeight();
   if (
     pdf.getNumberOfPages() !== paginas.length ||
-    Math.abs(altura - PAGINA.altura) > 0.5
+    Math.abs(altura - ALTURA_A4) > 0.5
   ) {
     throw new Error("O PDF não corresponde ao modelo paginado.");
   }
@@ -160,10 +163,10 @@ export async function gerarPdf(documento: OrcamentoDocumento): Promise<Blob> {
   if (documento.exemplo) {
     throw new Error("O orçamento ainda é o exemplo.");
   }
-  const paginas = paginar(documento);
-  const [jsPdf, fontesPdf] = await Promise.all([
+  const [{ paginar }, jsPdf, fontesPdf] = await Promise.all([
+    import("../domain/paginar"),
     carregarJsPdf(),
     carregarFontes(),
   ]);
-  return desenharPaginas(jsPdf, fontesPdf, paginas);
+  return desenharPaginas(jsPdf, fontesPdf, paginar(documento));
 }

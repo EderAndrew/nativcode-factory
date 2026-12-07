@@ -685,3 +685,151 @@ O JS inicial ficou com 8 scripts e **198,9 KB** (gzip nível 9; meta ≤ 200 KB)
 eram 197,5 KB, então as seções 5 e 6 somaram 1,4 KB. Sobra só 1,1 KB, e a prévia (US4),
 a personalização e o arquivo ainda vão entrar: o que não for necessário na abertura
 precisa ir para chunks sob demanda, ou a meta será estourada na próxima história.
+
+## Phase 6 — US4: ver a prévia enquanto preenche
+
+Guias consultados em 2026-12-07: `dialog`, `prevent-page-scroll-under-modal-dialog`,
+`component-specific-light-dark-theme` e `fluid-scaling`.
+
+- A ampliação é um `<dialog>` aberto com `showModal()`, sem `role`, sem `aria-modal`,
+  sem foco preso à mão e sem tratamento próprio de `Esc`. O título é um `<h1>`; "Fechar"
+  fica num `<form method="dialog">` com `autofocus`.
+- A rolagem não passa para a página: `overscroll-behavior: contain` no `dialog:modal` e
+  no `::backdrop`, que também recebe `overflow: hidden`.
+- A folha usa `color-scheme: only light`, com fundo e cor do texto declarados nela.
+- As medidas usam `cqi` (`1mm = 100cqi / 210`).
+
+### T048 — Testes primeiro (vistos falhando)
+
+```text
+$ pnpm exec playwright test e2e/us4-previa.spec.ts --project=computador   # antes de T049–T050
+  8 failed                                   # prévia inexistente
+```
+
+`e2e/us4-previa.spec.ts` (8 testes). `lerPdf` (helpers) passou a devolver também o texto
+de cada página.
+
+- **Cenário 1.** Sem dados, a folha "Página 1 de 1" mostra o exemplo, com o selo
+  "Exemplo" fora do `<article>` e "A4 · 1 página".
+  - Pedir o PDF com o exemplo na tela não baixa nada: o foco vai ao nome do fornecedor.
+  - Com dados reais, o selo e o exemplo somem da prévia, e o PDF não contém "Sofia
+    Costa" nem "Exemplo".
+- **Cenário 2.** Nome do fornecedor, cliente, item, valor e número aparecem na prévia a
+  cada alteração.
+- **Cenário 3, com 40 itens de larguras variadas** (curtos, longos e de letras largas):
+  - a prévia tem o mesmo número de páginas que o PDF e o mesmo texto, página a página
+    (sem espaços);
+  - "Página X de Y" fica numa região `role="status"`, com os limites em `aria-disabled` e
+    o foco mantido;
+  - nenhuma linha transborda: a largura renderizada não passa da largura medida pela
+    fonte do PDF mais a folga de 1,5%, e cada linha fica entre 16 e 194 mm. A
+    conferência roda nos três tamanhos (320, 390 e 1440 px).
+- **Cenário 3, ajuste da página.** Na última página, encurtar as descrições reduz o
+  número de páginas, e a prévia passa para a última que ainda existe.
+- **Cenário 4.** A ampliação abre maior, navega com os mesmos controles, fecha com `Esc`
+  e com "Fechar", devolve o foco a "Ampliar" e mantém a página vista. Na ampliação, o
+  menor texto tem pelo menos 9 px e o corpo, 12 px, também em 320 px.
+- **Cenário 5.** No tema escuro, a folha tem fundo `rgb(255, 255, 255)` e
+  `color-scheme` "light only", e a página está escura. O axe passa no tema escuro e com
+  a ampliação aberta.
+
+### T049–T050 — Implementação
+
+- `src/components/previa/folha.tsx`:
+  - um `<article aria-label="Página X de Y">`; cada elemento de `paginar` é posicionado
+    em mm via `--mm`;
+  - o texto usa `white-space: pre`, com o topo calculado a partir da linha de base
+    (`deslocamentoBase`), e o texto alinhado à direita fica preso à borda direita;
+  - `data-largura` guarda a largura medida para o PDF;
+  - a cor de destaque vem de `--cor-documento`;
+  - kerning e ligaduras ficam desligados, como no jsPDF.
+- `src/components/previa/previa.tsx`:
+  - "A4 · N página(s)", o botão "Ampliar pré-visualização" (só ícone, 48 × 48), a folha
+    e o selo "Exemplo";
+  - o selo fica centrado na borda de cima, sobre a margem em branco: não cobre nenhum
+    texto, nem em 320 px;
+  - a página atual é `min(escolhida, total)`;
+  - a paginação (`paginar`) roda aqui, num `useMemo`.
+- `src/components/previa/paginacao.tsx`: "Página anterior" e "Próxima página" (ícones,
+  `aria-disabled` nos limites) e "Página X de Y" em `role="status"`. É usado na prévia e
+  na ampliação.
+- `src/components/previa/ampliacao.tsx`: o diálogo "Pré-visualização ampliada". A folha
+  tem `clamp(800px, 100%, 900px)` e o diálogo rola nas duas direções em telas estreitas
+  (documento em duas dimensões, exceção do WCAG 1.4.10).
+- `src/components/previa/cabecalho.tsx`: o título "Pré-visualização" e a reserva da
+  prévia, com o mesmo tamanho da folha.
+- `globals.css`:
+  - `.folha` e `.folha-moldura`, e o estilo do diálogo;
+  - a prévia fica `sticky` só com `@media (min-width: 1024px) and (min-height: 760px)`.
+
+Desvio de desenho (JS inicial, research §22). Com a prévia no lote inicial, o JS inicial
+foi a **201,2 KB**, acima da meta de 200 KB. Por isso:
+
+- a prévia, com `paginar`, o layout e as métricas da fonte, virou um chunk à parte
+  (`lazy`);
+- `gerarPdf` importa `paginar` dinamicamente: o PDF já era assíncrono;
+- a altura do A4 em `pdf.ts` ficou presa a `PAGINA.altura` por importação só de tipo;
+- a ampliação é outro chunk, pré-carregado no primeiro `pointerenter` ou `focus` de
+  "Ampliar".
+
+O HTML estático e a hidratação mostram a reserva da prévia, com o mesmo tamanho da folha
+(sem deslocamento de layout); a prévia aparece quando o chunk chega, logo depois da
+hidratação.
+
+A primeira tentativa renderizava a prévia preguiçosa no servidor. O HTML estático
+passava a trazê-la num trecho oculto (`S:0`), revelado depois, em lote, por script. Ela
+falhou 2 vezes em 264 execuções: o `#previa-paginas` aparecia duplicado quando a
+hidratação vinha antes da revelação. A versão final não tem esse trecho (`S:0`/`$RC`: 0
+no `index.html`; a CSP voltou a 4 hashes) e passou 96 de 96 repetições dos cenários 1, 2
+e 5 e do axe.
+
+### T051 — Desempenho da prévia (NFR-003)
+
+Script temporário (fora do repositório), no build de produção:
+
+- 1440 px, CPU 4× mais lenta pelo CDP (`Emulation.setCPUThrottlingRate`);
+- 15 alterações do nome do fornecedor;
+- cada medida vai do evento `input` até o texto novo na folha mais a pintura seguinte
+  (`requestAnimationFrame` + `setTimeout`);
+- itens com descrição de duas linhas, duplicados até o total.
+
+| Itens | Páginas | Mediana | Máximo  |
+| ----- | ------- | ------- | ------- |
+| 20    | 2       | 12,3 ms | 18,6 ms |
+| 100   | 6       | 32,3 ms | 39,7 ms |
+
+As duas medidas ficam bem abaixo de 100 ms, então `useDeferredValue` não foi aplicado
+(research §22). A CPU 4× mais lenta é uma aproximação do celular de referência, não uma
+medida nele.
+
+### Verificação da fase
+
+```text
+$ node scripts/check-boundaries.mjs
+check-boundaries: 8 pacote(s) verificado(s), nenhuma violação.
+$ pnpm run lint          # eslint . (sem erros)
+$ pnpm run typecheck     # tsc --noEmit (sem erros)
+$ pnpm exec vitest run
+ Test Files  14 passed (14)
+      Tests  359 passed (359)
+$ pnpm run build
+csp-estatica: 4 páginas, 4 hashes
+$ pnpm exec playwright test e2e/us4-previa.spec.ts --project=celular --project=celular-390 --project=computador --repeat-each=8 -g "cenário 1|cenário 2|escuro|axe"
+  96 passed (23.7s)
+$ pnpm exec playwright test --project=celular --project=celular-390 --project=computador --repeat-each=2
+  6 skipped
+  258 passed (1.2m)
+$ pnpm exec prettier --check "src/**/*.{ts,tsx}" "e2e/**/*.ts"
+All matched files use Prettier code style!
+```
+
+JS inicial (scripts de `out/index.html`, gzip nível 9): 9 scripts e **196,5 KB** (meta
+≤ 200 KB). Na fase 5 eram 198,9 KB; tirar `paginar` e as métricas do lote inicial deu
+folga de 3,5 KB. Fora do inicial ficam:
+
+- o chunk da prévia: 6,0 KB gzip, carregado logo depois da hidratação;
+- o da ampliação: 0,7 KB, carregado no primeiro pedido;
+- o jsPDF.
+
+Capturas de conferência (fora do repositório; as evidências da research §28 são da fase
+de polimento): a ampliação em 1440 px e a prévia em 320 px no tema escuro.

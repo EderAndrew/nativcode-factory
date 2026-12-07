@@ -74,24 +74,28 @@ export async function preencherObrigatorios(page: Page): Promise<void> {
 export const anuncio = (page: Page): Locator => page.locator("#anuncio");
 
 /**
- * Texto de todas as páginas de um PDF, extraído com `pdfjs-dist`, e o número de páginas.
- * Itens separados por espaço; quebras de linha não são preservadas.
+ * Texto de um PDF, extraído com `pdfjs-dist`: o de todas as páginas, o de cada página e
+ * o número de páginas. Itens separados por espaço; quebras de linha não são preservadas.
  */
-export async function lerPdf(
-  bytes: Uint8Array,
-): Promise<{ readonly paginas: number; readonly texto: string }> {
+export async function lerPdf(bytes: Uint8Array): Promise<{
+  readonly paginas: number;
+  readonly texto: string;
+  readonly porPagina: readonly string[];
+}> {
   const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const tarefa = getDocument({ data: new Uint8Array(bytes) });
   const pdf = await tarefa.promise;
-  const partes: string[] = [];
+  const porPagina: string[] = [];
   for (let n = 1; n <= pdf.numPages; n++) {
     const pagina = await pdf.getPage(n);
     const { items } = await pagina.getTextContent();
+    const partes: string[] = [];
     for (const it of items) if ("str" in it) partes.push(it.str);
+    porPagina.push(partes.join(" "));
   }
   const paginas = pdf.numPages;
   await tarefa.destroy();
-  return { paginas, texto: partes.join(" ") };
+  return { paginas, texto: porPagina.join(" "), porPagina };
 }
 
 /** Data local do navegador (`AAAA-MM-DD`), como o app calcula "hoje". */

@@ -277,3 +277,72 @@ body {
     animation: none;
   }
 }
+
+/* Folha A4 da prévia (contracts/documento.md, "Prévia e impressão"; research §3 e §16;
+   guias `fluid-scaling` e `component-specific-light-dark-theme`). A moldura é o
+   contêiner: `1mm = 100cqi / 210` vale em toda a folha, que mantém a proporção A4 e
+   encolhe com a coluna. Sem `clamp()` de propósito: a folha é uma imagem do documento em
+   escala, e a leitura confortável fica com a ampliação. O documento é sempre claro
+   (`only light`, fundo branco nos dois temas) e repete a cor do texto, porque `color`
+   herdada viria do tema da página. Kerning e ligaduras desligados: o jsPDF não os
+   aplica, e as larguras medidas para o PDF (research §4) ficam mais próximas. */
+.folha-moldura {
+  container-type: inline-size;
+}
+
+.folha {
+  --mm: calc(100cqi / 210);
+  position: relative;
+  aspect-ratio: 210 / 297;
+  overflow: hidden;
+  color-scheme: only light;
+  background-color: #ffffff;
+  color: #292524;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-kerning: none;
+  font-variant-ligatures: none;
+  font-size-adjust: none;
+  line-height: 1.35;
+  overflow-wrap: normal;
+  box-shadow:
+    0 0 0 1px var(--borda),
+    0 1px 3px rgb(0 0 0 / 0.12);
+}
+
+.folha-texto {
+  position: absolute;
+  white-space: pre;
+}
+
+.folha-forma {
+  position: absolute;
+  display: block;
+  object-fit: contain;
+}
+
+/* Coluna da prévia fixa ao rolar, só no computador e com altura para as ações (FR-005,
+   "quando houver espaço"; research §16). */
+@media (min-width: 1024px) and (min-height: 760px) {
+  .previa {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
+/* Ampliação (guias `dialog` e `prevent-page-scroll-under-modal-dialog`): a rolagem do
+   diálogo e do fundo não passa para a página. A folha tem largura de leitura: até
+   900 px e nunca menos de 800 px (corpo de 9 pt ≥ 12 px); em telas estreitas, o diálogo
+   rola nas duas direções (documento em duas dimensões, exceção do WCAG 1.4.10). */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.ampliacao-folha {
+  width: clamp(800px, 100%, 900px);
+  margin-inline: auto;
+}
