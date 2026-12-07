@@ -10,8 +10,8 @@ import {
   LIMITE_GERACAO_MS,
   preCarregarPdf,
 } from "../lib/pdf";
-import { IconeAlerta, IconeBaixar, IconeCadeado } from "./icones";
-import { Button } from "./ui/button";
+import { IconeAlerta, IconeBaixar, IconeCadeado, IconeOlho } from "./icones";
+import { Button, buttonVariants } from "./ui/button";
 
 // Ações de exportação (contracts/ui.md, "Prévia e exportação"; FR-044–FR-047, FR-049;
 // research §5; data-model.md EstadoGeracao). "Baixar PDF" valida; sem erros, gera no
@@ -133,6 +133,60 @@ export function Acoes({ geracao, baixarPdf, preCarregar }: GeracaoPdf) {
           enviados a nenhum servidor.
         </span>
       </p>
+    </div>
+  );
+}
+
+/**
+ * Barra fixa do celular (< 1024 px; FR-006; contracts/ui.md, "Layout"; research §16):
+ * "Ver prévia" e "Baixar PDF", só enquanto a prévia está fora da janela e nenhum campo
+ * tem foco, para nunca cobrir o campo nem a mensagem dele com o teclado aberto. Uma
+ * linha, menos de 12% da altura da janela (guia `content-first-noise-reduction`); o
+ * espaço dela fica reservado no fim da página e no `scroll-padding` (globals.css).
+ */
+export function BarraAcoes({
+  visivel,
+  verPrevia,
+  geracao,
+  baixarPdf,
+  preCarregar,
+}: GeracaoPdf & {
+  readonly visivel: boolean;
+  readonly verPrevia: () => void;
+}) {
+  const ocupado = geracao.fase === "gerando";
+  return (
+    <div
+      role="region"
+      aria-label="Ações do orçamento"
+      hidden={!visivel}
+      className="barra-acoes fixed inset-x-0 bottom-0 z-10 grid grid-cols-2 gap-2 border-t border-borda bg-cartao lg:hidden"
+    >
+      <a
+        href="#previa"
+        className={buttonVariants({
+          variante: "secundaria",
+          className: "px-2",
+        })}
+        onClick={(e) => {
+          // Rola e põe o foco na prévia, sem mudar o endereço.
+          e.preventDefault();
+          verPrevia();
+        }}
+      >
+        <IconeOlho />
+        Ver prévia
+      </a>
+      <Button
+        className="px-2"
+        onClick={() => void baixarPdf()}
+        onPointerEnter={preCarregar}
+        onFocus={preCarregar}
+        aria-busy={ocupado}
+      >
+        <IconeBaixar />
+        {ocupado ? "Gerando PDF…" : "Baixar PDF"}
+      </Button>
     </div>
   );
 }

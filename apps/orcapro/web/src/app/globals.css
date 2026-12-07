@@ -346,3 +346,23 @@ dialog::backdrop {
   width: clamp(800px, 100%, 900px);
   margin-inline: auto;
 }
+
+/* Barra fixa do celular (FR-006; contracts/ui.md, "Layout"; guia
+   `form-factor-adaptation`): afastada das bordas e da área segura do aparelho. Abaixo de
+   1024 px, a página reserva a altura dela no fim (o rodapé rola inteiro para cima da
+   barra) e no `scroll-padding-bottom`, para o navegador nunca deixar um elemento focado
+   atrás dela (WCAG 2.4.11). 5rem cobre a barra: botão de 48 px, 2 × 12 px e a borda. */
+.barra-acoes {
+  padding: 0.75rem max(0.75rem, env(safe-area-inset-right, 0px))
+    max(0.75rem, env(safe-area-inset-bottom, 0px))
+    max(0.75rem, env(safe-area-inset-left, 0px));
+}
+
+@media (width < 1024px) {
+  html {
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
+  body {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
+}

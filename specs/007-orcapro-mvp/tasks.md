@@ -165,8 +165,8 @@ páginas e ampliar (spec US4).
 
 **Independent Test**: fluxo com três itens em 320 e 390 px (spec US5).
 
-- [ ] T052 [P] [US5] Escrever `apps/orcapro/web/e2e/us5-celular.spec.ts`: cenários 1–3 da US5 nos projetos `celular` e `celular-390`; barra fixa some com campo focado e com a prévia visível; "Ver prévia" rola e foca a prévia; nenhum elemento além da largura da janela
-- [ ] T053 [US5] Implementar a barra fixa em `apps/orcapro/web/src/components/acoes.tsx` (região "Ações do orçamento", espaço reservado, `env(safe-area-inset-bottom)`, visibilidade por foco e por interseção da prévia) e o layout de uma coluna < 1024 px em `apps/orcapro/web/src/app/page.tsx`; rodar T052 até passar e registrar
+- [x] T052 [P] [US5] Escrever `apps/orcapro/web/e2e/us5-celular.spec.ts`: cenários 1–3 da US5 nos projetos `celular` e `celular-390`; barra fixa some com campo focado e com a prévia visível; "Ver prévia" rola e foca a prévia; nenhum elemento além da largura da janela
+- [x] T053 [US5] Implementar a barra fixa em `apps/orcapro/web/src/components/acoes.tsx` (região "Ações do orçamento", espaço reservado, `env(safe-area-inset-bottom)`, visibilidade por foco e por interseção da prévia) e o layout de uma coluna < 1024 px em `apps/orcapro/web/src/app/page.tsx`; rodar T052 até passar e registrar
 
 ---
 

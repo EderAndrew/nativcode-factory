@@ -833,3 +833,97 @@ folga de 3,5 KB. Fora do inicial ficam:
 
 Capturas de conferência (fora do repositório; as evidências da research §28 são da fase
 de polimento): a ampliação em 1440 px e a prévia em 320 px no tema escuro.
+
+## Phase 7 — US5: usar pelo celular
+
+Guias consultados em 2026-12-07: `form-factor-adaptation` e
+`content-first-noise-reduction`.
+
+- A barra fixa é afastada das bordas pela área segura (`env(safe-area-inset-*)`).
+- O `scroll-padding-bottom` tem a altura da barra: um elemento focado nunca fica atrás
+  dela (WCAG 2.4.11).
+- A barra é uma só linha, com menos de 12% da altura da janela.
+
+O padrão da barra é o do ReciboJá, reescrito no OrçaPro, sem importar código de outro
+produto.
+
+### T052 — Testes primeiro (vistos falhando)
+
+```text
+$ pnpm exec playwright test e2e/us5-celular.spec.ts          # antes de T053
+  10 failed (celular e celular-390)          # barra "Ações do orçamento" inexistente
+  1 passed (computador: sem barra)
+  7 skipped
+```
+
+`e2e/us5-celular.spec.ts` (6 testes; os do celular rodam no `celular` e no
+`celular-390`):
+
+- **Cenário 1.** Nenhum elemento visível passa da largura da janela, e o
+  `scrollWidth` não passa dela. A conferência é feita três vezes:
+  - na abertura;
+  - com todas as seções abertas, três itens e um endereço longo;
+  - depois de baixar o PDF pela barra fixa, sem rolar até a prévia (o PDF tem os três
+    itens).
+- **Cenário 2.** Com um campo em foco, a barra some, inclusive ao passar de um campo
+  para outro, e não sobra nenhum elemento fixo visível. A mensagem de erro do campo
+  anterior aparece. Sem campo em foco, a barra volta.
+- **Cenário 3.** "Ver prévia" rola até a prévia e põe o foco nela. Com a prévia na
+  janela, a barra some; de volta ao topo, a barra reaparece.
+- **Medidas da barra.** Tem no máximo 12% da altura da janela e fica encostada no fim
+  dela. Os dois alvos têm pelo menos 44 px de altura. Abaixo do rodapé sobra pelo menos
+  a altura da barra.
+- **axe** com a barra visível.
+- **Computador:** não há barra, e a prévia fica na janela, ao lado do formulário.
+
+### T053 — Implementação
+
+- `src/components/acoes.tsx`, `BarraAcoes`:
+  - é uma região "Ações do orçamento" com o link "Ver prévia" (`href="#previa"`, que rola
+    e foca sem mudar o endereço) e "Baixar PDF";
+  - "Baixar PDF" usa o mesmo estado de geração e mostra "Gerando PDF…" com `aria-busy`;
+  - fica `fixed` embaixo, com `lg:hidden` e o atributo `hidden` quando não deve
+    aparecer.
+- `src/components/gerador.tsx`: a barra aparece com `!previaVisivel && !campoEmFoco`.
+  - `previaVisivel` vem de um `IntersectionObserver` na `#previa`.
+  - `campoEmFoco` vem de `focus`/`blur` no grupo do formulário, só para `input`,
+    `select` e `textarea`.
+  - `verPrevia` faz `scrollIntoView({ block: "start" })` e
+    `focus({ preventScroll: true })`.
+- `globals.css`:
+  - a barra tem margem interna com `env(safe-area-inset-*)`;
+  - abaixo de 1024 px, `scroll-padding-bottom` no `html` e `padding-bottom` no `body`
+    reservam 5rem mais a área segura.
+- `page.tsx` não mudou: o layout de uma coluna abaixo de 1024 px já vinha da grade do
+  gerador (`lg:grid-cols-[7fr_5fr]`), na ordem de contracts/ui.md (apresentação,
+  seções, prévia, ações, rodapé). A reserva de espaço ficou no CSS global, e não em
+  `page.tsx`, porque precisa valer depois do rodapé.
+
+### Verificação da fase
+
+```text
+$ node scripts/check-boundaries.mjs
+check-boundaries: 8 pacote(s) verificado(s), nenhuma violação.
+$ pnpm run lint          # eslint . (sem erros)
+$ pnpm run typecheck     # tsc --noEmit (sem erros)
+$ pnpm exec vitest run
+ Test Files  14 passed (14)
+      Tests  359 passed (359)
+$ pnpm run build
+csp-estatica: 4 páginas, 4 hashes
+$ pnpm exec playwright test e2e/us5-celular.spec.ts          # depois de T053
+  7 skipped
+  11 passed (4.0s)
+$ pnpm exec playwright test --project=celular --project=celular-390 --project=computador --repeat-each=2
+  20 skipped
+  280 passed (1.3m)
+$ pnpm exec prettier --check "src/**/*.{ts,tsx}" "e2e/**/*.ts"
+All matched files use Prettier code style!
+```
+
+Os 20 pulados, contados nas duas repetições, são os 6 de antes mais os 14 desta fase:
+cada teste do US5 roda só no celular ou só no computador.
+
+O JS inicial ficou com 9 scripts e **196,9 KB** (gzip nível 9; meta ≤ 200 KB). Na fase 6
+eram 196,5 KB, então a barra somou 0,4 KB. A conferência visual foi feita numa captura
+fora do repositório: a barra em 320 px, com "Ver prévia" e "Baixar PDF".

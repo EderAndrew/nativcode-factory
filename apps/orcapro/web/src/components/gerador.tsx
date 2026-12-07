@@ -9,7 +9,9 @@ import {
   useMemo,
   useReducer,
   useRef,
+  useState,
   useSyncExternalStore,
+  type FocusEvent,
 } from "react";
 import { flushSync } from "react-dom";
 
@@ -30,7 +32,7 @@ import type {
   ItemBruto,
 } from "../domain/tipos";
 import { mensagemDeErro, reviseCampos } from "../lib/mensagens";
-import { Acoes, useGeracaoPdf } from "./acoes";
+import { Acoes, BarraAcoes, useGeracaoPdf } from "./acoes";
 import {
   IconeAperto,
   IconeCalendario,
@@ -352,6 +354,32 @@ function comTransicao(lista: HTMLElement | null, atualizar: () => void): void {
   else atualizar();
 }
 
+const ID_PREVIA = "previa";
+const CONTROLES = "input, select, textarea";
+
+/** A prévia aparece na janela (qualquer parte dela)? Decide a barra fixa (US5). */
+function usePreviaVisivel(): boolean {
+  const [visivel, setVisivel] = useState(false);
+  useEffect(() => {
+    const previa = document.getElementById(ID_PREVIA);
+    if (!previa) return;
+    const observador = new IntersectionObserver(([entrada]) =>
+      setVisivel(entrada?.isIntersecting ?? false),
+    );
+    observador.observe(previa);
+    return () => observador.disconnect();
+  }, []);
+  return visivel;
+}
+
+/** Leva à prévia e põe o foco nela (contracts/ui.md, "Layout"). */
+function verPrevia(): void {
+  const previa = document.getElementById(ID_PREVIA);
+  if (!previa) return;
+  previa.scrollIntoView({ block: "start" });
+  previa.focus({ preventScroll: true });
+}
+
 /** Resumo de uma parte fechada: "nome fantasia ou nome · e-mail" (FR-009). */
 function resumoParte(p: {
   nome: string;
@@ -488,6 +516,21 @@ export function Gerador() {
 
   const geracao = useGeracaoPdf({ preparar, anunciar });
 
+  // Barra fixa do celular (US5): some com a prévia na janela e com um campo em foco
+  // (teclado virtual aberto; campo e mensagem nunca cobertos).
+  const previaVisivel = usePreviaVisivel();
+  const [campoEmFoco, setCampoEmFoco] = useState(false);
+  const focoEntrou = (e: FocusEvent<HTMLDivElement>) =>
+    setCampoEmFoco(e.target.matches(CONTROLES));
+  const focoSaiu = (e: FocusEvent<HTMLDivElement>) => {
+    const destino = e.relatedTarget;
+    setCampoEmFoco(
+      destino instanceof Element &&
+        e.currentTarget.contains(destino) &&
+        destino.matches(CONTROLES),
+    );
+  };
+
   // Lista de itens (T045; contracts/ui.md, "Itens"): cada ação aplica a mudança de uma
   // vez (`flushSync`), põe o foco no lugar previsto e faz um único anúncio. A lista mais
   // recente fica num ref: a reordenação animada roda depois do clique.
@@ -581,6 +624,8 @@ export function Gerador() {
           role="group"
           aria-labelledby="seu-orcamento"
           className="grid gap-3"
+          onFocus={focoEntrou}
+          onBlur={focoSaiu}
         >
           <Secao
             {...propsSecao("fornecedor")}
@@ -681,7 +726,7 @@ export function Gerador() {
         </div>
 
         <section
-          id="previa"
+          id={ID_PREVIA}
           aria-labelledby="previa-titulo"
           tabIndex={-1}
           className="previa grid gap-4 rounded-xl border border-borda bg-cartao p-4"
@@ -696,6 +741,11 @@ export function Gerador() {
           <Acoes {...geracao} />
         </section>
       </div>
+      <BarraAcoes
+        {...geracao}
+        visivel={!previaVisivel && !campoEmFoco}
+        verPrevia={verPrevia}
+      />
       <p id="anuncio" ref={regiao} role="status" className="sr-only" />
     </ContextoFormulario>
   );
