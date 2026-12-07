@@ -29,12 +29,16 @@ import type {
 import { mensagemDeErro, reviseCampos } from "../lib/mensagens";
 import { Acoes, useGeracaoPdf } from "./acoes";
 import {
+  IconeAperto,
   IconeCalendario,
   IconeDocumento,
   IconeLista,
+  IconePercentual,
   IconePredio,
   IconeUsuario,
 } from "./icones";
+import { CamposAjustes, resumoAjustes } from "./secoes/ajustes";
+import { CamposCondicoes, resumoCondicoes } from "./secoes/condicoes";
 import {
   CamposIdentificacao,
   resumoIdentificacao,
@@ -90,6 +94,8 @@ interface EstadoTela {
 type CampoParte = keyof FornecedorBruto;
 type CampoIdentificacao = keyof EstadoFormulario["identificacao"];
 type CampoItem = Exclude<keyof ItemBruto, "id">;
+type CampoAjuste = keyof EstadoFormulario["ajustes"];
+type CampoCondicao = keyof EstadoFormulario["condicoes"];
 
 type Acao =
   | {
@@ -107,6 +113,16 @@ type Acao =
       readonly tipo: "item";
       readonly id: string;
       readonly campo: CampoItem;
+      readonly valor: string;
+    }
+  | {
+      readonly tipo: "ajustes";
+      readonly campo: CampoAjuste;
+      readonly valor: string;
+    }
+  | {
+      readonly tipo: "condicoes";
+      readonly campo: CampoCondicao;
       readonly valor: string;
     }
   | { readonly tipo: "adicionar"; readonly id: string }
@@ -198,6 +214,16 @@ function reduzir(estado: EstadoTela, acao: Acao): EstadoTela {
         itens: f.itens.map((i) =>
           i.id === acao.id ? { ...i, [acao.campo]: acao.valor } : i,
         ),
+      });
+    case "ajustes":
+      return editar(estado, `ajustes.${acao.campo}`, {
+        ...f,
+        ajustes: { ...f.ajustes, [acao.campo]: acao.valor },
+      });
+    case "condicoes":
+      return editar(estado, `condicoes.${acao.campo}`, {
+        ...f,
+        condicoes: { ...f.condicoes, [acao.campo]: acao.valor },
       });
     case "adicionar":
       if (f.itens.length >= MAXIMO_ITENS) return estado;
@@ -603,15 +629,33 @@ export function Gerador() {
                 {erroItens}
               </p>
             ) : null}
-            {erroTotal ? (
-              <p
-                id={idDoCampo("resumo.total")}
-                tabIndex={-1}
-                className="text-sm font-medium text-erro"
-              >
-                {erroTotal}
-              </p>
-            ) : null}
+          </Secao>
+          <Secao
+            {...propsSecao("ajustes")}
+            nome="Descontos e despesas adicionais"
+            icone={<IconePercentual />}
+            resumo={resumoAjustes(f)}
+          >
+            <CamposAjustes
+              formulario={f}
+              alterar={(campo, valor) =>
+                despachar({ tipo: "ajustes", campo, valor })
+              }
+              erroTotal={erroTotal}
+            />
+          </Secao>
+          <Secao
+            {...propsSecao("condicoes")}
+            nome="Condições comerciais"
+            icone={<IconeAperto />}
+            resumo={resumoCondicoes(f.condicoes)}
+          >
+            <CamposCondicoes
+              dados={f.condicoes}
+              alterar={(campo, valor) =>
+                despachar({ tipo: "condicoes", campo, valor })
+              }
+            />
           </Secao>
         </div>
 

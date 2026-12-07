@@ -53,10 +53,10 @@ export type IdSecao = (typeof SECOES)[number];
 
 /**
  * Seção de um campo pelo início do caminho. `resumo.total` (total acima do limite) fica
- * na seção 4, junto aos itens, até o resumo financeiro da seção 5 existir (T047).
+ * na seção 5, junto ao resumo financeiro.
  */
 export function secaoDoCampo(caminho: string): IdSecao {
   const grupo = caminho.split(".")[0];
-  if (grupo === "resumo") return "itens";
+  if (grupo === "resumo") return "ajustes";
   return SECOES.find((s) => s === grupo) ?? "fornecedor";
 }

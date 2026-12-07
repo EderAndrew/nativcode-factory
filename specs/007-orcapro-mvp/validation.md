@@ -607,3 +607,81 @@ história precisa caber nela ou carregar sob demanda.
 `pnpm format:check` acusa `specs/006-reciboja-mvp/validation.md`. É um problema
 anterior, do commit `9213a50`, de outro produto e não alterado nesta fase; os arquivos
 desta fase estão formatados.
+
+## Phase 5 — US3: aplicar desconto e despesas adicionais
+
+Guias: `forms` e `brand-consistent-forms`, reconsultados pela busca "radio button
+group" em 2026-12-07. Os rádios são os nativos de `opcao.tsx`, agrupados em `fieldset`
+com `legend`.
+
+### T046 — Testes primeiro (vistos falhando)
+
+```text
+$ pnpm exec playwright test e2e/us3-desconto.spec.ts --project=computador   # antes de T047
+  10 failed                                  # seções 5 e 6 inexistentes
+```
+
+`e2e/us3-desconto.spec.ts` (10 testes):
+
+- Seções 5 e 6 fechadas na abertura, com "Sem desconto" marcado.
+- Cenário 1: 5% sobre R$ 4.700,00 dá "– R$ 235,00" e total "R$ 4.465,00", no formulário,
+  no resumo da seção fechada e no texto do PDF ("Desconto (5%)").
+- Cenário 2: desconto fixo maior que o subtotal fica inválido ao sair do campo; com a
+  seção fechada, ela mostra "Revise 1 campo"; o pedido de PDF não baixa nada, volta o
+  foco ao campo e anuncia o resumo. Percentual de 100,01 também é inválido.
+- E10: com 100%, o total fica igual às despesas. E11: desconto igual ao subtotal é aceito.
+- Cenário 3 e E14: "Deslocamento + R$ 150,00" no formulário e no PDF; sem descrição,
+  "Despesas adicionais"; com descrição e valor zero, a linha some (também no PDF).
+- Cenário 4: sem desconto nem despesas, as linhas não aparecem.
+- E12: trocar o tipo preserva os dois valores; só o tipo escolhido conta.
+- E13: remover um item deixa o desconto fixo inválido, sem mudar o valor digitado.
+- Seção 6: as quatro condições vão ao PDF e ao resumo da seção fechada.
+- axe com as seções 5 e 6 abertas e um erro.
+
+### T047 — Implementação
+
+- `src/components/secoes/ajustes.tsx`:
+  - Rádios "Sem desconto", "Percentual" e "Valor fixo", e só o campo do tipo escolhido:
+    "Desconto (%)" ou "Desconto (R$)".
+  - Despesas com descrição (limite de 60) e valor.
+  - Resumo financeiro em `<dl>`, com cada valor num `<output id="financeiro-…">`.
+  - O resumo é tolerante, como a prévia, e é calculado por `resumir` do domínio. As
+    linhas de desconto e de despesas só aparecem com valor.
+  - Resumo da seção fechada: "Desconto 5% · total R$ 4.465,00".
+- `src/components/secoes/condicoes.tsx`: quatro áreas de texto opcionais, com os limites
+  de research §21. O resumo da seção fechada junta as condições preenchidas.
+- `gerador.tsx`: ações `ajustes` e `condicoes` no reducer, e as seções 5 e 6.
+- O desvio provisório da fase 3 acabou: o erro de total acima do limite (`resumo.total`)
+  agora fica na seção 5, junto ao resumo financeiro. `secaoDoCampo` mapeia `resumo`
+  para `ajustes`.
+
+A validação estrita é a do domínio (fase 2). O desconto fixo maior que o subtotal fica
+em `ajustes.descontoFixo`, junto ao campo (FR-026).
+
+Desvio provisório: os cenários 3 e 4 conferem as linhas no texto do PDF e no resumo do
+formulário, porque a prévia ainda não existe (T049–T050).
+
+### Verificação da fase
+
+```text
+$ pnpm exec playwright test e2e/us3-desconto.spec.ts      # depois de T047
+  30 passed (8.8s)
+
+$ node scripts/check-boundaries.mjs
+check-boundaries: 8 pacote(s) verificado(s), nenhuma violação.
+$ pnpm run lint          # eslint . (sem erros)
+$ pnpm run typecheck     # tsc --noEmit (sem erros)
+$ pnpm exec vitest run
+ Test Files  14 passed (14)
+      Tests  359 passed (359)
+$ pnpm run build
+csp-estatica: 4 páginas, 4 hashes
+$ pnpm exec playwright test --project=celular --project=celular-390 --project=computador --repeat-each=2
+  6 skipped
+  210 passed (42.6s)
+```
+
+O JS inicial ficou com 8 scripts e **198,9 KB** (gzip nível 9; meta ≤ 200 KB). Na fase 4
+eram 197,5 KB, então as seções 5 e 6 somaram 1,4 KB. Sobra só 1,1 KB, e a prévia (US4),
+a personalização e o arquivo ainda vão entrar: o que não for necessário na abertura
+precisa ir para chunks sob demanda, ou a meta será estourada na próxima história.

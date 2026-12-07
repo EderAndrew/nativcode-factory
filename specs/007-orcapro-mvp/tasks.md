@@ -140,8 +140,8 @@ desfazer, mover e conferir totais no formulário, na prévia e no PDF (spec US2)
 **Independent Test**: subtotal conhecido com percentual, fixo, nenhum, com e sem despesas
 (spec US3).
 
-- [ ] T046 [P] [US3] Escrever `apps/orcapro/web/e2e/us3-desconto.spec.ts`: cenários 1–4 da US3; troca de tipo preserva valores (E12); desconto fixo que fica inválido ao remover item (E13); despesas com e sem descrição (E14); texto do PDF com as linhas do resumo
-- [ ] T047 [US3] Implementar a seção 5 em `apps/orcapro/web/src/components/secoes/ajustes.tsx` (rádios de tipo, campo do tipo escolhido, despesas, resumo financeiro, resumo das seções 5 e 6 quando fechadas (FR-009); `data-model.md` EstadoFormulario.ajustes.descontoTipo, EstadoFormulario.ajustes.descontoPercentual, EstadoFormulario.ajustes.descontoFixo, EstadoFormulario.ajustes.despesasDescricao, EstadoFormulario.ajustes.despesasValor) e a seção 6 em `apps/orcapro/web/src/components/secoes/condicoes.tsx` (`data-model.md` EstadoFormulario.condicoes.pagamento, EstadoFormulario.condicoes.prazo, EstadoFormulario.condicoes.garantia, EstadoFormulario.condicoes.observacoes); rodar T046 até passar e registrar
+- [x] T046 [P] [US3] Escrever `apps/orcapro/web/e2e/us3-desconto.spec.ts`: cenários 1–4 da US3; troca de tipo preserva valores (E12); desconto fixo que fica inválido ao remover item (E13); despesas com e sem descrição (E14); texto do PDF com as linhas do resumo
+- [x] T047 [US3] Implementar a seção 5 em `apps/orcapro/web/src/components/secoes/ajustes.tsx` (rádios de tipo, campo do tipo escolhido, despesas, resumo financeiro, resumo das seções 5 e 6 quando fechadas (FR-009); `data-model.md` EstadoFormulario.ajustes.descontoTipo, EstadoFormulario.ajustes.descontoPercentual, EstadoFormulario.ajustes.descontoFixo, EstadoFormulario.ajustes.despesasDescricao, EstadoFormulario.ajustes.despesasValor) e a seção 6 em `apps/orcapro/web/src/components/secoes/condicoes.tsx` (`data-model.md` EstadoFormulario.condicoes.pagamento, EstadoFormulario.condicoes.prazo, EstadoFormulario.condicoes.garantia, EstadoFormulario.condicoes.observacoes); rodar T046 até passar e registrar
 
 ---
 
