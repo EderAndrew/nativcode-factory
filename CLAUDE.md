@@ -76,6 +76,7 @@ Criada incrementalmente, conforme os produtos avançam. Hoje existe:
 ```text
 apps/precifica/web                 # @nativcode/precifica-web (Next.js, exportação estática; ADR 0005)
 apps/reciboja/web                  # @nativcode/reciboja-web (Next.js, exportação estática, PDF no navegador; ADR 0009)
+apps/orcapro/web                   # @nativcode/orcapro-web (Next.js, exportação estática, PDF com jsPDF sob demanda; ADR 0010, spec 007)
 apps/site/web                      # @nativcode/site-web (site institucional; exceção de nome, ADR 0006)
 apps/site/api                      # @nativcode/site-api (envio do formulário de contato; ADR 0007)
 packages/shared/csp-estatica       # @nativcode/shared-csp-estatica (CSP por página no build; spec 005)
@@ -85,7 +86,7 @@ infra/                             # publicação em produção (não é pacote 
 .github/workflows/principal.yml    # única workflow: verificar + publicar/reverter por unidade
 ```
 
-O `build` dos três apps web roda `next build` e depois `csp-estatica out --form-action …`,
+O `build` dos apps web roda `next build` e depois `csp-estatica out --form-action …`,
 que grava a CSP de cada página exportada (hashes dos scripts inline). Por isso a CSP vale
 só para o `out/` gerado pelo build completo, não para o `next dev`.
 
@@ -98,7 +99,8 @@ versão no ar (`infra/ci/precisa-publicar.mjs`); depois roda o smoke test
 `infra/servidor/publicar.mjs` (comando forçado). Nginx, pm2 e a conta são configurados à
 mão: a CI nunca aplica `infra/` no servidor. As actions ficam fixadas pelo SHA (regra das
 24 h, ADR 0003). A unidade `reciboja` emenda o ADR 0008 (ADR 0009) e grava um registro
-de visitas sem IP; a contagem diária é `infra/servidor/visitas-reciboja.sh`.
+de visitas sem IP; a contagem diária é `infra/servidor/visitas-reciboja.sh`. O OrçaPro
+ainda não é unidade de publicação (nem `principal.yml` nem `infra/ci/` o citam).
 
 Destino de cada coisa nova:
 
@@ -135,7 +137,7 @@ pnpm clean                                               # artefatos e .turbo/
 Tasks do Turborepo (`turbo.json`): `build` (depende de `^build`, outputs `dist/**`),
 `lint`, `typecheck` e `test` (sem dependências entre pacotes), `dev` (sem cache,
 persistente) e `clean` (sem cache). Hoje `@nativcode/precifica-web`,
-`@nativcode/reciboja-web` e `@nativcode/site-web` declaram essas tarefas; o `turbo.json` de cada um acrescenta os
+`@nativcode/reciboja-web`, `@nativcode/orcapro-web` e `@nativcode/site-web` declaram essas tarefas; o `turbo.json` de cada um acrescenta os
 outputs `.next/**` e `out/**` e a tarefa `test:e2e` (depende de `build`, sem cache).
 `@nativcode/site-api` declara só `lint`, `typecheck`, `test` e `clean` (TypeScript
 executado direto pelo Node, sem build).
@@ -177,6 +179,19 @@ pnpm exec turbo run test:e2e --filter=@nativcode/reciboja-web    # build + E2E (
 pnpm --filter @nativcode/reciboja-web exec playwright test e2e/us6-privacidade.spec.ts --project=celular
 ```
 
+OrçaPro (Vitest no domínio, paginação, arquivo JSON e PDF; Playwright + axe nos E2E,
+projetos `celular` 320 px, `celular-390` e `computador`; porta 4176). O projeto
+`evidencias` (capturas e PDFs) fica fora do `test:e2e`. `src/domain/metricas-inter.ts` é
+gerado: se as fontes do PDF em `public/fontes/` mudarem, rode `metricas` (o teste
+`metricas-inter.test.ts` falha enquanto a tabela estiver desatualizada):
+
+```sh
+pnpm --filter @nativcode/orcapro-web exec vitest run src/domain/paginar.test.ts
+pnpm exec turbo run test:e2e --filter=@nativcode/orcapro-web     # build + E2E (Chromium)
+pnpm --filter @nativcode/orcapro-web evidencias                  # exige o build
+pnpm --filter @nativcode/orcapro-web metricas
+```
+
 Site institucional (Vitest no conteúdo e na renderização, Playwright + axe nos E2E; porta
 4174; os E2E sobem também o serviço de envio, porta 4311, gravando as mensagens em
 arquivo). Antes de publicar, `verify:release` falha até receber `--envio-confirmado`
@@ -202,7 +217,7 @@ pnpm --filter @nativcode/site-api enviar-teste     # envia a mensagem de teste a
 
 `test:e2e` **não** roda no `pnpm test` da raiz (exige build e navegador). Antes do primeiro
 E2E: `pnpm --filter @nativcode/precifica-web exec playwright install chromium` (o mesmo
-Chromium serve aos três apps).
+Chromium serve a todos os apps).
 
 Antes de declarar uma tarefa concluída: lint, typecheck, testes e build do produto afetado,
 com a saída real verificada.
