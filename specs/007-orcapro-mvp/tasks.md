@@ -228,8 +228,8 @@ desligar assinaturas; conferir prévia e PDF (spec US8).
 **Independent Test**: com dados, "Novo orçamento" → cancelar e confirmar; sem dados, sem
 pergunta (spec US10).
 
-- [ ] T064 [P] [US10] Escrever `apps/orcapro/web/e2e/us10-novo.spec.ts`: cenários 1–3 da US10; depois de salvar, novo sem pergunta; foco no início do formulário; prévia volta ao exemplo; axe no diálogo
-- [ ] T065 [US10] Ligar "Novo orçamento" ao diálogo de `apps/orcapro/web/src/components/confirmar.tsx` e ao reducer de `apps/orcapro/web/src/components/gerador.tsx` (estado inicial, referência inicial, descarta `Removido`; FR-055); rodar T064 até passar e registrar
+- [x] T064 [P] [US10] Escrever `apps/orcapro/web/e2e/us10-novo.spec.ts`: cenários 1–3 da US10; depois de salvar, novo sem pergunta; foco no início do formulário; prévia volta ao exemplo; axe no diálogo
+- [x] T065 [US10] Ligar "Novo orçamento" ao diálogo de `apps/orcapro/web/src/components/confirmar.tsx` e ao reducer de `apps/orcapro/web/src/components/gerador.tsx` (estado inicial, referência inicial, descarta `Removido`; FR-055); rodar T064 até passar e registrar
 
 ---
 

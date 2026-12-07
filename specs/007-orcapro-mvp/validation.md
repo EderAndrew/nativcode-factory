@@ -1439,3 +1439,61 @@ $ pnpm exec turbo run typecheck test build test:e2e --filter=@nativcode/orcapro-
 Os 10 testes pulados são `test.skip` por projeto (us2 e us5: medidas que valem só em
 320 px, só no layout de duas colunas etc.). Na fase 10 eram 13: o `fixme` do us6, um
 por projeto, agora roda e passa. Não sobra nenhum `fixme` nos E2E.
+
+## Phase 12 — US10: começar um novo orçamento
+
+Sem mudança de interface: o botão "Novo orçamento" e o diálogo já existiam desde a fase 9
+(T057, T058). Por isso a skill `modern-web-guidance` não foi consultada de novo. O
+diálogo segue o guia `dialog` registrado na fase 9.
+
+### T064 — Testes
+
+`e2e/us10-novo.spec.ts` tem 6 testes por projeto:
+
+- **Cenário 1.** Com alterações não salvas, o diálogo mostra o título e o texto de
+  contracts/ui.md, com o foco em "Cancelar", e passa no axe. "Cancelar" e `Esc` não
+  mudam nada: campos, aviso de desfazer, seção aberta e selo ficam como estavam, e o
+  foco volta ao botão.
+- **Cenário 2.** "Começar novo" leva ao estado inicial:
+  - campos vazios e um só item;
+  - sem aviso de desfazer (`Removido` descartado);
+  - seções 1 a 4 abertas e 5 a 7 fechadas;
+  - selo "Exemplo" na barra e na prévia, sem retorno de arquivo;
+  - foco em "Nome ou razão social" do fornecedor.
+
+  Um segundo "Novo" não pergunta nada, e recarregar não dispara o aviso ao sair.
+- **Cenário 3.** Nada é perguntado em três casos: página vazia, dado apagado de volta ao
+  vazio, e depois de salvar.
+
+Os testes não foram vistos falhando. O comportamento já estava implementado pela fase 9
+(`novo()` em `gerador.tsx`, ação `novo` no reducer, pedido `"novo"` em `confirmar.tsx`),
+então passaram na primeira execução.
+
+### T065 — Implementação
+
+Nenhuma mudança em `src/`. Conferi a ligação existente contra FR-055 e data-model.md
+(Referencia):
+
+- `novo()` só chama `confirmar("novo")` se `alterado`.
+- Depois, despacha `{ tipo: "novo" }` com `flushSync`. O reducer devolve `criarEstado()`:
+  formulário inicial, `referencia: null` (volta à referência inicial), `removido: null`
+  e seções 1 a 4.
+- Por fim, limpa o retorno do arquivo e põe o foco em `fornecedor.nome`.
+
+```text
+$ pnpm exec playwright test e2e/us10-novo.spec.ts e2e/us7-arquivo.spec.ts \
+    --project=celular --project=celular-390 --project=computador
+  60 passed
+$ pnpm exec playwright test e2e/us10-novo.spec.ts --project=celular \
+    --project=celular-390 --project=computador --repeat-each 4
+  72 passed
+$ pnpm lint                     # check-boundaries (nenhuma violação) + eslint, 6 tasks, exit 0
+$ pnpm exec turbo run lint typecheck test build --filter=@nativcode/orcapro-web
+  Test Files  14 passed (14)
+  Tests  359 passed (359)
+  Tasks:    4 successful, 4 total
+$ pnpm exec turbo run test:e2e --filter=@nativcode/orcapro-web
+  308 passed, 10 skipped (2.0m)
+```
+
+Os 10 pulados são os mesmos `test.skip` por projeto da fase 11.
