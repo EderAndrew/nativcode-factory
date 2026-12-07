@@ -125,7 +125,7 @@ specs/007-orcapro-mvp/
 │   ├── arquivo.md       # formato JSON v1, salvar, abrir, compatibilidade
 │   └── publicacao.md    # unidade orcapro, smoke, Nginx, visitas.sh, servidor, site
 ├── checklists/requirements.md
-├── evidencias/          # implementação: capturas, PDFs, componentes.md (research §28)
+├── evidencias/          # componentes.md; capturas e PDFs gerados sob demanda, não versionados (research §28)
 ├── tasks.md             # /speckit-tasks
 └── validation.md        # implementação
 ```

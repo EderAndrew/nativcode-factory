@@ -1808,3 +1808,15 @@ ajustes. A revisão cobriu as evidências de `specs/007-orcapro-mvp/evidencias/`
 logotipo do produto (`marca.tsx`, `icon.svg`, `apple-icon.png` e
 `opengraph-image.png`), contra a referência visual e os tokens Orange & Stone. SC-011
 está cumprido para a primeira publicação.
+
+### Evidências fora do repositório (2026-12-07)
+
+Por decisão do responsável, depois da aprovação de T074, as 25 capturas e os 2 PDFs
+saíram do repositório (`git rm`) e passaram a ser ignorados
+(`specs/007-orcapro-mvp/evidencias/*.png` e `*.pdf` no `.gitignore`).
+
+- O `componentes.md` e o teste `e2e/evidencias.spec.ts` continuam no repositório.
+- Os arquivos aprovados ficam no commit `bd10085`.
+- `pnpm --filter @nativcode/orcapro-web evidencias` gera os mesmos arquivos de novo: as
+  imagens saem idênticas, e nos PDFs só muda o `/ID`.
+- research §28 e plan.md foram ajustados.

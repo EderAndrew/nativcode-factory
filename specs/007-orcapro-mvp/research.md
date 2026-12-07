@@ -508,7 +508,9 @@ limite) e verifica que nada sai da área útil.
   "Estrutura da página" e os dois PDFs (simples e com 3 páginas). Ele **não roda** no
   `test:e2e` padrão (projeto Playwright `evidencias`, executado sob demanda por
   `pnpm --filter @nativcode/orcapro-web evidencias`), grava em
-  `specs/007-orcapro-mvp/evidencias/` e as imagens são versionadas junto da spec.
+  `specs/007-orcapro-mvp/evidencias/`. As imagens e os PDFs não são versionados
+  (`.gitignore`, decisão do responsável em 2026-12-07): saem iguais a cada rodada e são
+  gerados de novo quando necessário; só o `componentes.md` fica no repositório.
 - **Componentes e tokens**: documentados em `specs/007-orcapro-mvp/evidencias/
 componentes.md` (tabela de tokens com contraste, lista de componentes com estados e o
   recorte de captura de cada um). Sem Storybook nem página de demonstração publicada: os

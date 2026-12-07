@@ -5,7 +5,9 @@ Tudo nesta pasta sai da aplicação implementada, com dados fictícios fixos e d
 simulada (7 de dezembro de 2026, fuso de São Paulo). Sem Storybook nem página de
 demonstração.
 
-Para gerar de novo (exige o build):
+As capturas e os PDFs citados aqui não são versionados (`.gitignore`, research §28): a
+aprovação de T074 foi feita sobre os arquivos do commit `bd10085`. Para gerá-los de novo
+(exige o build):
 
 ```sh
 pnpm --filter @nativcode/orcapro-web build
