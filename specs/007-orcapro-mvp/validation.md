@@ -1948,3 +1948,17 @@ Os textos que o smoke procura estão no `out/` do build atual:
 - **Formatação**: `prettier --check` passa nos arquivos alterados. O `pnpm format:check`
   acusa só `specs/006-reciboja-mvp/validation.md`, que já estava assim antes desta fase
   (sem alteração aqui).
+
+### T082 — Preparação do servidor (em andamento)
+
+Servidor: o mesmo VPS da Hostinger (KVM 2) das outras unidades.
+
+- **Passo 2 (DNS), 2026-12-07**: registro `A` `orcapro` criado pelo responsável e
+  conferido com `dig` (o IPv4 não é registrado aqui):
+
+  ```text
+  $ dig +short orcapro.nativcode.com.br A      # o mesmo IPv4 de reciboja e precifica
+  $ dig +short orcapro.nativcode.com.br AAAA   # vazio
+  ```
+
+- Passos 1 e 3–9: pendentes.
