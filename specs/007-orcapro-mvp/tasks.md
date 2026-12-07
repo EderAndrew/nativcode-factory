@@ -191,9 +191,9 @@ recusados.
 **Independent Test**: salvar completo com logotipo, novo, abrir e conferir; abrir inválido
 (spec US7).
 
-- [ ] T056 [P] [US7] Escrever `apps/orcapro/web/e2e/us7-arquivo.spec.ts`: cenários 1–6 da US7; download real do JSON e reabertura idêntica (formulário, prévia e totais); rascunho incompleto salvo; formato inválido bloqueia o salvamento; retorno "Arquivo do orçamento gerado…" sem dizer "salvo no disco"; cada fixture inválida recusada sem mudar a tela; confirmação de substituição com e sem alterações; cancelar a escolha não muda nada (E30); mesmo arquivo aberto duas vezes
-- [ ] T057 [US7] Implementar `apps/orcapro/web/src/lib/ler-arquivo.ts` (limite de 4 MB antes de ler, `file.text()`, `JSON.parse` em `try`, `lerArquivoOrcamento`, reprocessamento do logotipo; research §12) e `apps/orcapro/web/src/components/confirmar.tsx` (`<dialog>` reutilizável com foco em "Cancelar"; research §17)
-- [ ] T058 [US7] Implementar `apps/orcapro/web/src/components/barra-orcamento.tsx` ("Seu orçamento", selo de estado, "Novo orçamento", "Abrir orçamento", "Salvar orçamento" com aparência distinta do PDF, retornos em linha e anúncios; contracts/ui.md, "Barra do orçamento"; FR-007, FR-050 a FR-053, FR-063) e a referência do salvamento no reducer; rodar T056 até passar e registrar
+- [x] T056 [P] [US7] Escrever `apps/orcapro/web/e2e/us7-arquivo.spec.ts`: cenários 1–6 da US7; download real do JSON e reabertura idêntica (formulário, prévia e totais); rascunho incompleto salvo; formato inválido bloqueia o salvamento; retorno "Arquivo do orçamento gerado…" sem dizer "salvo no disco"; cada fixture inválida recusada sem mudar a tela; confirmação de substituição com e sem alterações; cancelar a escolha não muda nada (E30); mesmo arquivo aberto duas vezes
+- [x] T057 [US7] Implementar `apps/orcapro/web/src/lib/ler-arquivo.ts` (limite de 4 MB antes de ler, `file.text()`, `JSON.parse` em `try`, `lerArquivoOrcamento`, reprocessamento do logotipo; research §12) e `apps/orcapro/web/src/components/confirmar.tsx` (`<dialog>` reutilizável com foco em "Cancelar"; research §17)
+- [x] T058 [US7] Implementar `apps/orcapro/web/src/components/barra-orcamento.tsx` ("Seu orçamento", selo de estado, "Novo orçamento", "Abrir orçamento", "Salvar orçamento" com aparência distinta do PDF, retornos em linha e anúncios; contracts/ui.md, "Barra do orçamento"; FR-007, FR-050 a FR-053, FR-063) e a referência do salvamento no reducer; rodar T056 até passar e registrar
 
 ---
 

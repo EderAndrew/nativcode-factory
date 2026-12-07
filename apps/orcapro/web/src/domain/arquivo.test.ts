@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { lerArquivoOrcamento } from "./abrir-arquivo";
 import {
   FORMATO_ARQUIVO,
-  lerArquivoOrcamento,
   serializarOrcamento,
   TAMANHO_MAXIMO_ARQUIVO,
   VERSAO_ARQUIVO,

@@ -2,8 +2,8 @@ import { Gerador } from "../components/gerador";
 import { Marca } from "../components/marca";
 
 // Página do gerador (contracts/ui.md, "Estrutura e marcos"; FR-001–FR-004). A barra do
-// orçamento (US7), a prévia (US4), a barra fixa do celular (US5) e o alternador de tema
-// (US11) entram com as próprias histórias.
+// orçamento, com o título "Seu orçamento", fica no gerador (depende do estado dele); o
+// alternador de tema (US11) entra com a própria história.
 
 export default function Inicio() {
   return (
@@ -37,9 +37,6 @@ export default function Inicio() {
           </p>
         </div>
 
-        <h2 id="seu-orcamento" className="text-xl font-semibold">
-          Seu orçamento
-        </h2>
         <Gerador />
       </main>
 

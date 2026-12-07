@@ -367,8 +367,19 @@ test.describe("cenário 3: aviso nativo ao sair com alterações não salvas (FR
     expect(avisos).toHaveLength(1);
   });
 
-  test.fixme("depois de salvar o arquivo, sair não avisa (US7, T056)", () => {
-    // Completado quando "Salvar orçamento" existir (referência do salvamento).
+  test("depois de salvar o arquivo, sair não avisa (US7, T056)", async ({
+    page,
+  }) => {
+    const avisos = registrarAvisos(page, true);
+    await page.goto("/");
+    await preencherTudo(page);
+    const download = page.waitForEvent("download");
+    await page
+      .getByRole("button", { name: "Salvar orçamento", exact: true })
+      .click();
+    await download;
+    await page.reload();
+    expect(avisos).toHaveLength(0);
   });
 });
 

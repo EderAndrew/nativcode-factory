@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { lerArquivoOrcamento } from "./arquivo";
+import { lerArquivoOrcamento } from "./abrir-arquivo";
 import { estadoInicial, montarOrcamento } from "./orcamento";
 import { paginar } from "./paginar";
 import { alterado, impressaoDigital, impressaoLogotipo } from "./salvamento";

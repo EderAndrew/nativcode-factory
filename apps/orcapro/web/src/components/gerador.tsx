@@ -15,6 +15,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 
+import { serializarOrcamento } from "../domain/arquivo";
 import { hoje as hojeLocal } from "../domain/datas";
 import {
   documentoDaPrevia,
@@ -32,9 +33,16 @@ import type {
   FornecedorBruto,
   ItemBruto,
 } from "../domain/tipos";
+import { baixar } from "../lib/baixar";
 import { mensagemDeErro, reviseCampos } from "../lib/mensagens";
 import { avisarAoSair } from "../lib/saida";
 import { Acoes, BarraAcoes, useGeracaoPdf } from "./acoes";
+import {
+  BarraOrcamento,
+  type Retorno,
+  type SituacaoOrcamento,
+} from "./barra-orcamento";
+import { useConfirmacao } from "./confirmar";
 import {
   IconeAperto,
   IconeCalendario,
@@ -159,7 +167,16 @@ type Acao =
       readonly secao: IdSecao;
       readonly aberta: boolean;
     }
-  | { readonly tipo: "tentarGerar"; readonly abrir: readonly IdSecao[] };
+  | { readonly tipo: "tentarGerar"; readonly abrir: readonly IdSecao[] }
+  | {
+      /** Campos com formato inválido que impediram o salvamento (FR-034). */
+      readonly tipo: "revelar";
+      readonly campos: readonly string[];
+      readonly abrir: readonly IdSecao[];
+    }
+  | { readonly tipo: "salvo"; readonly referencia: string }
+  | { readonly tipo: "aberto"; readonly formulario: EstadoFormulario }
+  | { readonly tipo: "novo" };
 
 function criarEstado(): EstadoTela {
   return {
@@ -299,6 +316,35 @@ function reduzir(estado: EstadoTela, acao: Acao): EstadoTela {
       for (const s of acao.abrir) abertas.add(s);
       return { ...estado, tentouGerar: true, abertas };
     }
+    case "revelar": {
+      const abertas = new Set(estado.abertas);
+      for (const s of acao.abrir) abertas.add(s);
+      const editados = new Set(estado.editados);
+      const tocados = new Set(estado.tocados);
+      for (const c of acao.campos) {
+        editados.add(c);
+        tocados.add(c);
+      }
+      return { ...estado, abertas, editados, tocados };
+    }
+    case "salvo":
+      return { ...estado, referencia: acao.referencia };
+    case "aberto":
+      // O arquivo substitui o orçamento inteiro: a emissão é a do arquivo, os erros só
+      // aparecem depois de editar (como num orçamento digitado) e o aviso de desfazer
+      // some. A referência passa a ser o orçamento aberto (FR-060).
+      return {
+        ...estado,
+        formulario: acao.formulario,
+        emissaoEditada: true,
+        editados: new Set(),
+        tocados: new Set(),
+        tentouGerar: false,
+        removido: null,
+        referencia: impressaoDigital(acao.formulario),
+      };
+    case "novo":
+      return criarEstado();
   }
 }
 
@@ -419,11 +465,17 @@ export function Gerador() {
     [hoje],
   );
   const referencia = estado.referencia ?? referenciaInicial;
-  const alterado = useMemo(
-    () => impressaoDigital(formulario) !== referencia,
-    [formulario, referencia],
+  const impressaoAtual = useMemo(
+    () => impressaoDigital(formulario),
+    [formulario],
   );
+  const alterado = impressaoAtual !== referencia;
   useEffect(() => (alterado ? avisarAoSair() : undefined), [alterado]);
+  const situacao: SituacaoOrcamento = alterado
+    ? "alterado"
+    : estado.referencia === null
+      ? "exemplo"
+      : "salvo";
   const hidratado = useSyncExternalStore(semInscricao, semServidor, noServidor);
   // Prévia (US4): o exemplo enquanto nada mudou; depois, os dados válidos. A paginação
   // fica no chunk da prévia (contracts/documento.md).
@@ -537,6 +589,99 @@ export function Gerador() {
 
   const geracao = useGeracaoPdf({ preparar, anunciar });
 
+  // Arquivo do orçamento (T058; research §12; contracts/arquivo.md). O retorno em linha
+  // vale para o orçamento em que foi dado: some na próxima alteração.
+  const { confirmar, dialogo } = useConfirmacao();
+  const [retorno, setRetorno] = useState<{
+    readonly retorno: Retorno;
+    readonly impressao: string;
+  } | null>(null);
+  const alteradoAtual = useRef(alterado);
+  const impressaoMaisRecente = useRef(impressaoAtual);
+  useLayoutEffect(() => {
+    alteradoAtual.current = alterado;
+    impressaoMaisRecente.current = impressaoAtual;
+  });
+
+  function salvar() {
+    const r = serializarOrcamento(formulario);
+    if (!r.ok) {
+      // Só os campos preenchidos com formato inválido impedem o rascunho (FR-034).
+      const campos = [...new Set(r.erros.map((e) => e.campo))];
+      const abrir = [...new Set(campos.map(secaoDoCampo))];
+      flushSync(() => despachar({ tipo: "revelar", campos, abrir }));
+      const primeiro = campos[0];
+      if (primeiro)
+        focar(document.getElementById(alvoDoErro(primeiro, formulario)));
+      setRetorno(null);
+      anunciar(`${reviseCampos(campos.length)} antes de salvar o orçamento.`);
+      return;
+    }
+    baixar(
+      new Blob([r.json], { type: "application/json" }),
+      nomeArquivo(formulario.identificacao, "json"),
+    );
+    despachar({ tipo: "salvo", referencia: impressaoAtual });
+    // O navegador não confirma a gravação: a mensagem não diz "salvo no disco" (FR-063).
+    const mensagem =
+      "Arquivo do orçamento gerado. Confira a pasta de downloads.";
+    setRetorno({
+      retorno: { tipo: "sucesso", mensagem },
+      impressao: impressaoAtual,
+    });
+    anunciar(mensagem);
+  }
+
+  async function abrir(arquivo: File) {
+    // A leitura fica num chunk à parte, carregado só aqui (research §22).
+    const { lerArquivo } = await import("../lib/ler-arquivo");
+    const r = await lerArquivo(arquivo);
+    if (!r.ok) {
+      // A tela não muda (FR-053): só o aviso em linha e o anúncio.
+      setRetorno({
+        retorno: { tipo: "erro", mensagem: r.mensagem },
+        impressao: impressaoMaisRecente.current,
+      });
+      anunciar(r.mensagem);
+      return;
+    }
+    if (
+      alteradoAtual.current &&
+      !(await confirmar({
+        titulo: "Substituir o orçamento atual?",
+        texto:
+          "O orçamento aberto vai substituir o atual. As alterações não salvas serão perdidas.",
+        acao: "Substituir",
+      }))
+    ) {
+      return;
+    }
+    despachar({ tipo: "aberto", formulario: r.estado });
+    const mensagem = "Orçamento aberto.";
+    setRetorno({
+      retorno: { tipo: "sucesso", mensagem },
+      impressao: impressaoDigital(r.estado),
+    });
+    anunciar(mensagem);
+  }
+
+  async function novo() {
+    if (
+      alteradoAtual.current &&
+      !(await confirmar({
+        titulo: "Começar um novo orçamento?",
+        texto: "As alterações que não foram salvas em arquivo serão perdidas.",
+        acao: "Começar novo",
+      }))
+    ) {
+      return;
+    }
+    flushSync(() => despachar({ tipo: "novo" }));
+    setRetorno(null);
+    // Foco no início do formulário (FR-055).
+    focar(document.getElementById(idDoCampo("fornecedor.nome")));
+  }
+
   // Barra fixa do celular (US5): some com a prévia na janela e com um campo em foco
   // (teclado virtual aberto; campo e mensagem nunca cobertos).
   const previaVisivel = usePreviaVisivel();
@@ -640,6 +785,17 @@ export function Gerador() {
   const erroTotal = erroVisivel("resumo.total");
   return (
     <ContextoFormulario value={contexto}>
+      <BarraOrcamento
+        situacao={situacao}
+        retorno={
+          retorno && retorno.impressao === impressaoAtual
+            ? retorno.retorno
+            : null
+        }
+        novo={() => void novo()}
+        abrir={(arquivo) => void abrir(arquivo)}
+        salvar={salvar}
+      />
       <div className="grid gap-6 lg:grid-cols-[7fr_5fr] lg:items-start">
         <div
           role="group"
@@ -767,6 +923,7 @@ export function Gerador() {
         visivel={!previaVisivel && !campoEmFoco}
         verPrevia={verPrevia}
       />
+      {dialogo}
       <p id="anuncio" ref={regiao} role="status" className="sr-only" />
     </ContextoFormulario>
   );

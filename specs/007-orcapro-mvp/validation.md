@@ -1028,3 +1028,152 @@ eram 196,9 KB, então o aviso de saída e a impressão digital no lote inicial s
 O `pnpm format:check` da raiz acusa só `specs/006-reciboja-mvp/validation.md`, que já
 estava assim (último commit 9213a50) e não foi alterado nesta fase. Os arquivos desta
 fase passam no Prettier.
+
+## Phase 9 — US7: salvar e reabrir um orçamento
+
+Guias consultados em 2026-12-07 (Modern Web Guidance), buscas "confirmation modal
+dialog", "file input cancel event" e "accessible status message announcement":
+
+- **`dialog`**: `<dialog>` com `showModal()` e `<form method="dialog">`; `autofocus` em
+  "Cancelar" (ação segura); decisão pelo `returnValue`, lido no `close` e zerado em
+  seguida; `Esc` vale como cancelar. Sem `role`, `aria-modal`, foco preso manual nem
+  tratamento de `Esc`.
+- **`toolbar`**, seção "Action buttons and feedback": o resultado de uma ação sem estado
+  visível (salvar) vai para uma região `role="status"` que existe sempre no DOM. A
+  página já tem a região `#anuncio`. As três ações ficaram como botões simples, sem
+  `role="toolbar"`: não são controles de um editor, e a navegação por setas não se
+  aplica.
+
+Nenhum guia trata do evento `cancel` do `<input type="file">`. Cancelar a escolha não
+dispara `change` com arquivo, e o app não faz nada nesse caso (E30).
+
+### T056 — Testes (vistos falhando)
+
+Os testes foram escritos junto com a implementação. Para ver a falha, rodei o spec
+contra o build da fase 8 (`git stash` só de `src/` e `pnpm build`):
+
+```text
+$ pnpm exec playwright test e2e/us7-arquivo.spec.ts --project=computador --timeout=8000
+PASS (0) FAIL (14)    # barra, selo e botões inexistentes
+```
+
+`e2e/us7-arquivo.spec.ts` tem 14 testes por projeto (`celular`, `celular-390`,
+`computador`), com download real do JSON e abertura pelo seletor de arquivo:
+
+- **Cenário 1.**
+  - Orçamento completo: arquivo canônico (indentação de 2, chaves na ordem do contrato,
+    números como texto canônico, sem `id`) e nome `orcamento-ORC-77.json`.
+  - Retorno em linha e anunciado "Arquivo do orçamento gerado. Confira a pasta de
+    downloads.", sem "salvo no disco". O selo passa a "Salvo em arquivo".
+  - Rascunho com obrigatórios vazios e sem itens: salva, sem erro visível, com nome pela
+    emissão.
+  - E-mail com formato inválido bloqueia: nenhum download, foco e `aria-invalid` no
+    campo, anúncio "Revise 1 campo antes de salvar o orçamento.".
+- **Cenário 2.**
+  - Salvar, "Novo orçamento" (sem pergunta, porque está salvo; foco em "Nome ou razão
+    social") e abrir o arquivo salvo: todos os controles do formulário e o texto da
+    prévia, inclusive os totais, voltam idênticos. Salvar de novo gera o mesmo arquivo,
+    byte a byte.
+  - As fixtures `valido-completo` (ida e volta igual à fixture), `valido-rascunho` e
+    `valido-com-logotipo` abrem. O logotipo é reprocessado e gravado de novo como PNG.
+- **Cenário 3.**
+  - Com alterações, abrir pede "Substituir o orçamento atual?", com foco em "Cancelar" e
+    axe sem violações. Cancelar pelo botão ou por `Esc` não muda nada e devolve o foco a
+    "Abrir orçamento". "Substituir" aplica o arquivo.
+  - O mesmo arquivo pode ser aberto duas vezes seguidas.
+  - Cancelar a escolha não muda nada (E30).
+- **Cenário 4.**
+  - Cada fixture inválida é recusada com a mensagem de FR-053, sem diálogo e sem mudar
+    nenhum controle nem a prévia: não JSON, formato, número, cor, limite, caractere e
+    logotipo. A versão futura recebe a mensagem específica (E26).
+  - O arquivo acima de 4 MB é gerado no teste e também é recusado.
+  - O aviso some na próxima alteração.
+  - `prototipo.json` abre sem poluir `Object.prototype`.
+- **Cenário 5.** "Novo", "Abrir" e "Salvar" têm fundo diferente do de "Baixar PDF". O
+  aviso de perda aparece na barra. Axe sem violações.
+- **Cenário 6.**
+  - Alterar depois de salvar volta o selo a "Alterações não salvas" e tira o retorno.
+  - Baixar o PDF não marca como salvo.
+  - "Novo" e "Abrir" pedem confirmação, e recarregar avisa.
+  - Logo depois de salvar ou de abrir, recarregar não avisa.
+
+Também deixou de ser `test.fixme` o teste do us6 "depois de salvar o arquivo, sair não
+avisa", como previsto na fase 8. O `fixme` do cenário 1 do us6 (rede com logotipo,
+arquivo e impressão) continua até US8 e US9.
+
+### T057 e T058 — Implementação
+
+- **`src/lib/ler-arquivo.ts`** (chunk carregado só ao escolher um arquivo). A ordem é a
+  de contracts/arquivo.md:
+  1. Recusa acima de 4 MB pelo `file.size`, antes de ler.
+  2. Lê o texto. **Ajuste em relação ao `tasks.md`**: em vez de `file.text()`, usa
+     `TextDecoder("utf-8", { fatal: true })` sobre `arrayBuffer()`. O `file.text()`
+     trocaria bytes inválidos por U+FFFD, e o contrato pede "JSON válido em UTF-8".
+  3. Valida com `lerArquivoOrcamento`.
+  4. Reprocessa o logotipo como um upload. `createImageBitmap` precisa dar as mesmas
+     dimensões do cabeçalho; o PNG é redesenhado em canvas (lado maior ≤ 800 px) e
+     conferido de novo por `lerLogotipoDataUrl`. Qualquer falha recusa o arquivo
+     inteiro (E29).
+- **`src/domain/abrir-arquivo.ts`** (novo). A leitura (`lerArquivoOrcamento`,
+  `ResultadoArquivo` e as mensagens de recusa) saiu de `domain/arquivo.ts` sem nenhuma
+  mudança de lógica; `arquivo.ts` ficou com o formato, os limites e a serialização. O
+  motivo é o JS inicial: com o mesmo módulo importado pelo gerador e pelo chunk de
+  abertura, o Turbopack passou a pôr a leitura inteira no lote inicial (+4,3 KB, total
+  202,1 KB). `arquivo.test.ts` e `salvamento.test.ts` só mudaram o import.
+- **`src/components/confirmar.tsx`**: `useConfirmacao()` devolve `confirmar(pedido)`,
+  uma `Promise<boolean>`, e o elemento a renderizar. O `<dialog>` fica em
+  `confirmar-dialogo.tsx`, carregado no primeiro pedido, pelo mesmo motivo de JS
+  inicial.
+- **`src/components/barra-orcamento.tsx`**:
+  - `<h2 id="seu-orcamento">` "Seu orçamento", que saiu de `page.tsx` porque depende do
+    estado do gerador.
+  - Selo "Exemplo", "Alterações não salvas" ou "Salvo em arquivo".
+  - "Novo orçamento" (fantasma) e "Abrir orçamento" e "Salvar orçamento" (contornadas),
+    com ícones. Nenhuma usa a cor primária.
+  - Input de arquivo oculto (`accept=".json,application/json"`), com `value` zerado
+    depois de cada escolha.
+  - Retorno em linha (erro com ícone, em Destructive) e o aviso de perda.
+- **`gerador.tsx`**:
+  - Ações novas do reducer:
+    - `salvo` grava a referência.
+    - `aberto` substitui o orçamento. A emissão passa a ser a do arquivo, e editados,
+      tocados, `tentouGerar` e o aviso de desfazer são zerados. A referência passa a ser
+      o orçamento aberto.
+    - `revelar` mostra só os campos com formato inválido que impediram o salvamento,
+      sem mostrar os obrigatórios vazios do rascunho.
+    - `novo` volta ao estado inicial.
+  - O retorno em linha guarda a impressão digital do orçamento em que foi dado e só
+    aparece enquanto ela não muda ("some na próxima alteração").
+- **"Novo orçamento" ligado nesta fase.** O botão faz parte da barra (T058), e o diálogo
+  e o reducer já existiam. A confirmação, a volta ao estado inicial e o foco em "Nome ou
+  razão social" estão prontos e cobertos aqui pelos cenários 2 e 6. T064 e T065 (US10)
+  continuam abertos para os testes próprios e o registro da história.
+
+```text
+$ pnpm exec playwright test e2e/us7-arquivo.spec.ts --timeout=20000
+PASS (42) FAIL (0)
+$ pnpm exec playwright test e2e/us7-arquivo.spec.ts --repeat-each 5
+  210 passed (43.2s)
+$ pnpm exec playwright test e2e/us7-arquivo.spec.ts e2e/us6-privacidade.spec.ts --repeat-each 5
+PASS (360) FAIL (0)
+$ pnpm lint                     # check-boundaries (nenhuma violação) + eslint, exit 0
+$ pnpm exec turbo run typecheck test test:e2e --filter=@nativcode/orcapro-web --force
+ Test Files  14 passed (14)
+      Tests  359 passed (359)
+csp-estatica: 4 páginas, 4 hashes
+  13 skipped
+  212 passed (51.7s)
+```
+
+São 225 testes, 75 por projeto. Os 13 pulados se dividem assim:
+
+- 3 `fixme` (cenário 1 do us6, um por projeto);
+- 10 que só rodam no celular ou só no computador (fases 6 e 7).
+
+O JS inicial ficou com 9 scripts e **199,5 KB** (204.291 bytes, gzip nível 9; meta
+≤ 200 KB). Na fase 8 eram 197,8 KB. A barra, o salvamento e a abertura no gerador
+somaram 1,7 KB; a leitura do arquivo e o diálogo ficam em chunks à parte. A folga é de
+0,5 KB: as fases 10 e 11 (logotipo e impressão) precisam carregar o que for novo sob
+demanda.
+
+O Prettier passa em `apps/orcapro/**/*.{ts,tsx}` e `specs/007-orcapro-mvp/*.md`.
