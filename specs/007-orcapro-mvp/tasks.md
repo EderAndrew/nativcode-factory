@@ -249,7 +249,7 @@ pergunta (spec US10).
 **Purpose**: textos factuais aprovados, metadados e identidade do produto.
 
 - [x] T068 [P] Escrever `apps/orcapro/web/src/app/privacidade/page.tsx` e `apps/orcapro/web/src/app/termos/page.tsx` com o conteúdo de research §27 (inclui FR-065: perda ao fechar sem salvar; o arquivo contém dados do cliente); os `<h1>` são exatamente "Política de Privacidade" e "Termos de uso", textos que o smoke test procura (contracts/publicacao.md)
-- [ ] T069 **(responsável)** Revisar e aprovar os textos de `/privacidade/` e `/termos/`; registrar a aprovação (data e eventuais ajustes) em `specs/007-orcapro-mvp/validation.md`
+- [x] T069 **(responsável)** Revisar e aprovar os textos de `/privacidade/` e `/termos/`; registrar a aprovação (data e eventuais ajustes) em `specs/007-orcapro-mvp/validation.md`
 - [x] T070 [P] Metadados e arquivos em `apps/orcapro/web/src/app/` (`layout.tsx` com título, descrição e Open Graph de contracts/ui.md; `robots.ts`, `sitemap.ts`, `not-found.tsx`, `icon.svg`, `apple-icon.png`, `opengraph-image.png`, dados estruturados `WebApplication`) e `apps/orcapro/web/e2e/paginas.spec.ts` (páginas legais, 404, metadados, axe)
 - [x] T071 Verificação: lint, typecheck, test, build, `test:e2e` completo do app nos três projetos; registrar em `validation.md`
 

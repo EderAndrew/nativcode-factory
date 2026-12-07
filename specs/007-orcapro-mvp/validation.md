@@ -1701,7 +1701,7 @@ $ pnpm exec turbo run test:e2e --filter=@nativcode/orcapro-web   # build + E2E
 
 Os 10 pulados são os mesmos `test.skip` por projeto das fases anteriores.
 
-### T069 — Aprovação dos textos (pendente)
+### T069 — Aprovação dos textos (aprovados)
 
-Aguardando a revisão do responsável em `http://127.0.0.1:4176/privacidade/` e
-`/termos/` (build local). Registrar aqui a data e os eventuais ajustes.
+**Aprovação do responsável: textos aprovados em 2026-12-07**, depois de revisados no
+build local (`http://127.0.0.1:4176/privacidade/` e `/termos/`), sem alterações.
