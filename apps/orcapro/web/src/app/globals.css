@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+/* Base mínima da fase de Setup (T009). Tokens Orange & Stone, tema e componentes entram
+   na fase Foundational (plan.md, "Identidade visual"; research §18–§19).
+   Tipografia pelo guia modern-web-guidance `typography` (line-height sem unidade) e
+   `visually-stable-font-fallbacks` (`font-size-adjust: from-font` normaliza o fallback
+   enquanto a Inter carrega; sem suporte, só não normaliza). */
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: light dark;
+}
+
+body {
+  line-height: 1.5;
+  font-size-adjust: from-font;
+}
