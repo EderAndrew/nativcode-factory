@@ -3,12 +3,8 @@ import { fileURLToPath } from "node:url";
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import {
-  documentoDaPrevia,
-  estadoInicial,
-  montarOrcamento,
-  novoItem,
-} from "../domain/orcamento";
+import { documentoDaPrevia } from "../domain/documento-previa";
+import { estadoInicial, montarOrcamento, novoItem } from "../domain/orcamento";
 import { paginar } from "../domain/paginar";
 import type {
   EstadoFormulario,

@@ -1,4 +1,4 @@
-import { IconeSetaDireita, IconeSetaEsquerda } from "../icones";
+import { IconeSetaDireita, IconeSetaEsquerda } from "./icones-previa";
 import { Button } from "../ui/button";
 
 // Controles de página (contracts/ui.md, "Prévia e exportação"; research §16), usados na

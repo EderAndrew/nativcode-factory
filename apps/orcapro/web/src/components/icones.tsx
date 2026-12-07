@@ -24,7 +24,10 @@ export type PropsIcone = Omit<SVGProps<SVGSVGElement>, "children">;
  * decorativo por padrão (`aria-hidden`); o texto ao lado ou o `aria-label` do botão dá
  * o nome. A cor vem de `currentColor`.
  */
-function Icone({ children, ...props }: PropsIcone & { children: ReactNode }) {
+export function Icone({
+  children,
+  ...props
+}: PropsIcone & { children: ReactNode }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -159,24 +162,6 @@ export function IconeSetaBaixo(props: PropsIcone) {
   );
 }
 
-/** chevron-left */
-export function IconeSetaEsquerda(props: PropsIcone) {
-  return (
-    <Icone {...props}>
-      <path d="m15 18-6-6 6-6" />
-    </Icone>
-  );
-}
-
-/** chevron-right */
-export function IconeSetaDireita(props: PropsIcone) {
-  return (
-    <Icone {...props}>
-      <path d="m9 18 6-6-6-6" />
-    </Icone>
-  );
-}
-
 /** plus */
 export function IconeMais(props: PropsIcone) {
   return (
@@ -301,28 +286,6 @@ export function IconeOlho(props: PropsIcone) {
     <Icone {...props}>
       <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
       <circle cx="12" cy="12" r="3" />
-    </Icone>
-  );
-}
-
-/** maximize */
-export function IconeAmpliar(props: PropsIcone) {
-  return (
-    <Icone {...props}>
-      <path d="M8 3H5a2 2 0 0 0-2 2v3" />
-      <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
-      <path d="M3 16v3a2 2 0 0 0 2 2h3" />
-      <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
-    </Icone>
-  );
-}
-
-/** x */
-export function IconeFechar(props: PropsIcone) {
-  return (
-    <Icone {...props}>
-      <path d="M18 6 6 18" />
-      <path d="m6 6 12 12" />
     </Icone>
   );
 }

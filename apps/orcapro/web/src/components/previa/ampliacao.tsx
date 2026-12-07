@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import type { Pagina } from "../../domain/tipos";
-import { IconeFechar } from "../icones";
+import { IconeFechar } from "./icones-previa";
 import { Button } from "../ui/button";
 import { Folha } from "./folha";
 import { Paginacao } from "./paginacao";

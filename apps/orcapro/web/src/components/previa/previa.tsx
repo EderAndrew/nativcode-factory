@@ -2,9 +2,10 @@
 
 import { lazy, Suspense, useMemo, useState } from "react";
 
+import { documentoDaPrevia } from "../../domain/documento-previa";
 import { paginar } from "../../domain/paginar";
-import type { OrcamentoDocumento } from "../../domain/tipos";
-import { IconeAmpliar } from "../icones";
+import type { EstadoFormulario } from "../../domain/tipos";
+import { IconeAmpliar } from "./icones-previa";
 import { Button } from "../ui/button";
 import { CabecalhoPrevia } from "./cabecalho";
 import { Folha } from "./folha";
@@ -28,10 +29,19 @@ const preCarregar = () => {
 };
 
 export default function Previa({
-  documento,
+  formulario,
+  hoje,
 }: {
-  readonly documento: OrcamentoDocumento;
+  readonly formulario: EstadoFormulario;
+  /** "Hoje" do navegador, a emissão do exemplo. */
+  readonly hoje: string;
 }) {
+  // O exemplo enquanto nada mudou; depois, os dados válidos (US4). Montar o documento
+  // aqui deixa o exemplo fora do JS inicial (research §22).
+  const documento = useMemo(
+    () => documentoDaPrevia(formulario, hoje),
+    [formulario, hoje],
+  );
   const paginas = useMemo(() => paginar(documento), [documento]);
   const [escolhida, escolher] = useState(1);
   const [ampliada, ampliar] = useState(false);

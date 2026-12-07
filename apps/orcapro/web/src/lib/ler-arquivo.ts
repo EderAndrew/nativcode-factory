@@ -5,8 +5,8 @@ import {
   type ResultadoArquivo,
 } from "../domain/abrir-arquivo";
 import { TAMANHO_MAXIMO_ARQUIVO } from "../domain/arquivo";
-import { dimensoesFinais, lerLogotipoDataUrl } from "../domain/imagem";
 import type { Logotipo } from "../domain/tipos";
+import { redesenhar } from "./logotipo";
 
 // Abrir orçamento (T057; research §12, §13; contracts/arquivo.md, "Abrir: ordem de
 // verificação"; FR-051, FR-053, FR-054; E26–E29). Carregado só quando a pessoa escolhe
@@ -29,33 +29,20 @@ const PREFIXO_PNG = "data:image/png;base64,";
 async function redesenharLogotipo(
   logotipo: Logotipo,
 ): Promise<Logotipo | null> {
-  let bitmap: ImageBitmap | undefined;
-  const canvas = document.createElement("canvas");
+  let bitmap: ImageBitmap;
   try {
     const binario = atob(logotipo.dataUrl.slice(PREFIXO_PNG.length));
     const bytes = Uint8Array.from(binario, (c) => c.charCodeAt(0));
     bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
-    if (
-      bitmap.width !== logotipo.largura ||
-      bitmap.height !== logotipo.altura
-    ) {
-      return null;
-    }
-    const { largura, altura } = dimensoesFinais(bitmap.width, bitmap.height);
-    canvas.width = largura;
-    canvas.height = altura;
-    const contexto = canvas.getContext("2d");
-    if (!contexto) return null;
-    contexto.drawImage(bitmap, 0, 0, largura, altura);
-    return lerLogotipoDataUrl(canvas.toDataURL("image/png"));
   } catch {
     return null;
-  } finally {
-    bitmap?.close();
-    // Libera a memória do canvas (o PNG já está na `data:` URL).
-    canvas.width = 0;
-    canvas.height = 0;
   }
+  if (bitmap.width !== logotipo.largura || bitmap.height !== logotipo.altura) {
+    bitmap.close();
+    return null;
+  }
+  // O mesmo redesenho do upload (lib/logotipo.ts), que também libera o bitmap.
+  return redesenhar(bitmap);
 }
 
 /**

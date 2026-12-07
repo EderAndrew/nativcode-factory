@@ -6,6 +6,13 @@ import { expect, type Locator, type Page } from "@playwright/test";
  * Configuração única, usada por todos os E2E de acessibilidade do OrçaPro.
  */
 export async function verificarAcessibilidade(page: Page): Promise<void> {
+  // Audita a tela parada: no meio da abertura de uma seção, o conteúdo ainda recortado
+  // fica sob o resumo da seção seguinte e o `target-size` o acusaria como encoberto.
+  await page.evaluate(() =>
+    Promise.all(
+      document.getAnimations().map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();

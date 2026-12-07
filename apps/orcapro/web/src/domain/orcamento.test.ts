@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { documentoDaPrevia } from "./documento-previa";
 import { ORCAMENTO_EXEMPLO } from "./exemplo";
 import {
-  documentoDaPrevia,
   estadoInicial,
   formularioInicial,
   itemVazio,

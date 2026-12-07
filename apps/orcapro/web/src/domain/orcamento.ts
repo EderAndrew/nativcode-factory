@@ -3,7 +3,6 @@ import { lerEmail, lerTelefone, formatarTelefone } from "./contato";
 import { resumir, totalItem } from "./contas";
 import { lerData, lerValidade, vencimento } from "./datas";
 import { formatarDocumento, lerDocumento } from "./documento";
-import { ORCAMENTO_EXEMPLO } from "./exemplo";
 import { lerDinheiro, lerPercentual, lerQuantidade } from "./numeros";
 import { LIMITES_TEXTO, lerTexto, type LimiteTexto } from "./texto";
 import type {
@@ -204,7 +203,7 @@ interface Interpretacao {
   readonly erros: readonly ErroCampo[];
 }
 
-function interpretar(estado: EstadoFormulario): Interpretacao {
+export function interpretar(estado: EstadoFormulario): Interpretacao {
   const c = new Coletor();
   const fornecedor = parte(c, "fornecedor", estado.fornecedor);
   const cliente = parte(c, "cliente", estado.cliente);
@@ -369,24 +368,6 @@ export function montarOrcamento(
   | { readonly erros: readonly ErroCampo[] } {
   const { documento, erros } = interpretar(estado);
   return erros.length > 0 ? { erros } : { documento };
-}
-
-/**
- * Documento da prévia: o exemplo marcado enquanto nada foi alterado; depois, só os
- * dados reais válidos (nunca misturados ao exemplo).
- */
-export function documentoDaPrevia(
-  estado: EstadoFormulario,
-  hoje: string,
-): OrcamentoDocumento {
-  if (formularioInicial(estado, hoje)) {
-    const { documento } = interpretar({
-      ...ORCAMENTO_EXEMPLO,
-      identificacao: { ...ORCAMENTO_EXEMPLO.identificacao, emissao: hoje },
-    });
-    return { ...documento, exemplo: true };
-  }
-  return interpretar(estado).documento;
 }
 
 /**

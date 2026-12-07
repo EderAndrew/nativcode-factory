@@ -1177,3 +1177,151 @@ somaram 1,7 KB; a leitura do arquivo e o diálogo ficam em chunks à parte. A fo
 demanda.
 
 O Prettier passa em `apps/orcapro/**/*.{ts,tsx}` e `specs/007-orcapro-mvp/*.md`.
+
+## Phase 10 — US8: personalizar o documento
+
+Guias consultados em 2026-12-07 (Modern Web Guidance), buscas "image file upload
+preview", "color swatch radio group" e "brand consistent forms":
+
+- **`brand-consistent-forms`**: rádios e caixas nativos com a `accent-color` da
+  interface, que `ui/opcao.tsx` já aplica (primária, ≥ 3:1 nos dois temas). Nenhum
+  controle redesenhado, então o fallback com o input escondido do guia não se aplica. A
+  cor do documento nunca vira `accent-color`: ela é só do documento (FR-030).
+- **`browser-ui-theming`**, "Multiple choice controls": cada cor é um
+  `<input type="radio">` dentro do `<label>`, com a amostra e o nome visíveis. "Outra
+  cor" é o `<input type="color">` nativo, com rótulo próprio.
+
+Nenhum guia trata da miniatura de imagem enviada. Ela é um `<img>` com a `data:` URL
+gerada no dispositivo, com `width` e `height` reais (sem salto de layout).
+
+### T059 — Testes (vistos falhando)
+
+Rodei o spec contra o build da fase 9, antes de qualquer mudança em `src/`:
+
+```text
+$ pnpm exec playwright test e2e/us8-personalizacao.spec.ts --project=computador
+  18 failed            # seção 7 sem conteúdo
+```
+
+`e2e/us8-personalizacao.spec.ts` tem 18 testes por projeto. As imagens são geradas no
+próprio teste: canvas do navegador para PNG, JPEG e WebP, e bytes montados à mão para
+os cabeçalhos inválidos. Nenhuma imagem de terceiros.
+
+- **Cenário 1.**
+  - PNG, JPEG e WebP de 300 × 100: miniatura, "Logotipo carregado." anunciado,
+    "Substituir" e "Remover". Na prévia, a imagem é PNG com proporção 3:1 natural e
+    exibida; na miniatura também, descontados o respiro e a borda. O PDF tem
+    `/Subtype /Image`.
+  - PNG transparente: canto com alfa 0 e centro com alfa 255 depois do reencode.
+  - E24: 2400 × 600 vira 800 × 200.
+  - "Substituir" troca a proporção na prévia. "Remover" tira da miniatura e da prévia,
+    anuncia "Logotipo removido." e põe o foco em "Enviar logotipo".
+  - Nenhuma requisição (URL ou corpo) traz trechos da `data:` URL nem dos bytes
+    originais, nem depois de baixar o PDF.
+- **Cenário 2.** Com um logotipo carregado, cada recusa mostra a mensagem do contrato em
+  linha e anunciada, ligada a "Substituir" por `aria-describedby`, e a miniatura e a
+  prévia continuam com o logotipo anterior:
+  - SVG e texto renomeado para `.png`: "Formato não aceito. Envie PNG, JPEG ou WebP.";
+  - acima de 2 MB: "Arquivo acima de 2 MB.";
+  - 7000 px num lado: "Imagem grande demais (máximo de 6000 px por lado).";
+  - E25, cabeçalho PNG com conteúdo inválido: "Não foi possível ler a imagem.".
+
+  Sem logotipo anterior, a recusa deixa sem logotipo (axe sem violações), e uma imagem
+  válida depois disso limpa o erro.
+
+- **Cenários 3 e 4.**
+  - Oito rádios, "Laranja (padrão)" marcado e a nota "A cor muda só o orçamento, não o
+    OrçaPro.".
+  - "Azul" muda `--cor-documento` da folha e a cor dos textos em destaque. `--primaria`,
+    `--secundaria`, o fundo da página e o fundo de "Baixar PDF" ficam iguais.
+  - "Outra cor" escura (`#14532d`) é aceita e desmarca as sugeridas.
+  - `#FDE68A` é recusada com a mensagem de FR-029, em linha e anunciada. A folha continua
+    em "Roxo", o rádio continua marcado e o seletor volta a `#6d28d9`. Escolher outra
+    cor limpa a mensagem. Axe sem violações.
+- **Cenário 5.**
+  - As duas opções começam desligadas.
+  - Ligadas, a prévia e o PDF terminam com as assinaturas depois do total. Na última
+    página do PDF ficam o nome do fornecedor, "Assinatura do fornecedor", "Aceite do
+    cliente", o nome do cliente e "Data: ****/****/______".
+  - Desligadas, nada disso aparece. Com só o aceite, aparece só o aceite.
+- **FR-009.** A seção fechada resume "Com logotipo · cor verde-petróleo · assinatura do
+  fornecedor". Axe sem violações com tudo preenchido.
+
+O `fixme` do cenário 1 do us6 continua: ele junta logotipo, arquivo e impressão, e a
+impressão chega na US9. A parte do logotipo na rede está coberta pelo us8.
+
+### T060 e T061 — Implementação
+
+- **`src/lib/logotipo.ts`** (chunk à parte). `carregarLogotipo(arquivo)` segue a ordem
+  de research §13:
+  1. recusa acima de 2 MB pelo `file.size`, antes de ler;
+  2. `identificarImagem` (assinatura e cabeçalho, 6000 px e 24 MP) antes de decodificar;
+  3. `createImageBitmap` com o tipo da assinatura, não o do arquivo;
+  4. `redesenhar`: canvas com o lado maior até 800 px, PNG conferido por
+     `lerLogotipoDataUrl`, `bitmap.close()` e canvas zerado ao terminar.
+
+  As quatro mensagens são as de contracts/ui.md. `lib/ler-arquivo.ts` passou a usar o
+  mesmo `redesenhar` para o logotipo de um arquivo aberto, depois de conferir as
+  dimensões do cabeçalho como antes.
+
+- **`src/components/secoes/personalizacao.tsx`** (chunk à parte, carregado logo depois
+  da hidratação, como a prévia):
+  - Logotipo: grupo "Logotipo (opcional)", com miniatura (`alt="Logotipo carregado"`),
+    o mesmo botão como "Enviar logotipo" ou "Substituir" (o foco não se perde ao
+    carregar), "Remover", a ajuda "PNG, JPEG ou WebP, até 2 MB." e a recusa em linha.
+    Se a pessoa escolher outro arquivo antes do primeiro terminar, só o último conta.
+  - Cor: `<fieldset>` "Cor de destaque do documento", com os oito rádios em grade
+    `auto-fill` (uma coluna em 320 px, três no computador), "Outra cor" e a nota. A cor
+    livre é conferida no `change`, não a cada `input` do arraste. Recusada, o seletor
+    volta à cor anterior. A mensagem vem de `mensagemDeErro` (a mesma da validação).
+  - `<fieldset>` "Espaços no fim do documento" com as duas caixas.
+- **`gerador.tsx`**: a seção 7 com o ícone de paleta, o resumo da seção fechada
+  (`Com logotipo` ou `Sem logotipo`, o nome da cor, e as assinaturas ligadas) e a ação
+  `personalizacao` no reducer. Mudar a personalização marca o orçamento como alterado,
+  pela impressão digital.
+
+Duas mudanças para caber no JS inicial (a seção somou 669 bytes; total de 200,16 KB):
+
+- **`src/domain/documento-previa.ts`** (novo): `documentoDaPrevia` saiu de
+  `orcamento.ts` sem mudança de lógica, e a prévia passou a montar o documento a partir
+  do formulário e do "hoje". Assim o exemplo vai no chunk da prévia. `interpretar`
+  passou a ser exportado de `orcamento.ts`. `orcamento.test.ts` e `pdf.test.ts` só
+  mudaram o import.
+- **`src/components/previa/icones-previa.tsx`** (novo): `IconeSetaEsquerda`,
+  `IconeSetaDireita`, `IconeAmpliar` e `IconeFechar`, usados só pela prévia e pela
+  ampliação, saíram de `icones.tsx`. Importados do mesmo módulo que o gerador usa, eles
+  iam para o lote inicial. `Icone`, a base, passou a ser exportada.
+
+Ajuste de teste, fora do us8: `verificarAcessibilidade` (e2e/helpers.ts) agora espera
+as animações e transições em curso terminarem antes do axe. Com a seção 7 existindo,
+o teste de axe do us3, que abre a seção 6 e audita na hora, falhou em 9 de 30
+repetições. No meio da abertura, a área de texto da seção 6 ainda está recortada sob o
+resumo da seção 7, e o `target-size` a acusava de encoberta. Com a espera, foram 30 de 30. O resultado com a tela parada não muda.
+
+```text
+$ pnpm exec playwright test e2e/us8-personalizacao.spec.ts
+  54 passed (13.3s)
+$ pnpm exec playwright test e2e/us8-personalizacao.spec.ts --repeat-each 5
+  270 passed (54.6s)
+$ pnpm exec playwright test e2e/us3-desconto.spec.ts -g "acessibilidade" --repeat-each 10
+  30 passed (15.5s)
+$ pnpm lint                     # check-boundaries (nenhuma violação) + eslint, exit 0
+$ pnpm exec turbo run typecheck test build test:e2e --filter=@nativcode/orcapro-web --force
+ Test Files  14 passed (14)
+      Tests  359 passed (359)
+csp-estatica: 4 páginas, 4 hashes
+  13 skipped
+  266 passed (1.1m)
+ Tasks:    4 successful, 4 total
+```
+
+São 279 testes, 93 por projeto. Os 13 pulados são os mesmos da fase 9.
+
+Conferência visual: a seção 7 aberta, com logotipo carregado e uma cor recusada, em
+320 px no tema claro e em 1280 px no tema escuro. Nada transborda, os nomes das cores
+não quebram e a recusa aparece com ícone.
+
+O JS inicial ficou com 9 scripts e **199,98 KB** (204.776 bytes, gzip nível 9; meta
+≤ 200 KB). Na fase 9 eram 199,5 KB. A folga agora é de **24 bytes**, então a fase 11
+(impressão) precisa abrir espaço antes de acrescentar código ao lote inicial. Por
+exemplo, pode levar a impressão para um chunk carregado no clique.

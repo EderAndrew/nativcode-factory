@@ -16,9 +16,9 @@ import {
 import { flushSync } from "react-dom";
 
 import { serializarOrcamento } from "../domain/arquivo";
+import { CORES_SUGERIDAS } from "../domain/cor";
 import { hoje as hojeLocal } from "../domain/datas";
 import {
-  documentoDaPrevia,
   estadoInicial,
   itemVazio,
   MAXIMO_ITENS,
@@ -47,6 +47,7 @@ import {
   IconeAperto,
   IconeCalendario,
   IconeLista,
+  IconePaleta,
   IconePercentual,
   IconePredio,
   IconeUsuario,
@@ -75,6 +76,10 @@ import {
 } from "./secoes/lista-itens";
 import { PreviaReservada } from "./previa/cabecalho";
 import { CamposParte } from "./secoes/parte";
+import type {
+  AlterarPersonalizacao,
+  Personalizacao,
+} from "./secoes/personalizacao";
 import { Secao } from "./secoes/secao";
 
 // Gerador (T037; research §9; data-model.md EstadoFormulario, ItemBruto.id): o
@@ -95,6 +100,8 @@ const hojeNoServidor = () => "";
  * hidratação.
  */
 const Previa = lazy(() => import("./previa/previa"));
+/** Seção 7 (logotipo, cor e assinaturas) também em chunk à parte, pelo mesmo motivo. */
+const CamposPersonalizacao = lazy(() => import("./secoes/personalizacao"));
 const semServidor = () => true;
 const noServidor = () => false;
 
@@ -155,6 +162,11 @@ type Acao =
       readonly tipo: "condicoes";
       readonly campo: CampoCondicao;
       readonly valor: string;
+    }
+  | {
+      readonly tipo: "personalizacao";
+      readonly campo: keyof Personalizacao;
+      readonly valor: Personalizacao[keyof Personalizacao];
     }
   | { readonly tipo: "adicionar"; readonly id: string }
   | { readonly tipo: "duplicar"; readonly id: string; readonly novoId: string }
@@ -265,6 +277,11 @@ function reduzir(estado: EstadoTela, acao: Acao): EstadoTela {
       return editar(estado, `condicoes.${acao.campo}`, {
         ...f,
         condicoes: { ...f.condicoes, [acao.campo]: acao.valor },
+      });
+    case "personalizacao":
+      return editar(estado, `personalizacao.${acao.campo}`, {
+        ...f,
+        personalizacao: { ...f.personalizacao, [acao.campo]: acao.valor },
       });
     case "adicionar":
       if (f.itens.length >= MAXIMO_ITENS) return estado;
@@ -445,6 +462,22 @@ function resumoParte(p: {
     .join(" · ");
 }
 
+/** Resumo da seção 7 fechada: "Com logotipo · cor laranja" (FR-009). */
+function resumoPersonalizacao(p: Personalizacao): string {
+  const sugerida = CORES_SUGERIDAS.find((c) => c.hex === p.cor);
+  const cor = sugerida
+    ? sugerida.nome.replace(" (padrão)", "").toLowerCase()
+    : "personalizada";
+  return [
+    p.logotipo ? "Com logotipo" : "Sem logotipo",
+    `cor ${cor}`,
+    p.assinaturaFornecedor ? "assinatura do fornecedor" : "",
+    p.aceiteCliente ? "aceite do cliente" : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 export function Gerador() {
   const [estado, despachar] = useReducer(reduzir, undefined, criarEstado);
   const hoje = useSyncExternalStore(
@@ -477,12 +510,6 @@ export function Gerador() {
       ? "exemplo"
       : "salvo";
   const hidratado = useSyncExternalStore(semInscricao, semServidor, noServidor);
-  // Prévia (US4): o exemplo enquanto nada mudou; depois, os dados válidos. A paginação
-  // fica no chunk da prévia (contracts/documento.md).
-  const documentoPrevia = useMemo(
-    () => documentoDaPrevia(formulario, hoje),
-    [formulario, hoje],
-  );
 
   // Região de anúncios (uma por página). Esvazia antes, para repetir a mesma frase.
   const regiao = useRef<HTMLParagraphElement>(null);
@@ -780,6 +807,11 @@ export function Gerador() {
     alternar: (aberta: boolean) => despachar({ tipo: "secao", secao, aberta }),
   });
 
+  const alterarPersonalizacao: AlterarPersonalizacao = useCallback(
+    (campo, valor) => despachar({ tipo: "personalizacao", campo, valor }),
+    [],
+  );
+
   const f = formulario;
   const erroItens = erroVisivel("itens");
   const erroTotal = erroVisivel("resumo.total");
@@ -900,6 +932,21 @@ export function Gerador() {
               }
             />
           </Secao>
+          <Secao
+            {...propsSecao("personalizacao")}
+            nome="Personalização"
+            icone={<IconePaleta />}
+            resumo={resumoPersonalizacao(f.personalizacao)}
+          >
+            {hidratado ? (
+              <Suspense fallback={null}>
+                <CamposPersonalizacao
+                  dados={f.personalizacao}
+                  alterar={alterarPersonalizacao}
+                />
+              </Suspense>
+            ) : null}
+          </Secao>
         </div>
 
         <section
@@ -910,7 +957,7 @@ export function Gerador() {
         >
           {hidratado ? (
             <Suspense fallback={<PreviaReservada />}>
-              <Previa documento={documentoPrevia} />
+              <Previa formulario={formulario} hoje={hoje} />
             </Suspense>
           ) : (
             <PreviaReservada />

@@ -204,9 +204,9 @@ recusados.
 **Independent Test**: carregar, trocar e remover logotipo; escolher e recusar cor; ligar e
 desligar assinaturas; conferir prévia e PDF (spec US8).
 
-- [ ] T059 [P] [US8] Escrever `apps/orcapro/web/e2e/us8-personalizacao.spec.ts`: cenários 1–5 da US8; PNG, JPEG, WebP e transparente aceitos; SVG, texto renomeado, > 2 MB e 7000 px recusados com a mensagem e o anterior mantido; cor só no documento (tokens da interface inalterados); `#FDE68A` recusada; assinaturas no fim do documento e inteiras; bytes do logotipo em nenhuma requisição
-- [ ] T060 [US8] Implementar `apps/orcapro/web/src/lib/logotipo.ts` (assinatura, dimensões, `createImageBitmap`, redesenho ≤ 800 px em PNG, liberação de referências; `data-model.md` Logotipo.dataUrl, Logotipo.largura, Logotipo.altura; research §13)
-- [ ] T061 [US8] Implementar a seção 7 em `apps/orcapro/web/src/components/secoes/personalizacao.tsx` (logotipo com miniatura, "Substituir" e "Remover"; `<fieldset>` de cores com oito amostras e "Outra cor"; duas caixas de assinatura, resumo da seção quando fechada (FR-009); `data-model.md` EstadoFormulario.personalizacao.logotipo, EstadoFormulario.personalizacao.cor, EstadoFormulario.personalizacao.assinaturaFornecedor, EstadoFormulario.personalizacao.aceiteCliente; guia `brand-consistent-forms`); rodar T059 até passar e registrar
+- [x] T059 [P] [US8] Escrever `apps/orcapro/web/e2e/us8-personalizacao.spec.ts`: cenários 1–5 da US8; PNG, JPEG, WebP e transparente aceitos; SVG, texto renomeado, > 2 MB e 7000 px recusados com a mensagem e o anterior mantido; cor só no documento (tokens da interface inalterados); `#FDE68A` recusada; assinaturas no fim do documento e inteiras; bytes do logotipo em nenhuma requisição
+- [x] T060 [US8] Implementar `apps/orcapro/web/src/lib/logotipo.ts` (assinatura, dimensões, `createImageBitmap`, redesenho ≤ 800 px em PNG, liberação de referências; `data-model.md` Logotipo.dataUrl, Logotipo.largura, Logotipo.altura; research §13)
+- [x] T061 [US8] Implementar a seção 7 em `apps/orcapro/web/src/components/secoes/personalizacao.tsx` (logotipo com miniatura, "Substituir" e "Remover"; `<fieldset>` de cores com oito amostras e "Outra cor"; duas caixas de assinatura, resumo da seção quando fechada (FR-009); `data-model.md` EstadoFormulario.personalizacao.logotipo, EstadoFormulario.personalizacao.cor, EstadoFormulario.personalizacao.assinaturaFornecedor, EstadoFormulario.personalizacao.aceiteCliente; guia `brand-consistent-forms`); rodar T059 até passar e registrar
 
 ---
 
