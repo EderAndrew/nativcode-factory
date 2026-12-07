@@ -20,7 +20,7 @@ uso() {
   exit 2
 }
 
-[ "$#" -ge 1 ] && [ "$#" -le 2 ] || uso
+if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then uso; fi
 unidade="$1"
 case "$unidade" in
   reciboja) nome="ReciboJá" ;;
