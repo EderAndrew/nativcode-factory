@@ -92,15 +92,15 @@ só para o `out/` gerado pelo build completo, não para o `next dev`.
 
 Publicação (spec 005, ADR 0008, `infra/README.md`): em PR para `main` roda só o job
 `verificar`, que nunca lê segredos. Em push na `main`, cada unidade (`site`, `site-api`,
-`precifica`, `reciboja`) é empacotada (`infra/ci/empacotar.mjs`) e publicada apenas se mudou desde a
+`precifica`, `reciboja`, `orcapro`) é empacotada (`infra/ci/empacotar.mjs`) e publicada apenas se mudou desde a
 versão no ar (`infra/ci/precisa-publicar.mjs`); depois roda o smoke test
 (`infra/ci/smoke.mjs`), e uma falha reverte a unidade. O `workflow_dispatch` aceita
 `publicar` ou `reverter`. No servidor, a chave da CI só executa
 `infra/servidor/publicar.mjs` (comando forçado). Nginx, pm2 e a conta são configurados à
 mão: a CI nunca aplica `infra/` no servidor. As actions ficam fixadas pelo SHA (regra das
 24 h, ADR 0003). A unidade `reciboja` emenda o ADR 0008 (ADR 0009) e grava um registro
-de visitas sem IP; a contagem diária é `infra/servidor/visitas-reciboja.sh`. O OrçaPro
-ainda não é unidade de publicação (nem `principal.yml` nem `infra/ci/` o citam).
+de visitas sem IP; a unidade `orcapro` (spec 007, ADR 0010) segue o mesmo padrão. A
+contagem diária das duas é `infra/servidor/visitas.sh <reciboja|orcapro> [dias]`.
 
 Destino de cada coisa nova:
 
@@ -154,7 +154,7 @@ e os de `infra/**/*.test.mjs`; para rodar só um deles:
 ```sh
 node --test "infra/**/*.test.mjs"                       # todos os testes de infra/
 shellcheck infra/servidor/levantamento.sh               # também roda no job verificar
-shellcheck infra/servidor/visitas-reciboja.sh
+shellcheck infra/servidor/visitas.sh
 node infra/ci/empacotar.mjs site apps/site/web/out /tmp/site.tar.gz   # + .sha256
 ```
 

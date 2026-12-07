@@ -271,16 +271,16 @@ pergunta (spec US10).
 
 ### Testes primeiro
 
-- [ ] T075 [P] Acrescentar casos da unidade `orcapro` em `infra/ci/precisa-publicar.test.mjs`, `infra/ci/empacotar.test.mjs`, `infra/ci/smoke.test.mjs`, `infra/ci/workflow.test.mjs` e `infra/servidor/publicar.test.mjs` (contracts/publicacao.md)
-- [ ] T076 [P] Renomear `infra/servidor/visitas-reciboja.test.mjs` para `infra/servidor/visitas.test.mjs` cobrindo `reciboja` e `orcapro`, unidade inválida (código 2) e dias inválidos; teste estático do formato de log de `infra/nginx/orcapro.nativcode.com.br.conf` sem `$remote_addr`, `$http_referer`, `$args` nem user agent fora do `map`
+- [x] T075 [P] Acrescentar casos da unidade `orcapro` em `infra/ci/precisa-publicar.test.mjs`, `infra/ci/empacotar.test.mjs`, `infra/ci/smoke.test.mjs`, `infra/ci/workflow.test.mjs` e `infra/servidor/publicar.test.mjs` (contracts/publicacao.md)
+- [x] T076 [P] Renomear `infra/servidor/visitas-reciboja.test.mjs` para `infra/servidor/visitas.test.mjs` cobrindo `reciboja` e `orcapro`, unidade inválida (código 2) e dias inválidos; teste estático do formato de log de `infra/nginx/orcapro.nativcode.com.br.conf` sem `$remote_addr`, `$http_referer`, `$args` nem user agent fora do `map`
 
 ### Implementação
 
-- [ ] T077 Acrescentar `orcapro` em `infra/ci/precisa-publicar.mjs`, `infra/ci/empacotar.mjs`, `infra/ci/smoke.mjs` (verificações de contracts/publicacao.md) e `infra/servidor/publicar.mjs` até T075 passar
-- [ ] T078 Substituir `infra/servidor/visitas-reciboja.sh` por `infra/servidor/visitas.sh <reciboja|orcapro> [dias]` (lista fechada; mesma saída) até T076 passar; `shellcheck` sem avisos
-- [ ] T079 [P] Criar `infra/nginx/orcapro.nativcode.com.br.conf` (cópia autocontida do modelo do ReciboJá) e `infra/servidor/logrotate-orcapro`
-- [ ] T080 Atualizar `.github/workflows/principal.yml` (E2E do OrçaPro no `verificar`, `shellcheck infra/servidor/visitas.sh`, pacote e artefato `pacote-orcapro`, job `publicar-orcapro` com grupo `producao-orcapro`, opções no `workflow_dispatch` e no `reverter`) com as actions fixadas pelo SHA (ADR 0003); `node --test "infra/**/*.test.mjs"` verde
-- [ ] T081 Atualizar `infra/README.md` (seção do OrçaPro com os passos 1–12 de contracts/publicacao.md, cada um com fazer, conferir e desfazer; comando `visitas.sh` para as duas unidades); registrar em `validation.md`
+- [x] T077 Acrescentar `orcapro` em `infra/ci/precisa-publicar.mjs`, `infra/ci/empacotar.mjs`, `infra/ci/smoke.mjs` (verificações de contracts/publicacao.md) e `infra/servidor/publicar.mjs` até T075 passar
+- [x] T078 Substituir `infra/servidor/visitas-reciboja.sh` por `infra/servidor/visitas.sh <reciboja|orcapro> [dias]` (lista fechada; mesma saída) até T076 passar; `shellcheck` sem avisos
+- [x] T079 [P] Criar `infra/nginx/orcapro.nativcode.com.br.conf` (cópia autocontida do modelo do ReciboJá) e `infra/servidor/logrotate-orcapro`
+- [x] T080 Atualizar `.github/workflows/principal.yml` (E2E do OrçaPro no `verificar`, `shellcheck infra/servidor/visitas.sh`, pacote e artefato `pacote-orcapro`, job `publicar-orcapro` com grupo `producao-orcapro`, opções no `workflow_dispatch` e no `reverter`) com as actions fixadas pelo SHA (ADR 0003); `node --test "infra/**/*.test.mjs"` verde
+- [x] T081 Atualizar `infra/README.md` (seção do OrçaPro com os passos 1–12 de contracts/publicacao.md, cada um com fazer, conferir e desfazer; comando `visitas.sh` para as duas unidades); registrar em `validation.md`
 - [ ] T082 **(responsável)** Preparar o servidor: passos 1–9 de contracts/publicacao.md (levantamento, DNS, pasta, `publicar.mjs` novo com SHA-256, certificado, pasta de registros, Nginx com `nginx -t`, logrotate, troca do script de visitas); colar as saídas e registrá-las em `validation.md`
 - [ ] T083 **(responsável)** Abrir o PR, conferir o `verificar` verde, fazer o merge e a primeira publicação (`workflow_dispatch` com `orcapro`); registrar o resultado do job e do smoke em `validation.md`
 - [ ] T084 **(responsável)** Rollback de verificação (`reverter orcapro`, depois `publicar orcapro`), confirmando que as outras unidades não mudaram; `sudo bash visitas.sh orcapro 7` e conferência de que o registro não tem IP; levantamento depois; registrar em `validation.md` (SC-016, SC-017)

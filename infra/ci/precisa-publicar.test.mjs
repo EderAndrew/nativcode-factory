@@ -11,7 +11,7 @@ import os from "node:os";
 import path from "node:path";
 
 const SCRIPT = path.join(import.meta.dirname, "precisa-publicar.mjs");
-const UNIDADES = ["site", "site-api", "precifica", "reciboja"];
+const UNIDADES = ["site", "site-api", "precifica", "reciboja", "orcapro"];
 
 const pacote = (name, devDependencies = {}, dependencies = {}) =>
   `${JSON.stringify({ name, private: true, dependencies, devDependencies }, null, 2)}\n`;
@@ -49,6 +49,13 @@ const ESTRUTURA = {
     "@nativcode/typescript-config": "workspace:*",
   }),
   "apps/reciboja/web/src/page.tsx": "reciboja\n",
+  // As mesmas dependências workspace: do apps/orcapro/web/package.json (spec 007).
+  "apps/orcapro/web/package.json": pacote("@nativcode/orcapro-web", {
+    "@nativcode/eslint-config": "workspace:*",
+    "@nativcode/shared-csp-estatica": "workspace:*",
+    "@nativcode/typescript-config": "workspace:*",
+  }),
+  "apps/orcapro/web/src/page.tsx": "orcapro\n",
   "packages/shared/eslint-config/package.json": pacote("@nativcode/eslint-config"),
   "packages/shared/eslint-config/index.js": "export default [];\n",
   "packages/shared/typescript-config/package.json": pacote("@nativcode/typescript-config"),
@@ -115,8 +122,8 @@ function decisoes(t, arquivos) {
   return resultado;
 }
 
-const todas = { site: "sim", "site-api": "sim", precifica: "sim", reciboja: "sim" };
-const nenhuma = { site: "não", "site-api": "não", precifica: "não", reciboja: "não" };
+const todas = { site: "sim", "site-api": "sim", precifica: "sim", reciboja: "sim", orcapro: "sim" };
+const nenhuma = { site: "não", "site-api": "não", precifica: "não", reciboja: "não", orcapro: "não" };
 
 test("sem commit no ar (primeira publicação) → publica", (t) => {
   const { repo, base } = repositorio(t);
@@ -162,6 +169,7 @@ test("mudança só em apps/precifica/web → só precifica", (t) => {
     "site-api": "não",
     precifica: "sim",
     reciboja: "não",
+    orcapro: "não",
   });
 });
 
@@ -171,6 +179,7 @@ test("mudança só em apps/site/api → só site-api (o site não, apesar do dev
     "site-api": "sim",
     precifica: "não",
     reciboja: "não",
+    orcapro: "não",
   });
 });
 
@@ -180,6 +189,7 @@ test("mudança só em apps/site/web → só site", (t) => {
     "site-api": "não",
     precifica: "não",
     reciboja: "não",
+    orcapro: "não",
   });
 });
 
@@ -189,16 +199,28 @@ test("mudança só em apps/reciboja/web → só reciboja", (t) => {
     "site-api": "não",
     precifica: "não",
     reciboja: "sim",
+    orcapro: "não",
+  });
+});
+
+test("mudança só em apps/orcapro/web → só orcapro", (t) => {
+  assert.deepEqual(decisoes(t, { "apps/orcapro/web/src/page.tsx": "v2\n" }), {
+    site: "não",
+    "site-api": "não",
+    precifica: "não",
+    reciboja: "não",
+    orcapro: "sim",
   });
 });
 
 test("mudança em packages/shared/* → as unidades que declaram a dependência workspace:", (t) => {
-  // typescript-config: declarado pelo site, pelo site-api e pelo reciboja.
+  // typescript-config: declarado pelo site, pelo site-api, pelo reciboja e pelo orcapro.
   assert.deepEqual(decisoes(t, { "packages/shared/typescript-config/base.json": '{"a":1}\n' }), {
     site: "sim",
     "site-api": "sim",
     precifica: "não",
     reciboja: "sim",
+    orcapro: "sim",
   });
 });
 
@@ -208,6 +230,7 @@ test("dependência workspace: (csp-estatica, produção ou desenvolvimento) → 
     "site-api": "não",
     precifica: "sim",
     reciboja: "sim",
+    orcapro: "sim",
   });
 });
 
@@ -244,6 +267,14 @@ test("reciboja sem mudança desde o commit no ar → não publica", (t) => {
   const r = perguntar(repo, ["reciboja", base, commit]);
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /^não: reciboja: sem mudança/);
+});
+
+test("orcapro sem mudança desde o commit no ar → não publica", (t) => {
+  const { repo, base } = repositorio(t);
+  const commit = commitar(repo, { "apps/reciboja/web/src/page.tsx": "v2\n", "specs/007/spec.md": "# v3\n" }, "outra");
+  const r = perguntar(repo, ["orcapro", base, commit]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^não: orcapro: sem mudança/);
 });
 
 test("--forcar (dispatch acao=publicar) → publica mesmo sem mudança", (t) => {

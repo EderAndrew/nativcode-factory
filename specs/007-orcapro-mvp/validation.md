@@ -1820,3 +1820,131 @@ saíram do repositório (`git rm`) e passaram a ser ignorados
 - `pnpm --filter @nativcode/orcapro-web evidencias` gera os mesmos arquivos de novo: as
   imagens saem idênticas, e nos PDFs só muda o `/ID`.
 - research §28 e plan.md foram ajustados.
+
+## Phase 16 — Publicação (unidade `orcapro`)
+
+Parte do repositório (T075–T081), em 2026-12-07. Os passos do servidor e do GitHub
+(T082–T084) são do responsável e continuam pendentes. Nada foi publicado nem aplicado no
+servidor.
+
+### T075 e T076 — Testes primeiro (vistos falhando)
+
+Os casos novos rodaram antes de qualquer mudança nos scripts, com
+`node --test <arquivo>`:
+
+| Arquivo                                       | Antes de T077/T078/T079/T080 |
+| --------------------------------------------- | ---------------------------- |
+| `infra/ci/precisa-publicar.test.mjs`          | 9 passaram, 18 falharam      |
+| `infra/ci/empacotar.test.mjs`                 | 18 passaram, 1 falhou        |
+| `infra/ci/smoke.test.mjs`                     | 40 passaram, 11 falharam     |
+| `infra/ci/workflow.test.mjs`                  | 8 passaram, 5 falharam       |
+| `infra/servidor/publicar.test.mjs`            | 49 passaram, 5 falharam      |
+| `infra/servidor/visitas.test.mjs` (renomeado) | 6 passaram, 19 falharam      |
+
+- Em `precisa-publicar`, as decisões por unidade falharam porque `orcapro` era recusada
+  (código 2).
+- Em `visitas.test.mjs`, só os testes do ReciboJá (Nginx e logrotate, que já existiam)
+  passaram.
+
+Casos novos:
+
+- **`precisa-publicar`**: o `orcapro` entra nas decisões de todas as mudanças, com as
+  mesmas dependências `workspace:` do `package.json` real (`eslint-config`,
+  `shared-csp-estatica`, `typescript-config`). Testes novos:
+  - "só `apps/orcapro/web` → só orcapro";
+  - "orcapro sem mudança → não publica".
+- **`empacotar`**: exige `index.html`, `privacidade/index.html`, `termos/index.html` e
+  `404.html`.
+- **`smoke`**:
+  - `orcapro` passa com as páginas, legais, 404 do app, fonte do PDF, estático, 301 e
+    certificado;
+  - falha sem o texto da página inicial, sem `/termos/` ou sem "Termos de uso", sem
+    `/privacidade/`, sem a fonte, com a 404 genérica do Nginx, com a 404 do ReciboJá ou
+    com um 301 errado;
+  - `User-Agent` `nativcode-smoke/1`;
+  - `SMOKE_FALHAR=orcapro` falha só o orcapro.
+- **`publicar`**:
+  - recusa (código 6) o pacote sem as páginas legais ou sem a 404;
+  - `receber`, `ativar`, `reverter` e `estado` funcionam sem pm2 nem saúde, sem tocar o
+    ReciboJá;
+  - `estado` inicial com `orcapro: null`.
+- **`workflow`**:
+  - job `publicar-orcapro` (production, grupo `producao-orcapro`, passos
+    compartilhados);
+  - `workflow_dispatch` e `reverter` aceitam `orcapro`;
+  - E2E, pacote e artefato do orcapro no `verificar`;
+  - `shellcheck infra/servidor/visitas.sh`;
+  - nenhuma citação a `visitas-reciboja`.
+- **`visitas.test.mjs`** (`git mv` de `visitas-reciboja.test.mjs`):
+  - unidade ausente ou fora da lista (`site`, `precifica`, `Reciboja`, `../reciboja`,
+    `orcapro;id`, número no lugar da unidade) → uso e código 2;
+  - para cada unidade, contagem em logs atuais e rotacionados (`.gz`), `[dias]`, sem logs
+    e dias inválidos (`0`, `-1`, `abc`, vazio, `123456`, argumento a mais);
+  - Nginx sem `$remote_addr`, `$http_referer`, `$args` nem `$http_user_agent` fora do
+    `map`, com `access_log` próprio em cada `server`, e o arquivo de uma unidade sem
+    citar a outra;
+  - logrotate com as mesmas opções;
+  - o script antigo não existe mais.
+
+### T077 a T080 — Implementação
+
+- **T077**: `orcapro` entrou nas listas de quatro scripts, sem abstração nova (FR-071):
+  - `precisa-publicar.mjs`: pasta `apps/orcapro/web`;
+  - `empacotar.mjs` e `publicar.mjs`: o mesmo conteúdo mínimo do ReciboJá;
+  - `smoke.mjs`: as verificações de contracts/publicacao.md, com
+    `SMOKE_BASE_ORCAPRO` e `SMOKE_BASE_HTTP_ORCAPRO`.
+- **T078**: `git mv` de `visitas-reciboja.sh` para `visitas.sh`.
+  - Uso: `visitas.sh <reciboja|orcapro> [dias]`, com a unidade de uma lista fechada
+    (`case`) e a pasta `/var/log/nginx/$unidade`.
+  - O filtro `awk` e o formato da saída são os mesmos; só o nome no cabeçalho muda por
+    unidade.
+- **T079**:
+  - `infra/nginx/orcapro.nativcode.com.br.conf` é uma cópia do arquivo do ReciboJá com o
+    nome trocado, e o diff mostra só nomes e comentários. Muda o comentário do
+    `try_files`, porque o OrçaPro exporta com barra no fim.
+  - `infra/servidor/logrotate-orcapro` tem as mesmas opções do ReciboJá.
+- **T080**: `principal.yml` ganhou:
+  - `--filter=@nativcode/orcapro-web` no E2E;
+  - `shellcheck infra/servidor/visitas.sh`;
+  - o pacote e o artefato `pacote-orcapro`;
+  - o job `publicar-orcapro`;
+  - `orcapro` nas opções do `workflow_dispatch` e no `case` do `reverter`.
+
+  Nenhuma action nova: as que já estavam continuam fixadas pelo SHA (ADR 0003).
+
+Resultados:
+
+```text
+$ node --test "infra/**/*.test.mjs"
+ℹ tests 195
+ℹ pass 195
+ℹ fail 0
+$ node --test scripts/check-boundaries.test.mjs
+# pass 14
+# fail 0
+$ shellcheck infra/servidor/levantamento.sh infra/servidor/visitas.sh   # sem avisos
+$ actionlint .github/workflows/principal.yml                            # sem avisos
+$ node infra/ci/empacotar.mjs orcapro apps/orcapro/web/out <tmp>/orcapro.tar.gz
+empacotar: orcapro orcapro.tar.gz 604256 bytes sha256=e6b02af1…
+```
+
+Os textos que o smoke procura estão no `out/` do build atual:
+
+- "Orçamentos profissionais, sem complicação." em `index.html`;
+- "Privacidade" em `privacidade/index.html`;
+- "Termos de uso" em `termos/index.html`;
+- "OrçaPro" em `404.html`;
+- `fontes/Inter-Regular.ttf` existe.
+
+### T081 — Documentação
+
+- **`infra/README.md`**:
+  - seção "OrçaPro" com os passos 1–12 de contracts/publicacao.md, cada um com fazer,
+    conferir e desfazer, e a ordem obrigatória (`publicar.mjs` novo antes do merge);
+  - seção "Métrica de visitas" única, com `visitas.sh` para as duas unidades;
+  - árvore de arquivos e unidades do rollback manual atualizadas.
+- **Referências ao script antigo** trocadas em `CLAUDE.md`, no `README.md` da raiz e em
+  `apps/reciboja/web/README.md`. A atualização geral desses arquivos continua em T087.
+- **Formatação**: `prettier --check` passa nos arquivos alterados. O `pnpm format:check`
+  acusa só `specs/006-reciboja-mvp/validation.md`, que já estava assim antes desta fase
+  (sem alteração aqui).

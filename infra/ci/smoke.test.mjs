@@ -147,10 +147,12 @@ function smoke(unidade, base, env = {}) {
         SMOKE_BASE_WWW: base,
         SMOKE_BASE_PRECIFICA: base,
         SMOKE_BASE_RECIBOJA: base,
+        SMOKE_BASE_ORCAPRO: base,
         SMOKE_BASE_HTTP_SITE: baseHttp,
         SMOKE_BASE_HTTP_WWW: baseHttp,
         SMOKE_BASE_HTTP_PRECIFICA: baseHttp,
         SMOKE_BASE_HTTP_RECIBOJA: baseHttp,
+        SMOKE_BASE_HTTP_ORCAPRO: baseHttp,
         SMOKE_INTERVALO_MS: "10",
         ...env,
       },
@@ -392,11 +394,72 @@ test("reciboja: http:// sem 301 para o mesmo caminho e consulta em https:// → 
   assert.match(r.saida, /redireciona/);
 });
 
+/** Respostas do OrçaPro que passam no smoke (spec 007, contracts/publicacao.md). */
+const orcapro = () => ({
+  "/": html("<title>OrçaPro — Orçamentos em PDF</title><h1>Orçamentos profissionais, sem complicação.</h1>"),
+  "/privacidade/": html("<title>Política de Privacidade — OrçaPro</title>"),
+  "/termos/": html("<title>Termos de uso — OrçaPro</title><h1>Termos de uso</h1>"),
+  "/fontes/Inter-Regular.ttf": {
+    status: 200,
+    tipo: "font/ttf",
+    corpo: "fonte",
+    cabecalhos: { "Cache-Control": "public, max-age=86400" },
+  },
+  404: naoEncontrada("<title>Página não encontrada — OrçaPro</title>"),
+});
+
+test("orcapro: páginas, legais, 404 do app, fonte do PDF, estático, 301 e certificado → 0", async (t) => {
+  const { base, pedidos } = await servidor(t, orcapro());
+  const r = await smoke("orcapro", base);
+  assert.equal(r.status, 0, r.saida);
+  for (const caminho of ["/", "/privacidade/", "/termos/", "/fontes/Inter-Regular.ttf"]) {
+    assert.ok(pedidos.includes(caminho), caminho);
+  }
+  assert.ok(pedidos.some((p) => p.startsWith("/nao-existe-")));
+  assert.ok(pedidos.some((p) => p.startsWith("/_next/static/")));
+  // Só http:// → https:// (sem www).
+  assert.equal(pedidos.filter((p) => p.startsWith("http:/smoke-")).length, 1);
+  assert.equal(pedidos.filter((p) => p.startsWith("/smoke-")).length, 0);
+  assert.match(r.saida, /certificado/);
+  assert.match(r.saida, /smoke orcapro: ok/);
+});
+
+for (const [descricao, mudar, esperado] of [
+  [
+    "sem o texto da página inicial",
+    (r) => (r["/"] = html("<title>OrçaPro</title>")),
+    /Orçamentos profissionais, sem complicação\./,
+  ],
+  ["sem /termos/", (r) => delete r["/termos/"], /termos/],
+  ["/termos/ sem \"Termos de uso\"", (r) => (r["/termos/"] = html("<title>OrçaPro</title>")), /Termos de uso/],
+  ["sem /privacidade/", (r) => delete r["/privacidade/"], /privacidade/],
+  ["sem a fonte do PDF", (r) => delete r["/fontes/Inter-Regular.ttf"], /Inter-Regular\.ttf/],
+  ["404 genérico do Nginx", (r) => delete r["404"], /nao-existe-/],
+  ["404 do ReciboJá", (r) => (r["404"] = naoEncontrada("<title>Página não encontrada — ReciboJá</title>")), /OrçaPro/],
+]) {
+  test(`orcapro: ${descricao} → falha`, async (t) => {
+    const rotas = orcapro();
+    mudar(rotas);
+    const { base } = await servidor(t, rotas);
+    const r = await smoke("orcapro", base, { SMOKE_TENTATIVAS: "1" });
+    assert.equal(r.status, 1, r.saida);
+    assert.match(r.saida, esperado);
+  });
+}
+
+test("orcapro: http:// sem 301 para o mesmo caminho e consulta em https:// → falha", async (t) => {
+  const { base } = await servidor(t, orcapro(), { redirecionar: () => ({ status: 301, location: "https://localhost/" }) });
+  const r = await smoke("orcapro", base, { SMOKE_TENTATIVAS: "1" });
+  assert.equal(r.status, 1, r.saida);
+  assert.match(r.saida, /redireciona/);
+});
+
 test("User-Agent nativcode-smoke/1 em todas as requisições, de todas as unidades", async (t) => {
   for (const [unidade, rotas] of [
     ["site", site()],
     ["site-api", producao()],
     ["reciboja", reciboja()],
+    ["orcapro", orcapro()],
   ]) {
     const { base, agentes } = await servidor(t, rotas);
     const r = await smoke(unidade, base);
@@ -410,6 +473,16 @@ test("SMOKE_FALHAR=reciboja: falha só o reciboja", async (t) => {
   const { base } = await servidor(t, { ...producao(), ...reciboja() });
   const env = { SMOKE_FALHAR: "reciboja", SMOKE_TENTATIVAS: "1" };
   const falha = await smoke("reciboja", base, env);
+  assert.equal(falha.status, 1, falha.saida);
+  assert.match(falha.saida, /SMOKE_FALHAR/);
+  const outra = await smoke("site-api", base, env);
+  assert.equal(outra.status, 0, outra.saida);
+});
+
+test("SMOKE_FALHAR=orcapro: falha só o orcapro", async (t) => {
+  const { base } = await servidor(t, { ...producao(), ...orcapro() });
+  const env = { SMOKE_FALHAR: "orcapro", SMOKE_TENTATIVAS: "1" };
+  const falha = await smoke("orcapro", base, env);
   assert.equal(falha.status, 1, falha.saida);
   assert.match(falha.saida, /SMOKE_FALHAR/);
   const outra = await smoke("site-api", base, env);
