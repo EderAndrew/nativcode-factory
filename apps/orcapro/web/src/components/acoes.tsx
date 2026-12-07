@@ -130,7 +130,8 @@ export function Acoes({ geracao, baixarPdf, preCarregar }: GeracaoPdf) {
         <IconeCadeado className="mt-0.5 size-4 shrink-0" />
         <span>
           Os dados do orçamento são processados neste dispositivo e não são
-          enviados a nenhum servidor.
+          enviados a nenhum servidor. Nada fica guardado no navegador: fechar ou
+          recarregar a página sem salvar o arquivo do orçamento apaga os dados.
         </span>
       </p>
     </div>

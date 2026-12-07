@@ -25,6 +25,7 @@ import {
   nomeArquivo,
   novoItem,
 } from "../domain/orcamento";
+import { impressaoDigital } from "../domain/salvamento";
 import type {
   EstadoFormulario,
   ErroCampo,
@@ -32,6 +33,7 @@ import type {
   ItemBruto,
 } from "../domain/tipos";
 import { mensagemDeErro, reviseCampos } from "../lib/mensagens";
+import { avisarAoSair } from "../lib/saida";
 import { Acoes, BarraAcoes, useGeracaoPdf } from "./acoes";
 import {
   IconeAperto,
@@ -105,6 +107,11 @@ interface EstadoTela {
   readonly abertas: ReadonlySet<IdSecao>;
   /** Último item removido com dados, até a próxima mudança da lista (FR-018). */
   readonly removido: Removido | null;
+  /**
+   * Impressão digital do último salvamento ou abertura (data-model.md Referencia);
+   * `null` é o estado inicial, calculado com o "hoje" do navegador.
+   */
+  readonly referencia: string | null;
 }
 
 type CampoParte = keyof FornecedorBruto;
@@ -163,6 +170,7 @@ function criarEstado(): EstadoTela {
     tentouGerar: false,
     abertas: new Set(SECOES.slice(0, 4)),
     removido: null,
+    referencia: null,
   };
 }
 
@@ -403,6 +411,19 @@ export function Gerador() {
     [estado, hoje],
   );
   const erros = useMemo(() => errosPorCampo(formulario), [formulario]);
+
+  // Alterações não salvas (FR-060 a FR-062): o orçamento difere da referência? O estado
+  // inicial conta como salvo; baixar o PDF não muda a referência (FR-061).
+  const referenciaInicial = useMemo(
+    () => impressaoDigital(formularioEfetivo(criarEstado(), hoje)),
+    [hoje],
+  );
+  const referencia = estado.referencia ?? referenciaInicial;
+  const alterado = useMemo(
+    () => impressaoDigital(formulario) !== referencia,
+    [formulario, referencia],
+  );
+  useEffect(() => (alterado ? avisarAoSair() : undefined), [alterado]);
   const hidratado = useSyncExternalStore(semInscricao, semServidor, noServidor);
   // Prévia (US4): o exemplo enquanto nada mudou; depois, os dados válidos. A paginação
   // fica no chunk da prévia (contracts/documento.md).

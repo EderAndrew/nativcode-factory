@@ -927,3 +927,104 @@ cada teste do US5 roda só no celular ou só no computador.
 O JS inicial ficou com 9 scripts e **196,9 KB** (gzip nível 9; meta ≤ 200 KB). Na fase 6
 eram 196,5 KB, então a barra somou 0,4 KB. A conferência visual foi feita numa captura
 fora do repositório: a barra em 320 px, com "Ver prévia" e "Baixar PDF".
+
+## Phase 8 — US6: proteger os meus dados e os do cliente
+
+Guias consultados em 2026-12-07: nenhum guia do Modern Web Guidance trata do aviso de
+saída (buscas "unsaved changes leave page warning" e "beforeunload bfcache"). O guia
+`performance` fala do bfcache só pelo cabeçalho `no-store`, que não se aplica. Segue o
+research §9: o ouvinte `beforeunload` existe só enquanto há alterações, para não tirar a
+página do back/forward cache.
+
+O teste segue o padrão do `us6-privacidade` do ReciboJá, reescrito no OrçaPro, sem
+importar código de outro produto.
+
+### T054 — Testes primeiro (vistos falhando)
+
+```text
+$ pnpm exec playwright test e2e/us6-privacidade.spec.ts      # antes de T055
+  9 failed     # aviso de saída com alterações (2 testes) e mensagem de FR-064, × 3 projetos
+  6 skipped    # test.fixme das partes de US7–US9
+  18 passed    # proteções que já existiam (rede, armazenamento, recarga, texto literal)
+```
+
+`e2e/us6-privacidade.spec.ts` (11 testes por projeto: `celular`, `celular-390`,
+`computador`), com valores fictícios e incomuns, para que qualquer vazamento seja
+reconhecível:
+
+- **Cenário 1 (rede).** O fluxo é preencher tudo, baixar o PDF, passar o foco e rolar a
+  página. Nenhuma requisição contém os valores, nem codificados para URL, nem só os
+  dígitos, nem palavras soltas: o teste confere URL, cabeçalhos e corpo. Nenhuma
+  requisição vai para outra origem, todas são `GET` ou `HEAD`, e nenhuma CSP é violada
+  (nem pelo evento `securitypolicyviolation`, nem pelo console).
+- **Cenário 2 (armazenamento).** O endereço da página fica sem busca e sem `#`. O
+  `localStorage` só pode ter `orcapro-tema`. O `sessionStorage`, o IndexedDB, o Cache
+  Storage e os cookies ficam vazios. Recarregar, fechar e reabrir, ou sair e voltar pelo
+  histórico, mostra o formulário vazio, e a prévia não traz nenhum dado.
+- **Cenário 3 (aviso de saída).**
+  - Sem alterações, recarregar e fechar não avisam.
+  - Com alterações, fechar avisa; cancelando, a página e os dados ficam. Recarregar
+    também avisa; aceitando, a página volta vazia.
+  - Voltar o campo ao valor original tira o aviso: a comparação é pelos dados, não por
+    "já editou".
+  - Baixar o PDF não conta como salvar, então o aviso continua (FR-061).
+- **Cenário 4.** A mensagem de processamento local está na prévia, com o aviso de perda
+  de FR-064.
+- **Texto literal.** `<script>` e `<img onerror>` digitados aparecem como texto na folha
+  e no PDF, sem nenhum elemento criado, sem diálogo e sem violação de CSP.
+
+**Partes adiadas, em `test.fixme`.** Ainda não existem o logotipo, salvar e abrir o
+arquivo e a impressão (US7–US9). Duas verificações dependem deles:
+
+- a rede nesses fluxos;
+- o aviso que não deve aparecer depois de salvar.
+
+Elas serão completadas pelas fases que criam esses recursos (T056, T059, T062). É a
+ordem prevista nas dependências do `tasks.md`: rodar T054 por inteiro depois de T058 e
+T061.
+
+### T055 — Implementação
+
+- **`src/lib/saida.ts`.** `avisarAoSair()` registra o ouvinte `beforeunload` e devolve a
+  função que o remove. O ouvinte chama `preventDefault()`, sem texto próprio.
+- **`gerador.tsx`.**
+  - `EstadoTela.referencia` é `null` no estado inicial. A referência inicial é a
+    `impressaoDigital` do estado inicial com o "hoje" do navegador.
+  - `alterado` compara as impressões digitais do estado atual e da referência.
+  - Um `useEffect` liga o aviso enquanto `alterado` for verdadeiro.
+  - Baixar o PDF não mexe na referência. US7 vai gravá-la ao salvar e ao abrir.
+- **`acoes.tsx`.** A mensagem de processamento local ganhou a frase: "Nada fica guardado
+  no navegador: fechar ou recarregar a página sem salvar o arquivo do orçamento apaga os
+  dados." (FR-064).
+
+```text
+$ pnpm exec playwright test e2e/us6-privacidade.spec.ts      # depois de T055
+  6 skipped
+  27 passed (5.7s)
+$ pnpm exec playwright test e2e/us6-privacidade.spec.ts --repeat-each 5
+  30 skipped
+  135 passed (26.4s)
+$ pnpm lint                     # check-boundaries + eslint, exit 0
+$ pnpm exec turbo run typecheck test --filter=@nativcode/orcapro-web
+ Test Files  14 passed (14)
+      Tests  359 passed (359)
+$ pnpm exec turbo run test:e2e --filter=@nativcode/orcapro-web    # build + E2E, 2 vezes
+csp-estatica: 4 páginas, 4 hashes
+  16 skipped
+  167 passed (46.8s)
+  16 skipped
+  167 passed (45.7s)
+```
+
+São 183 testes, 61 por projeto. Os 16 pulados se dividem assim:
+
+- os 6 `fixme` desta fase;
+- os 10 que só rodam no celular ou só no computador (fases 6 e 7).
+
+O JS inicial ficou com 9 scripts e **197,8 KB** (gzip nível 9; meta ≤ 200 KB). Na fase 7
+eram 196,9 KB, então o aviso de saída e a impressão digital no lote inicial somaram
+0,9 KB.
+
+O `pnpm format:check` da raiz acusa só `specs/006-reciboja-mvp/validation.md`, que já
+estava assim (último commit 9213a50) e não foi alterado nesta fase. Os arquivos desta
+fase passam no Prettier.

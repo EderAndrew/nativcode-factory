@@ -178,8 +178,8 @@ alterações não salvas.
 **Independent Test**: fluxo completo observando rede e armazenamento; recarregar (spec
 US6).
 
-- [ ] T054 [P] [US6] Escrever `apps/orcapro/web/e2e/us6-privacidade.spec.ts`: rede observada no fluxo completo (preencher, logotipo, salvar, abrir, PDF, impressão) sem dados e sem outra origem; `localStorage` só com `orcapro-tema`, `sessionStorage`, IndexedDB e cookies vazios (FR-059, SC-019); recarregar não recupera nada; `beforeunload` disparado com alterações e não disparado sem alterações ou depois de salvar (FR-062); CSP sem violações; texto com `<script>` aparece literal
-- [ ] T055 [US6] Implementar `apps/orcapro/web/src/lib/saida.ts` (ouvinte `beforeunload` registrado só enquanto `alterado`, `preventDefault()` sem texto; research §9) ligado ao estado em `apps/orcapro/web/src/components/gerador.tsx` com `data-model.md` Referencia; aviso de perda de FR-064 e mensagem de processamento local; rodar T054 até passar e registrar
+- [x] T054 [P] [US6] Escrever `apps/orcapro/web/e2e/us6-privacidade.spec.ts`: rede observada no fluxo completo (preencher, logotipo, salvar, abrir, PDF, impressão) sem dados e sem outra origem; `localStorage` só com `orcapro-tema`, `sessionStorage`, IndexedDB e cookies vazios (FR-059, SC-019); recarregar não recupera nada; `beforeunload` disparado com alterações e não disparado sem alterações ou depois de salvar (FR-062); CSP sem violações; texto com `<script>` aparece literal
+- [x] T055 [US6] Implementar `apps/orcapro/web/src/lib/saida.ts` (ouvinte `beforeunload` registrado só enquanto `alterado`, `preventDefault()` sem texto; research §9) ligado ao estado em `apps/orcapro/web/src/components/gerador.tsx` com `data-model.md` Referencia; aviso de perda de FR-064 e mensagem de processamento local; rodar T054 até passar e registrar
 
 ---
 
