@@ -312,7 +312,10 @@ body {
    escala, e a leitura confortável fica com a ampliação. O documento é sempre claro
    (`only light`, fundo branco nos dois temas) e repete a cor do texto, porque `color`
    herdada viria do tema da página. Kerning e ligaduras desligados: o jsPDF não os
-   aplica, e as larguras medidas para o PDF (research §4) ficam mais próximas. */
+   aplica, e as larguras medidas para o PDF (research §4) ficam mais próximas.
+   `geometricPrecision` desliga o hinting no Chromium do Linux: sem ele, a largura de cada
+   letra é arredondada para pixels inteiros e, na folha reduzida, a linha passa da medida
+   do PDF. */
 .folha-moldura {
   container-type: inline-size;
 }
@@ -328,6 +331,7 @@ body {
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   font-kerning: none;
   font-variant-ligatures: none;
+  text-rendering: geometricPrecision;
   font-size-adjust: none;
   line-height: 1.35;
   overflow-wrap: normal;
