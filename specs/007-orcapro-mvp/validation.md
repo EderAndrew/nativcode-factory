@@ -1594,3 +1594,114 @@ $ pnpm exec turbo run typecheck test build test:e2e --filter=@nativcode/orcapro-
 ```
 
 Os 10 pulados são os mesmos `test.skip` por projeto das fases anteriores.
+
+## Phase 14 — Páginas legais, SEO e marca
+
+Guias consultados (`modern-web-guidance`): `typography` (texto em `<article>` com até
+60ch, entrelinha 1,5 sem unidade, `text-wrap: pretty` nos parágrafos e `balance` nos
+títulos, `overflow-wrap` no `code`) e `html` (um `<h1>` por página, marcos `header`,
+`main` e `footer`). O padrão do ReciboJá (T055–T057 da spec 006) foi reescrito no app,
+sem importar código de outro produto.
+
+### T070 — Teste primeiro (visto falhando)
+
+`e2e/paginas.spec.ts` cobre:
+
+- nas três páginas: cabeçalho e rodapé, título, `lang`, `<h1>` único, canônica, Open
+  Graph, `twitter:card`, ícones, CSP sem violações ao trocar o tema, e axe nos dois
+  temas;
+- a descrição e o JSON-LD `WebApplication` da inicial;
+- os textos de FR-065 na política e o trecho "não é contrato nem documento fiscal" nos
+  termos;
+- a 404: status, `noindex`, volta ao gerador, axe e CSP;
+- os links internos (só `/`, `/privacidade/` e `/termos/`, todos com 200);
+- `robots.txt`, `sitemap.xml`, `opengraph-image.png` (1200 × 630), `apple-icon.png`
+  (180 × 180) e `icon.svg`.
+
+Antes da implementação, no projeto `computador`: 11 falharam e 4 passaram. Os quatro que
+passaram eram os de axe e CSP, que rodaram sobre a 404 do servidor de teste.
+
+### T068 — Textos legais (aguardam a aprovação de T069)
+
+- `app/privacidade/page.tsx` e `app/termos/page.tsx`, redigidos só a partir do
+  funcionamento real (research §23, §25 e §27).
+- **Política.** Cobre:
+  - processamento no dispositivo;
+  - nada do orçamento guardado no navegador e perda ao fechar ou recarregar sem salvar
+    (FR-065), com o aviso do navegador;
+  - o arquivo salvo, que fica com a pessoa e contém dados do cliente;
+  - o tema como único dado guardado (`orcapro-tema`);
+  - sem cookies, cadastro, anúncios, analytics ou terceiros;
+  - registro de visitas sem IP, mantido por cerca de um ano.
+- **Termos.** Cobrem:
+  - serviço gratuito e sem cadastro;
+  - o que o OrçaPro não faz (não guarda, não envia ao cliente, confere só o formato de
+    CPF e CNPJ);
+  - o orçamento não é contrato nem documento fiscal;
+  - responsabilidade pelo conteúdo e pelos dados do cliente;
+  - sem garantia de aceitação por terceiros.
+- `<h1>` "Política de Privacidade" e "Termos de uso" (contracts/publicacao.md). O link do
+  rodapé continua "Termos de Uso".
+
+### T070 — Implementação
+
+- **`app/metadados.ts`.** Nome, URL pública, título e descrição, mais duas peças:
+  - `metadadosDaRota`, com a canônica e o Open Graph de cada rota; a imagem vem do
+    `parent`;
+  - `JSON_LD`, com `<` trocado por `<`, passado como filho de
+    `<script type="application/ld+json">`, sem `dangerouslySetInnerHTML` e fora da CSP.
+- **`app/layout.tsx`.** Recebeu:
+  - `metadataBase` e o modelo de título "%s — OrçaPro";
+  - Open Graph comum e `summary_large_image`;
+  - cabeçalho e rodapé em todas as páginas;
+  - o `body` em coluna flexível, para o rodapé ficar no fim da tela nas páginas curtas.
+- **Componentes novos.** `components/cabecalho.tsx` e `components/rodape.tsx` saíram de
+  `page.tsx` sem mudar o visual. `components/pagina-de-texto.tsx` é a moldura das
+  páginas legais: `<article>`, data em `<time>` e "Voltar para o gerador".
+- **Rotas novas.** `app/not-found.tsx` gera `out/404.html`. `robots.ts` e `sitemap.ts`
+  usam `force-static`.
+- **`globals.css`.**
+  - `.texto-legal`: os links do texto usam a primária, com 4,96:1 no tema claro e
+    7,73:1 no escuro.
+  - Regra de impressão nova: a regra existente mostra só as folhas do orçamento, o que
+    deixaria as páginas legais em branco ao imprimir. A nova usa
+    `body:has(.texto-legal)` para as páginas legais imprimirem o próprio texto. Sem
+    `:has()`, ela é descartada e nada muda.
+- **Ícones e imagem de compartilhamento.**
+  - `icon.svg`: a marca do cabeçalho (research §14) com as cores do tema claro.
+  - `apple-icon.png` (180 × 180, fundo inteiro na primária) e `opengraph-image.png`
+    (1200 × 630, 61.697 bytes) foram gerados uma vez com o Chromium do Playwright e a
+    Inter do app, por um script temporário fora do repositório, e conferidos
+    visualmente.
+  - A imagem traz a marca, "Simples do início ao PDF", "Orçamentos profissionais em
+    PDF, grátis e sem cadastro", "Os dados ficam só no seu dispositivo." e o domínio.
+  - O texto alternativo fica em `opengraph-image.alt.txt`.
+- **CSP.** `csp-estatica: 6 páginas, 7 hashes` (inicial, privacidade, termos, 404 e
+  `_not-found`).
+- **Conferência visual.** `/privacidade/` em 320 px no tema escuro (página inteira),
+  `/termos/` em 1280 px no tema claro e a 404 em 390 px.
+
+O JS inicial ficou com 10 scripts e **199,96 KB** (204.754 bytes, gzip nível 9; meta
+≤ 200 KB). Eram 204.475 bytes na fase 13. A folga agora é de **46 bytes**: qualquer
+código novo no carregamento inicial precisa compensar com redução em outro lugar.
+
+### T071 — Verificação da fase
+
+```text
+$ pnpm exec playwright test e2e/paginas.spec.ts   # celular, celular-390, computador
+  45 passed (7.4s)
+$ pnpm lint                     # check-boundaries (nenhuma violação) + eslint, 6 tasks, exit 0
+$ pnpm exec turbo run typecheck test --filter=@nativcode/orcapro-web
+  Test Files  14 passed (14)
+  Tests  359 passed (359)
+$ pnpm exec turbo run test:e2e --filter=@nativcode/orcapro-web   # build + E2E
+  csp-estatica: 6 páginas, 7 hashes
+  386 passed, 10 skipped (1.4m)
+```
+
+Os 10 pulados são os mesmos `test.skip` por projeto das fases anteriores.
+
+### T069 — Aprovação dos textos (pendente)
+
+Aguardando a revisão do responsável em `http://127.0.0.1:4176/privacidade/` e
+`/termos/` (build local). Registrar aqui a data e os eventuais ajustes.

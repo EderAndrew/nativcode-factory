@@ -2,7 +2,11 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
 
+import { Cabecalho } from "../components/cabecalho";
+import { Rodape } from "../components/rodape";
 import { SCRIPT_TEMA } from "../components/theme-script";
+import { DESCRICAO, NOME, TITULO, URL_SITE } from "./metadados";
+
 import "./globals.css";
 
 // Inter Variable auto-hospedada, cópia do arquivo do ReciboJá (research §4; SHA-256 em
@@ -14,12 +18,21 @@ const inter = localFont({
   variable: "--font-inter",
 });
 
-// contracts/ui.md, "SEO". Metadados completos, Open Graph e ícones entram na etapa de
-// páginas legais, SEO e marca (plan.md, etapa 7).
+// contracts/ui.md, "Páginas legais, 404 e metadados". Cada rota define a própria canônica
+// e o `og:url` (`metadadosDaRota`). A imagem `opengraph-image.png`, o texto alternativo,
+// `icon.svg` e `apple-icon.png` vêm dos arquivos de mesmo nome nesta pasta.
 export const metadata: Metadata = {
-  title: "OrçaPro — Orçamentos profissionais em PDF, grátis e sem cadastro",
-  description:
-    "Crie, personalize e compartilhe seus orçamentos gratuitamente, sem cadastro.",
+  metadataBase: new URL(URL_SITE),
+  title: { default: TITULO, template: `%s — ${NOME}` },
+  description: DESCRICAO,
+  openGraph: {
+    type: "website",
+    locale: "pt_BR",
+    siteName: NOME,
+    title: TITULO,
+    description: DESCRICAO,
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
@@ -41,7 +54,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {/* eslint-disable-next-line no-restricted-syntax -- script de tema constante */}
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
       </head>
-      <body className="min-h-dvh font-sans">{children}</body>
+      {/* Coluna flexível: nas páginas curtas, o rodapé fica no fim da tela. */}
+      <body className="flex min-h-dvh flex-col font-sans">
+        <Cabecalho />
+        {children}
+        <Rodape />
+      </body>
     </html>
   );
 }
