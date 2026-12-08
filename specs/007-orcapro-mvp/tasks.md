@@ -292,7 +292,7 @@ pergunta (spec US10).
 **Purpose**: o OrçaPro no portfólio, só depois da verificação em produção (FR-069).
 
 - [x] T085 Depois de T083 e T084 registrados: acrescentar a entrada `orcapro` em `apps/site/web/src/content/produtos.ts` (research §26), o ícone `"orcamento"` no tipo `IconeProduto` e no componente de ícones do site, e atualizar os testes do site para três produtos; rodar lint, typecheck, test, build e `test:e2e` do site; registrar em `validation.md`
-- [ ] T086 **(responsável)** Aprovar descrição e benefício do card; fazer o merge; conferir a publicação do `site` (smoke ok, demais unidades "sem mudança") e o link do card funcionando em produção; registrar em `validation.md` (SC-018)
+- [x] T086 **(responsável)** Aprovar descrição e benefício do card; fazer o merge; conferir a publicação do `site` (smoke ok, demais unidades "sem mudança") e o link do card funcionando em produção; registrar em `validation.md` (SC-018)
 
 ---
 

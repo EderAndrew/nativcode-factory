@@ -2065,3 +2065,21 @@ uma segunda versão do `orcapro`, e a publicação já foi verificada pelo smoke
 - Conferência visual do `out/` em 1280 px (tema claro) e 390 px (tema escuro): os três
   cards na ordem Precifica, ReciboJá e OrçaPro, com ícone, selo "Gratuito" e "Acessar
   OrçaPro".
+
+### T086 — Card do OrçaPro publicado no site (2026-12-08)
+
+- Descrição e benefício aprovados pelo responsável; merge do PR #26 (`b56efe1`).
+- Run `47964886508` na `main`: `verificar`, `publicar-site`, `publicar-site-api`,
+  `publicar-precifica`, `publicar-reciboja` e `publicar-orcapro` com `success`;
+  `node infra/ci/smoke.mjs site` → `smoke site: ok`.
+- Conferência em produção (Chromium, `https://nativcode.com.br/`):
+
+  ```text
+  cards: Precifica, ReciboJá, OrçaPro
+  card href: https://orcapro.nativcode.com.br
+  rodapé href: https://orcapro.nativcode.com.br
+  destino: https://orcapro.nativcode.com.br/ | OrçaPro — Orçamentos profissionais em PDF, grátis e sem cadastro
+  ```
+
+  SC-018 atendido: o card aparece depois da verificação em produção, o link funciona e
+  os testes do site continuam passando.
