@@ -118,3 +118,56 @@ Cenários do [quickstart](../../specs/007-orcapro-mvp/quickstart.md), registrado
 - [ADR 0003](0003-dependency-and-runtime-management.md),
   [ADR 0005](0005-precifica-architecture.md), [ADR 0008](0008-production-deploy.md),
   [ADR 0009](0009-reciboja-architecture.md).
+
+## Evidências da implementação
+
+Nota de evidência; as decisões acima não mudam. Saídas completas em
+[validation.md da 007](../../specs/007-orcapro-mvp/validation.md).
+
+- **Nível A e domínio puro** (decisões 1, 5, 6, 7): `apps/orcapro/web` com exportação
+  estática; Vitest com 14 arquivos e 359 testes (números, contas em `bigint`, datas,
+  documentos, contato, texto, cor, imagem, orçamento, paginação, arquivo, salvamento,
+  métricas da Inter e o PDF gerado); sem biblioteca de validação, de ícones, de formulário
+  nem de arrastar e soltar; fronteiras entre produtos sem violação.
+- **Modelo único paginado** (decisão 2): a prévia, o PDF e a impressão usam o mesmo
+  `paginar`; o texto extraído do PDF com `pdfjs-dist` é igual ao da prévia em cada página
+  (US4, 40 itens). A paginação leva p95 de 2,05 ms com 100 itens de 6 linhas (26 páginas),
+  e a prévia atualiza em no máximo 39,7 ms com 100 itens e CPU 4× mais lenta (meta
+  100 ms; risco 3 sem `useDeferredValue`).
+- **Risco 1 na CI**: no Chromium do Linux o hinting arredondava a largura das letras e as
+  linhas da prévia passavam da medida do PDF (teste de transbordamento do PR #23).
+  `text-rendering: geometricPrecision` na folha resolveu, sem mudar a folga de 1,5%.
+- **Sem armazenamento e privacidade** (decisão 3): E2E com a rede observada no fluxo
+  completo (preencher, logotipo, PDF, salvar, abrir, imprimir): nenhuma requisição com
+  dados, nenhuma para outra origem; só `orcapro-tema` no `localStorage`, demais
+  armazenamentos vazios. Aviso de saída só com alterações não salvas (risco 5: limitação
+  dos navegadores móveis registrada, aviso permanente na interface).
+- **Arquivo JSON** (decisão 4, risco 2): limite de 4 MB antes de ler, validação inteira,
+  construção campo a campo e logotipo reprocessado; fixtures inválidas e o arquivo acima
+  do limite recusados sem mudar a tela; salvar e reabrir dá o mesmo formulário e a mesma
+  prévia (US7).
+- **PDF sob demanda**: JS inicial com 10 scripts e 199,96 KB gzip (meta ≤ 200 KB); o
+  jsPDF fica num chunk de 130,5 KB gzip carregado na primeira geração, e a prévia, a
+  personalização e a impressão chegam por `lazy()`. Geração com limite de 20 s e
+  "Tentar de novo" (risco 4).
+- **CSP e dependências**: `csp-estatica: 6 páginas, 7 hashes`, sem `'unsafe-inline'` em
+  scripts; nenhuma dependência nova (mesmas versões do ReciboJá);
+  `pnpm audit --prod --audit-level high`: nenhuma vulnerabilidade conhecida.
+- **Qualidade**: E2E (Playwright + axe, WCAG 2.2 AA com `target-size`) nos projetos
+  `celular` (320 px), `celular-390` e `computador`: 386 passaram. Precifica, ReciboJá e
+  site sem mudança de resultado (T089).
+- **Publicação** (decisão 8): o merge do PR #23 (`68b4a74`) aconteceu antes da preparação
+  do servidor, e o job `publicar-orcapro` foi recusado (código 2) sem afetar as outras
+  unidades. Com o servidor preparado (T082), o merge do PR #24 (run `47955578609`)
+  publicou a unidade com smoke ok: cabeçalhos, CSP, 404 do app, fontes, 301 e certificado
+  válido até 2027-03-07. Levantamento do servidor "antes" e "depois" sem mudanças fora do
+  previsto.
+- **Métrica sem IP** (decisão 9): `visitas.sh orcapro` mostra a contagem por dia, e a
+  busca de endereços IPv4 nas 229 linhas do registro de visitas deu 0 (SC-017).
+- **Site institucional**: card do OrçaPro publicado (PR #26, run `47964886508`), com o
+  link do card e do rodapé conferidos em produção (SC-018).
+- **Pendente**: o rollback de verificação (T084), que precisa de uma segunda versão do
+  `orcapro` no servidor; e as verificações manuais (T090): leitor de tela, Safari,
+  Firefox, Android e iOS reais, Lighthouse com INP em modo timespan, tempo do PDF de 3
+  páginas no celular de referência e teste de usabilidade. Até lá, os riscos 4 e 5 não têm
+  evidência em aparelho real.

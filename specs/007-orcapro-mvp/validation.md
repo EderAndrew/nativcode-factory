@@ -2083,3 +2083,151 @@ uma segunda versão do `orcapro`, e a publicação já foi verificada pelo smoke
 
   SC-018 atendido: o card aparece depois da verificação em produção, o link funciona e
   os testes do site continuam passando.
+
+## Final Phase — Polish & Cross-Cutting Concerns
+
+### T087 — Documentação (2026-12-08)
+
+- `README.md` da raiz: OrçaPro na tabela de aplicações (no ar em
+  `orcapro.nativcode.com.br`), na lista de pacotes com as tarefas do Turborepo, nos
+  comandos de E2E e na estrutura do monorepo. A seção "Publicação" já citava a unidade
+  `orcapro` (fase 16).
+- `CLAUDE.md`: já tinha a estrutura, os comandos do OrçaPro, a porta 4176 e o
+  `visitas.sh` (commit `c1f6fa5` e fase 16); nada a mudar.
+- `apps/orcapro/web/README.md`: um teste isolado (Vitest e Playwright), telemetria do
+  Next.js, build (chunks sob demanda e o `geometricPrecision` da prévia), evidências,
+  publicação, limitações (com os limites do código: 100 itens, valores, logotipo, arquivo
+  de 4 MB, 20 s de geração) e estrutura.
+
+### T088 — Evidências no ADR 0010 (2026-12-08)
+
+Seção "Evidências da implementação" no fim de `docs/adr/0010-orcapro-architecture.md`,
+com cada decisão e risco ligados à evidência deste arquivo, inclusive o risco 1 visto na
+CI (hinting do Linux) e as pendências (T084 e T090).
+
+### T089 — Verificação completa (2026-12-08)
+
+Sem cache do Turborepo (`TURBO_FORCE=true`), Node 24.23.0, pnpm 11.25.0, a partir da
+`main` em `7ef691a` com as mudanças desta fase:
+
+```text
+$ pnpm lint                      # Tasks: 6 successful, 6 total (0 cached); fronteiras sem violação
+$ pnpm typecheck                 # Tasks: 6 successful, 6 total (0 cached)
+$ pnpm test                      # Tasks: 6 successful, 6 total (0 cached)
+  scripts: 14 de 14; infra/: 195 de 195 (node:test)
+  shared-csp-estatica 18 · precifica-web 177 · site-web 51 · site-api 83
+  reciboja-web 251 · orcapro-web 359 (14 arquivos)
+$ pnpm build                     # Tasks: 4 successful, 4 total (0 cached)
+  precifica-web: csp-estatica: 3 páginas, 4 hashes
+  reciboja-web:  csp-estatica: 6 páginas, 7 hashes
+  site-web:      csp-estatica: 8 páginas, 9 hashes
+  orcapro-web:   csp-estatica: 6 páginas, 7 hashes
+$ pnpm audit --prod --audit-level high
+  No known vulnerabilities found
+$ pnpm exec turbo run test:e2e --filter=@nativcode/precifica-web   # 130 passed
+$ pnpm exec turbo run test:e2e --filter=@nativcode/reciboja-web    # 184 passed, 6 skipped
+$ pnpm exec turbo run test:e2e --filter=@nativcode/orcapro-web     # 386 passed, 10 skipped
+$ pnpm exec turbo run test:e2e --filter=@nativcode/site-web        # 207 passed, 13 skipped
+$ pnpm format:check
+  [warn] specs/006-reciboja-mvp/validation.md
+```
+
+Os pulados são os mesmos de antes (testes que só valem para um projeto). O
+`format:check` acusa só o `validation.md` da spec 006, que já estava assim antes desta
+spec. JS inicial do OrçaPro (scripts de `out/index.html`, gzip nível 9): 10 scripts e
+**199,96 KB** (204.754 bytes; meta ≤ 200 KB); maior chunk sob demanda, o do jsPDF, com
+130,5 KB.
+
+Produção, só leitura: `visitas.sh orcapro 7` mostra a contagem (ainda só o cabeçalho: os
+acessos até agora foram de robôs, do smoke e de navegadores automatizados), e a busca de
+IPv4 nas 229 linhas de `/var/log/nginx/orcapro/visitas.log*` deu `0` (SC-017).
+
+### T091 — Cobertura da spec (2026-12-08)
+
+Cada FR, NFR e SC de `spec.md` (71 FR, 24 NFR, 19 SC; conferido por script contra as
+marcações `**FR-…**`, `**NFR-…**` e `**SC-…**`) com a tarefa que o entrega e a evidência
+neste arquivo. "E2E" = `apps/orcapro/web/e2e/`; "unit" = Vitest em `src/`. Os E2E rodam
+nos projetos `celular` (320 px), `celular-390` e `computador`, com axe (WCAG 2.2 AA,
+`target-size`).
+
+**Requisitos funcionais**
+
+| Requisitos                                                                              | Tarefas                          | Evidência                                                                                                                               |
+| --------------------------------------------------------------------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| FR-001–FR-004 (páginas, sem cadastro, cabeçalho, apresentação)                          | T009, T068, T070                 | E2E `inicial`, `paginas` (3 rotas, cabeçalho, textos); nenhum formulário de cadastro                                                    |
+| FR-005–FR-007 (duas colunas, celular, ações do arquivo)                                 | T049–T053, T058                  | E2E `us4-previa` (prévia ao lado), `us5-celular` (barra fixa sem cobrir o campo), `us7-arquivo` (barra do orçamento)                    |
+| FR-008–FR-010 (sete seções, resumos, abertura)                                          | T038                             | E2E `us1-gerar`, `us2-itens`, `us3-desconto`, `us8-personalizacao` (resumos), `us10-novo` (seções no estado inicial)                    |
+| FR-011–FR-014 (fornecedor, cliente, CPF/CNPJ, identificação)                            | T013, T017, T024, T038           | unit `documento.test.ts`, `contato.test.ts`, `datas.test.ts`, `orcamento.test.ts`; E2E `us1-gerar`                                      |
+| FR-015–FR-021 (itens)                                                                   | T011, T017, T039, T043–T045      | unit `contas.test.ts`, `orcamento.test.ts`; E2E `us2-itens` (editar, duplicar, remover com "Desfazer", mover, 100 itens, celular)       |
+| FR-022–FR-026 (desconto, despesas, resumo, arredondamento)                              | T010–T011, T046–T047             | unit `numeros.test.ts`, `contas.test.ts` (meio para cima); E2E `us3-desconto`                                                           |
+| FR-027 (condições)                                                                      | T014, T047                       | unit `texto.test.ts`; E2E `us3-desconto`                                                                                                |
+| FR-028–FR-031 (logotipo, cor, assinaturas)                                              | T015–T016, T059–T061             | unit `imagem.test.ts`, `cor.test.ts`; E2E `us8-personalizacao` (formatos, recusas, cor só no documento, assinaturas)                    |
+| FR-032–FR-034 (validação, foco, salvar rascunho)                                        | T037, T041, T057                 | E2E `us1-gerar` (erro ao sair do campo e ao pedir PDF, foco no primeiro), `us7-arquivo`; unit `arquivo.test.ts`                         |
+| FR-035–FR-039 (prévia, exemplo, páginas, ampliação)                                     | T018, T029, T048–T050            | unit `paginar.test.ts`; E2E `us4-previa` (exemplo nunca no PDF, páginas = PDF, ampliação com Esc e foco)                                |
+| FR-040–FR-043 (documento, campos vazios, marca, texto)                                  | T029, T035, T040                 | unit `paginar.test.ts`, `pdf.test.ts` (A4, numeração, "Criado com OrçaPro", texto com acentos)                                          |
+| FR-044–FR-047 (baixar PDF, nome, andamento, falha)                                      | T035–T036, T040–T041             | E2E `us1-gerar` (download, nome, "Gerando PDF…", falha com "Tentar de novo")                                                            |
+| FR-048 (impressão)                                                                      | T062–T063                        | E2E `us9-imprimir` (só as folhas, A4, inválido não abre)                                                                                |
+| FR-049 (processamento local)                                                            | T041, T055                       | E2E `us6-privacidade` (mensagem junto às ações)                                                                                         |
+| FR-050–FR-055 (salvar, abrir, confirmar, inválido, entrada não confiável, novo)         | T019, T030, T056–T058, T064–T065 | unit `arquivo.test.ts`; E2E `us7-arquivo` (reabertura idêntica, fixtures inválidas, 4 MB, texto literal), `us10-novo`                   |
+| FR-056 (tema)                                                                           | T066–T067                        | E2E `us11-tema` (sistema, troca lembrada, sem piscar, outra aba)                                                                        |
+| FR-057–FR-058, FR-065 (rodapé, textos legais)                                           | T068–T070                        | E2E `paginas`; textos aprovados pelo responsável (T069)                                                                                 |
+| FR-059–FR-064 (sem armazenamento, alterações, aviso de saída, retorno)                  | T020, T031, T054–T055, T058      | unit `salvamento.test.ts`; E2E `us6-privacidade` (armazenamento, aviso de saída, mensagem de FR-064), `us7-arquivo` (retorno anunciado) |
+| FR-066, FR-068, FR-070–FR-071 (publicação, servidor, registro sem IP, reaproveitamento) | T075–T083                        | `infra/**/*.test.mjs` (195); T082 (servidor), T083 (run `47955578609`), T089 (0 IPs)                                                    |
+| FR-067 (visitas por dia)                                                                | T076, T078, T089                 | `visitas.test.mjs`; contagem mostrada em produção (T089)                                                                                |
+| FR-069 (card no site)                                                                   | T085–T086                        | testes do site (T085); card e link em produção (T086)                                                                                   |
+
+**Requisitos não funcionais**
+
+| Requisito | Tarefas                | Evidência                                                                                                          | Estado       |
+| --------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------ |
+| NFR-001   | T090                   | Lighthouse ainda não medido                                                                                        | **pendente** |
+| NFR-002   | T051, T090             | prévia em ≤ 39,7 ms com CPU 4× (aproximação); LCP, INP e CLS no celular de referência                              | **pendente** |
+| NFR-003   | T051                   | máx. 18,6 ms com 20 itens e 39,7 ms com 100, CPU 4× (meta 100 ms)                                                  | ok           |
+| NFR-004   | T040–T041, T090        | E2E `us1-gerar` (andamento, sem travar); 3 páginas em ≤ 3 s no celular de referência                               | **pendente** |
+| NFR-005   | T040, T042, T057, T060 | JS inicial sem jsPDF, leitura de arquivo e logotipo em chunks à parte (T089)                                       | ok           |
+| NFR-006   | T043, T048, T090       | E2E com teclado (Tab, Esc, mover itens, paginar a prévia); percurso completo só pelo teclado na verificação manual | **pendente** |
+| NFR-007   | T038–T039              | E2E `us1-gerar`, `us2-itens` (rótulos visíveis, "Item N" nos campos)                                               | ok           |
+| NFR-008   | T041, T044, T057       | E2E: anúncios da lista, da geração, da abertura e das recusas; leitor de tela real na T090                         | **pendente** |
+| NFR-009   | T032                   | tabela de contraste dos dois temas, com ajustes (T032); axe nos dois temas                                         | ok           |
+| NFR-010   | T033, T053             | axe com `target-size`; E2E `us2-itens` (44 × 44 px no celular)                                                     | ok           |
+| NFR-011   | T038, T044             | sem transição com `prefers-reduced-motion: reduce` (T038, T044)                                                    | ok           |
+| NFR-012   | T050, T057, T065       | E2E `us4-previa`, `us7-arquivo`, `us10-novo` (`<dialog>` modal, Esc, foco devolvido)                               | ok           |
+| NFR-013   | T090                   | axe sem violações em todos os E2E; leitor de tela manual                                                           | **pendente** |
+| NFR-014   | T090                   | Chromium nos E2E; Safari, Firefox, Android e iOS manuais                                                           | **pendente** |
+| NFR-015   | T052, T072             | E2E em 320 px e 390 px sem rolagem horizontal; entregáveis em 1440 e 390 px (T074)                                 | ok           |
+| NFR-016   | T054                   | E2E `us6-privacidade` (rede observada no fluxo completo)                                                           | ok           |
+| NFR-017   | T054                   | E2E `us6-privacidade` (só `orcapro-tema`)                                                                          | ok           |
+| NFR-018   | T054                   | E2E `us6-privacidade` (nenhuma requisição para outra origem)                                                       | ok           |
+| NFR-019   | T009, T077             | `csp-estatica` sem `'unsafe-inline'` em scripts; E2E `paginas`; smoke de produção                                  | ok           |
+| NFR-020   | T014, T016, T019, T057 | unit `texto.test.ts`, `imagem.test.ts`, `arquivo.test.ts`; E2E `us7-arquivo` (4 MB recusado antes de ler)          | ok           |
+| NFR-021   | T004, T089             | `pnpm audit --prod --audit-level high` sem vulnerabilidades                                                        | ok           |
+| NFR-022   | T009                   | página estática sem variáveis de ambiente nem chaves                                                               | ok           |
+| NFR-023   | T010–T031              | domínio em `src/domain/` sem React, 359 testes                                                                     | ok           |
+| NFR-024   | T003                   | `scripts/check-boundaries.mjs` sem violação (T089)                                                                 | ok           |
+
+**Critérios de sucesso**
+
+| Critério | Evidência                                                                                      | Estado       |
+| -------- | ---------------------------------------------------------------------------------------------- | ------------ |
+| SC-001   | teste de usabilidade com ≥ 5 pessoas (T090)                                                    | **pendente** |
+| SC-002   | FR-002; nenhum cadastro, login ou pagamento                                                    | ok           |
+| SC-003   | unit `contas.test.ts`, `numeros.test.ts`; E2E `us3-desconto` (formulário, prévia e PDF iguais) | ok           |
+| SC-004   | NFR-016                                                                                        | ok           |
+| SC-005   | E2E `us7-arquivo` e unit `arquivo.test.ts` (reabertura idêntica, inválidos recusados)          | ok           |
+| SC-006   | E2E `us4-previa` (nenhuma linha transborda, inclusive com 40 itens); unit `paginar.test.ts`    | ok           |
+| SC-007   | E2E `us4-previa` e unit `pdf.test.ts` (texto do PDF = prévia)                                  | ok           |
+| SC-008   | NFR-001 e NFR-002                                                                              | **pendente** |
+| SC-009   | axe sem violações; verificação manual na T090                                                  | **pendente** |
+| SC-010   | 320 e 390 px no Chromium; aparelhos e navegadores reais na T090                                | **pendente** |
+| SC-011   | oito entregáveis aprovados pelo responsável (T074)                                             | ok           |
+| SC-012   | T089 (os quatro apps e a API sem mudança de resultado)                                         | ok           |
+| SC-013   | NFR-021                                                                                        | ok           |
+| SC-014   | exportação estática, sem backend nem banco                                                     | ok           |
+| SC-015   | unit e E2E por cenário crítico (tabelas acima)                                                 | ok           |
+| SC-016   | publicação sem afetar as outras unidades (T083); rollback de verificação na T084               | **pendente** |
+| SC-017   | contagem em produção e 0 IPs no registro (T089)                                                | ok           |
+| SC-018   | card publicado depois da verificação, link conferido (T086)                                    | ok           |
+| SC-019   | E2E `us6-privacidade` (aviso de saída no Chromium, nada guardado)                              | ok           |
+
+Pendências: T084 (rollback, quando houver uma segunda versão do `orcapro`) e T090
+(verificações manuais). A T092 (Definition of Done) é do responsável.

@@ -10,6 +10,7 @@ documentação), os produtos e o site institucional:
 | --------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------- |
 | [Precifica](apps/precifica/web/README.md) (web)     | Preço de venda a partir de custos, margem e taxas, calculado no navegador | No ar em `precifica.nativcode.com.br` |
 | [ReciboJá](apps/reciboja/web/README.md) (web)       | Recibo de pagamento em PDF, sem cadastro, gerado no navegador             | No ar em `reciboja.nativcode.com.br`  |
+| [OrçaPro](apps/orcapro/web/README.md) (web)         | Orçamento profissional em PDF, sem cadastro, salvo em arquivo para editar | No ar em `orcapro.nativcode.com.br`   |
 | [Site institucional](apps/site/web/README.md) (web) | Apresenta a NativCode, os produtos disponíveis e o contato                | No ar em `nativcode.com.br`           |
 | [Envio do contato](apps/site/api/README.md) (api)   | Repassa o formulário do site ao e-mail da NativCode, sem guardar nada     | No ar, atrás do site (`/api/contato`) |
 
@@ -116,8 +117,9 @@ pnpm format         # corrige
 pnpm format:check   # só verifica
 ```
 
-Hoje o Precifica (`@nativcode/precifica-web`), o ReciboJá (`@nativcode/reciboja-web`) e o
-site institucional (`@nativcode/site-web`) declaram essas tarefas; o serviço de envio
+Hoje o Precifica (`@nativcode/precifica-web`), o ReciboJá (`@nativcode/reciboja-web`), o
+OrçaPro (`@nativcode/orcapro-web`) e o site institucional (`@nativcode/site-web`) declaram
+essas tarefas; o serviço de envio
 (`@nativcode/site-api`) declara `lint`, `typecheck`, `test` e `clean`. Além delas,
 `pnpm lint` roda a verificação de fronteiras e `pnpm test` roda os testes dela, descritos
 em "Fronteiras entre produtos", além dos testes de `infra/` (`node --test
@@ -130,6 +132,7 @@ Playwright, veja o [README do Precifica](apps/precifica/web/README.md#um-único-
 ```sh
 pnpm exec turbo run test:e2e --filter=@nativcode/precifica-web   # build + E2E
 pnpm exec turbo run test:e2e --filter=@nativcode/reciboja-web    # build + E2E do ReciboJá
+pnpm exec turbo run test:e2e --filter=@nativcode/orcapro-web     # build + E2E do OrçaPro
 pnpm exec turbo run test:e2e --filter=@nativcode/site-web        # build + E2E do site
 ```
 
@@ -140,6 +143,7 @@ Os diretórios são criados conforme a necessidade. Hoje existem:
 ```text
 apps/precifica/web                 # @nativcode/precifica-web
 apps/reciboja/web                  # @nativcode/reciboja-web (ADR 0009)
+apps/orcapro/web                   # @nativcode/orcapro-web (ADR 0010)
 apps/site/web                      # @nativcode/site-web (site institucional, ADR 0006)
 apps/site/api                      # @nativcode/site-api (envio do contato, ADR 0007)
 packages/shared/csp-estatica       # @nativcode/shared-csp-estatica (CSP por página no build)
