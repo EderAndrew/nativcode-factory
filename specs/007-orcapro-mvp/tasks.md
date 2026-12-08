@@ -298,11 +298,11 @@ pergunta (spec US10).
 
 ## Final Phase: Polish & Cross-Cutting Concerns
 
-- [ ] T087 [P] Atualizar `README.md` da raiz (tabela de aplicações, estrutura com `apps/orcapro/web`, quinta unidade), `CLAUDE.md` (estrutura, comandos do OrçaPro, porta 4176, `visitas.sh`) e `apps/orcapro/web/README.md` (comandos, um teste isolado, evidências, limitações)
-- [ ] T088 [P] Acrescentar evidências da implementação no fim de `docs/adr/0010-orcapro-architecture.md`
-- [ ] T089 Rodar a verificação completa `pnpm lint && pnpm typecheck && pnpm test && pnpm build`, `pnpm format:check`, os E2E dos quatro apps e `pnpm audit --prod --audit-level high`; registrar em `validation.md`
+- [x] T087 [P] Atualizar `README.md` da raiz (tabela de aplicações, estrutura com `apps/orcapro/web`, quinta unidade), `CLAUDE.md` (estrutura, comandos do OrçaPro, porta 4176, `visitas.sh`) e `apps/orcapro/web/README.md` (comandos, um teste isolado, evidências, limitações)
+- [x] T088 [P] Acrescentar evidências da implementação no fim de `docs/adr/0010-orcapro-architecture.md`
+- [x] T089 Rodar a verificação completa `pnpm lint && pnpm typecheck && pnpm test && pnpm build`, `pnpm format:check`, os E2E dos quatro apps e `pnpm audit --prod --audit-level high`; registrar em `validation.md`
 - [ ] T090 **(responsável)** Verificações manuais do quickstart §5: leitor de tela, Safari e Firefox, Android e iOS (PDF, impressão, salvar, abrir, aviso de saída; limitações registradas), Lighthouse e INP em timespan, tempo do PDF de 3 páginas no celular de referência, usabilidade com ≥ 5 pessoas; registrar em `validation.md`
-- [ ] T091 Revisar a cobertura da spec em `specs/007-orcapro-mvp/validation.md`: cada FR, NFR e SC com teste ou evidência, ou marcado como pendente com o motivo
+- [x] T091 Revisar a cobertura da spec em `specs/007-orcapro-mvp/validation.md`: cada FR, NFR e SC com teste ou evidência, ou marcado como pendente com o motivo
 - [ ] T092 **(responsável)** Conferir a Definition of Done da Constitution e registrar o resultado em `specs/007-orcapro-mvp/validation.md`
 
 ---
