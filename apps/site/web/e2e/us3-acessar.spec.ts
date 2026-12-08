@@ -38,8 +38,9 @@ for (const rota of ["/", "/privacidade/"]) {
       // A Política de privacidade cita "cadastro" para dizer que não há (FR-018); lá
       // basta a ausência de formulário e campos.
       if (rota !== "/") return;
-      // A descrição do ReciboJá (spec 006, FR-094) diz "sem cadastro": nega o pedido,
-      // não o faz. Só essa expressão sai antes da busca.
+      // As descrições do ReciboJá (spec 006, FR-094) e do OrçaPro (spec 007, FR-069)
+      // dizem "sem cadastro": negam o pedido, não o fazem. Só essa expressão sai antes da
+      // busca.
       const texto = (await page.locator("body").innerText())
         .toLowerCase()
         .replaceAll("sem cadastro", "");

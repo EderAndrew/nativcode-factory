@@ -67,13 +67,13 @@ describe("secaoProdutos", () => {
     expect(secaoProdutos([])).toEqual({ estado: "vazia" });
   });
 
-  it("com o registro real (Precifica, spec 005 FR-027; ReciboJá, spec 006 FR-094), lista os dois na ordem", () => {
+  it("com o registro real (Precifica, spec 005 FR-027; ReciboJá, spec 006 FR-094; OrçaPro, spec 007 FR-069), lista os três na ordem", () => {
     const precifica = produtos.find((p) => p.id === "precifica");
     expect(precifica?.situacao).toBe("disponivel");
     expect(precifica?.url).toBe("https://precifica.nativcode.com.br");
     const secao = secaoProdutos(produtos);
     expect(secao.estado === "lista" && secao.produtos.map((p) => p.id)).toEqual(
-      ["precifica", "reciboja"],
+      ["precifica", "reciboja", "orcapro"],
     );
   });
 
@@ -94,6 +94,24 @@ describe("secaoProdutos", () => {
       identidade: { cor: "#4f46e5", icone: "recibo" },
     });
     expect(reciboja && linkDeAcesso(reciboja).texto).toBe("Acessar ReciboJá");
+  });
+
+  it("o OrçaPro no registro real tem os dados de FR-069 (spec 007)", () => {
+    const orcapro = produtos.find((p) => p.id === "orcapro");
+    expect(orcapro).toEqual({
+      id: "orcapro",
+      nome: "OrçaPro",
+      categoria: "Documentos e produtividade",
+      descricao:
+        "Crie orçamentos profissionais em PDF gratuitamente, sem cadastro, e salve para editar depois.",
+      beneficio: "Contas certas e documento pronto para enviar ao cliente.",
+      gratuito: true,
+      categoriaAplicacao: "BusinessApplication",
+      url: "https://orcapro.nativcode.com.br",
+      situacao: "disponivel",
+      identidade: { cor: "#c2410c", icone: "orcamento" },
+    });
+    expect(orcapro && linkDeAcesso(orcapro).texto).toBe("Acessar OrçaPro");
   });
 });
 
@@ -235,12 +253,13 @@ describe("registro de teste com dois produtos (US7)", () => {
     });
   });
 
-  it("estado real: o Precifica e o ReciboJá em makesOffer e nunca com email (spec 004; spec 005 FR-027; spec 006 FR-094)", () => {
+  it("estado real: o Precifica, o ReciboJá e o OrçaPro em makesOffer e nunca com email (spec 004; spec 005 FR-027; spec 006 FR-094; spec 007 FR-069)", () => {
     const dados = dadosEstruturados(site, produtos);
     expect(dados).not.toHaveProperty("email");
     expect(dados.makesOffer?.map((o) => o.itemOffered.url)).toEqual([
       "https://precifica.nativcode.com.br",
       "https://reciboja.nativcode.com.br",
+      "https://orcapro.nativcode.com.br",
     ]);
   });
 

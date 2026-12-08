@@ -58,13 +58,13 @@ describe("Products com o Precifica disponível (US2)", () => {
   });
 });
 
-describe("Products com o registro real (spec 005 FR-027; spec 006 FR-094)", () => {
+describe("Products com o registro real (spec 005 FR-027; spec 006 FR-094; spec 007 FR-069)", () => {
   const html = renderToStaticMarkup(<Products registro={produtos} />);
 
-  it("lista o Precifica e o ReciboJá, nessa ordem, sem o estado vazio", () => {
+  it("lista o Precifica, o ReciboJá e o OrçaPro, nessa ordem, sem o estado vazio", () => {
     expect(
       [...html.matchAll(/<h3[^>]*>([^<]*)<\/h3>/g)].map((m) => m[1]),
-    ).toEqual(["Precifica", "ReciboJá"]);
+    ).toEqual(["Precifica", "ReciboJá", "OrçaPro"]);
     expect(html).toContain('href="https://precifica.nativcode.com.br"');
     expect(texto(html)).not.toContain(
       "Nosso primeiro produto está quase pronto.",
@@ -91,6 +91,29 @@ describe("Products com o registro real (spec 005 FR-027; spec 006 FR-094)", () =
       /<a[^>]*href="https:\/\/reciboja\.nativcode\.com\.br"[^>]*aria-label="Acessar ReciboJá, site externo"[^>]*>/,
     );
     expect(t).toContain("Acessar ReciboJá");
+    expect(conteudo).not.toContain("target=");
+  });
+
+  it("card do OrçaPro completo, com o próprio ícone e o link de acesso", () => {
+    const card = html.match(/<article[^>]*id="orcapro"[\s\S]*?<\/article>/);
+    expect(card).not.toBeNull();
+    const [conteudo = ""] = card ?? [];
+    const t = texto(conteudo);
+    expect(t).toContain("OrçaPro");
+    expect(t).toContain("Documentos e produtividade");
+    expect(t).toContain("Gratuito");
+    expect(t).toContain(
+      "Crie orçamentos profissionais em PDF gratuitamente, sem cadastro, e salve para editar depois.",
+    );
+    expect(t).toContain(
+      "Contas certas e documento pronto para enviar ao cliente.",
+    );
+    expect(conteudo).toContain("background-color:#c2410c");
+    expect(conteudo).toContain('data-icone="orcamento"');
+    expect(conteudo).toMatch(
+      /<a[^>]*href="https:\/\/orcapro\.nativcode\.com\.br"[^>]*aria-label="Acessar OrçaPro, site externo"[^>]*>/,
+    );
+    expect(t).toContain("Acessar OrçaPro");
     expect(conteudo).not.toContain("target=");
   });
 });
