@@ -290,3 +290,100 @@ $ pnpm --filter @nativcode/printcost-web exec playwright test
 
 Com os testes de domínio, o `pnpm test` do pacote deixa de falhar por suíte vazia
 (pendência registrada na T007).
+
+## Phase 3: User Story 1 — Custo de produção
+
+### T026 — E2E escrito primeiro e visto falhando
+
+`e2e/us1-custo.spec.ts`, 18 testes:
+
+- cenários 1–9 da US1 e C8;
+- estados do resultado: faltam dados do material, campo inválido e custo zero (C10);
+- mensagem de campo no `blur` e após 1 s de pausa, sumindo quando o valor fica válido;
+- `aria-invalid` e `aria-describedby`;
+- anúncio do erro pela região `polite` e anúncio do resultado em `role="status"`;
+- tempo zero com energia em uso;
+- nenhuma rota de conta;
+- axe sem violações no estado inicial, com erro visível e com resultado.
+
+Rodado no projeto `computador` contra a página da Phase 2, com o `page.tsx` antigo em
+`git stash` e os componentes novos presentes mas não usados:
+
+```text
+$ pnpm run build && pnpm exec playwright test e2e/us1-custo.spec.ts --project=computador
+  18 failed
+```
+
+### T027–T029 — Implementação
+
+- **`src/components/calculadora.tsx`**: `useReducer` com o texto e o "tocado" de cada
+  campo e `desgasteAtivo`. Interpretação, resultado e mensagens são derivados a cada
+  render. Ao ser corrigido, o campo volta a esperar o `blur` ou a pausa para mostrar um
+  novo erro (nunca a cada tecla). Uma região `aria-live="polite"` (`#anuncio-erros`)
+  diz o rótulo e a mensagem 500 ms depois do `blur`, uma vez por erro, e esquece o
+  campo quando ele é corrigido. O tempo zero só é erro com energia ou desgaste em uso.
+- **`src/components/secoes/`**:
+  - `campo-numerico.tsx`: rótulo visível; ajuda acima da caixa; unidade como texto
+    adjacente; `aria-describedby` com unidade, ajuda e erro (o erro só enquanto está
+    visível); `aria-invalid` começa em `false`; mensagem com ícone de texto "Erro";
+    `inputmode` `decimal` ou `numeric` nas horas e nos minutos.
+  - `campos.ts`: rótulos, unidades e ajudas de contracts/ui.md.
+  - `mensagens.ts`: mensagens de contracts/ui.md, com 18 testes em `mensagens.test.ts`.
+  - `secao.tsx`, `material.tsx` (01) e `impressao.tsx` (02, tempo em `<fieldset>` com a
+    mensagem de tempo zero ligada aos dois campos).
+- **`src/components/resultado/painel.tsx`**:
+  - custo total em destaque (`<dl>`);
+  - lista "Componentes do custo": valor, kWh na energia, "não considerada: falta a
+    tarifa" e "não considerado: não incluído";
+  - orientações de FR-018 e nota de custo zero;
+  - "Atualizado" com `aria-hidden`;
+  - `role="status"` próprio, depois de 1.000 ms estáveis e só quando o texto muda.
+- A lista some enquanto o custo está bloqueado: só a orientação aparece, nunca um valor
+  vindo de dado inválido (FR-011).
+
+Modern Web Guidance (guias `forms`, `validate-input-after-interaction` e
+`accessible-error-announcement`, versão `2026_11_26-0b45137d`) aplicado como acima. Dois
+pontos foram adaptados:
+
+- a validação é a do domínio, controlada pelo React, e não `:user-invalid` nativo, porque
+  as regras (vírgula, milhar, casas) não cabem em `pattern`;
+- os campos obrigatórios do material levam `required` e "(obrigatório)" no rótulo, como o
+  guia pede.
+
+### T030 — Página composta e verificação
+
+`page.tsx` com:
+
+- link "Pular para a calculadora";
+- `cabecalho.tsx` (marca, slogan e selo; o tema entra na T047);
+- abertura;
+- calculadora;
+- `rodape.tsx`.
+
+```text
+$ pnpm exec turbo run lint typecheck test build --filter=@nativcode/printcost-web
+@nativcode/printcost-web:test:  Test Files  8 passed (8)
+@nativcode/printcost-web:test:       Tests  169 passed (169)
+@nativcode/printcost-web:build: ✓ Compiled successfully in 4.5s
+@nativcode/printcost-web:build: csp-estatica: 4 páginas, 4 hashes
+ Tasks:    4 successful, 4 total
+
+$ pnpm exec turbo run test:e2e --filter=@nativcode/printcost-web
+  60 passed (9.3s)        # 20 testes × celular, celular-390, computador
+```
+
+**JS inicial** (soma gzip nível 9 dos `<script src>` de `out/index.html`, mesmo método do
+ReciboJá):
+
+| App                   | Scripts | Bruto    | gzip                           |
+| --------------------- | ------- | -------- | ------------------------------ |
+| PrintCost (esta fase) | 7       | 603,3 KB | **185,6 KB** (+ 2,5 KB inline) |
+| Precifica             | 7       | 652,7 KB | 200,5 KB                       |
+| ReciboJá              | 9       | 631,0 KB | 195,1 KB                       |
+| OrçaPro               | 10      | 649,6 KB | 200,0 KB                       |
+
+**Acima da meta de 150 KB** de research §21 e plan.md. O Precifica mediu a linha de base
+do Next.js 16 + React 19 com Turbopack em cerca de 174 KB gzip sem código do produto
+(spec 002, plan.md), então a meta não é alcançável nesta stack. O código do PrintCost
+responde por cerca de 12 KB. **Pendente de decisão do responsável**, como no Precifica
+(T062, meta revista para 210 KB com o LCP como critério). A meta não foi alterada aqui.

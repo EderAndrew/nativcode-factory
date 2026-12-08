@@ -1,0 +1,28 @@
+import type { CampoId } from "../../domain/tipos";
+import { CampoNumerico, type PropsCampo } from "./campo-numerico";
+import { Secao } from "./secao";
+
+export type PropsSecaoCampos = Pick<
+  PropsCampo,
+  "onDigitar" | "onSair" | "onPausa"
+> & {
+  textos: Readonly<Record<CampoId, string>>;
+  erros: Readonly<Record<CampoId, string | null>>;
+};
+
+/** "01 Material" (contracts/ui.md, "Campos"): sempre aberta, três campos obrigatórios. */
+export function SecaoMaterial({ textos, erros, ...eventos }: PropsSecaoCampos) {
+  return (
+    <Secao id="secao-material" numero="01" titulo="Material">
+      {(["precoRolo", "pesoRolo", "consumo"] as const).map((id) => (
+        <CampoNumerico
+          key={id}
+          id={id}
+          texto={textos[id]}
+          erro={erros[id]}
+          {...eventos}
+        />
+      ))}
+    </Secao>
+  );
+}

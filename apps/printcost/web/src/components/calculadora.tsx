@@ -1,0 +1,174 @@
+"use client";
+
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+
+import { calcular, interpretarEntradas, type Textos } from "../domain/calcular";
+import { CAMPOS, interpretar, REGRAS } from "../domain/entrada";
+import type { CampoId, Interpretado } from "../domain/tipos";
+import { Painel } from "./resultado/painel";
+import { DEFINICOES } from "./secoes/campos";
+import { SecaoImpressao } from "./secoes/impressao";
+import { SecaoMaterial } from "./secoes/material";
+import { MENSAGEM_TEMPO_ZERO, mensagemCampo } from "./secoes/mensagens";
+
+// Estado da calculadora (data-model.md, "EstadoCalculadora"; research §5). Só o texto de
+// cada campo, o "tocado" e a opção de desgaste vão para o estado; a interpretação, o
+// resultado e as mensagens são derivados a cada render.
+
+type Estado = {
+  readonly textos: Textos;
+  readonly tocados: Readonly<Record<CampoId, boolean>>;
+  readonly desgasteAtivo: boolean;
+};
+
+type Acao =
+  | { tipo: "digitar"; campo: CampoId; texto: string }
+  | { tipo: "tocar"; campo: CampoId };
+
+const todos = <T,>(valor: T) =>
+  Object.fromEntries(CAMPOS.map((c) => [c, valor])) as Record<CampoId, T>;
+
+const INICIAL: Estado = {
+  textos: todos(""),
+  tocados: todos(false),
+  desgasteAtivo: false,
+};
+
+const mensagemDoTexto = (campo: CampoId, texto: string) =>
+  mensagemCampo(campo, interpretar(texto, REGRAS[campo]));
+
+function reducer(estado: Estado, acao: Acao): Estado {
+  switch (acao.tipo) {
+    case "digitar": {
+      // Corrigido, o campo volta a esperar o `blur` ou a pausa para um novo erro.
+      const tocado =
+        estado.tocados[acao.campo] &&
+        mensagemDoTexto(acao.campo, acao.texto) !== null;
+      return {
+        ...estado,
+        textos: { ...estado.textos, [acao.campo]: acao.texto },
+        tocados: { ...estado.tocados, [acao.campo]: tocado },
+      };
+    }
+    case "tocar":
+      return estado.tocados[acao.campo]
+        ? estado
+        : { ...estado, tocados: { ...estado.tocados, [acao.campo]: true } };
+  }
+}
+
+/**
+ * Tempo informado, válido e igual a zero, com energia ou desgaste em uso: só então o
+ * tempo bloqueia o custo (spec, "Dependências dos resultados").
+ */
+function tempoZeroEmUso(
+  textos: Textos,
+  campos: Readonly<Record<CampoId, Interpretado>>,
+  desgasteAtivo: boolean,
+): boolean {
+  const { horas: h, minutos: m } = campos;
+  if (h.estado === "invalido" || m.estado === "invalido") return false;
+  if (h.estado === "vazio" && m.estado === "vazio") return false;
+  const zero = (i: Interpretado) =>
+    i.estado === "vazio" || (i.estado === "valido" && i.valor.n === 0n);
+  const emUso =
+    textos.potencia.trim() !== "" ||
+    textos.tarifa.trim() !== "" ||
+    desgasteAtivo;
+  return zero(h) && zero(m) && emUso;
+}
+
+/** Espera para não falar por cima do campo que recebe o foco (research §5). */
+const ATRASO_ANUNCIO_MS = 500;
+
+/**
+ * Uma região `aria-live="polite"` para os erros de campo (guia
+ * `accessible-error-announcement`): cada erro é anunciado uma vez, 500 ms depois do
+ * `blur` que o revelou, e a frase some quando o campo é corrigido.
+ */
+function useAnuncioErros() {
+  const [texto, setTexto] = useState("");
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const anunciados = useRef(new Set<CampoId>());
+  const ultimo = useRef<CampoId | null>(null);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const anunciar = useCallback((campo: CampoId, mensagem: string) => {
+    if (anunciados.current.has(campo)) return;
+    anunciados.current.add(campo);
+    ultimo.current = campo;
+    clearTimeout(timer.current);
+    setTexto("");
+    timer.current = setTimeout(
+      () => setTexto(`${DEFINICOES[campo].rotulo}: ${mensagem}`),
+      ATRASO_ANUNCIO_MS,
+    );
+  }, []);
+
+  const esquecer = useCallback((campo: CampoId) => {
+    anunciados.current.delete(campo);
+    if (ultimo.current !== campo) return;
+    clearTimeout(timer.current);
+    ultimo.current = null;
+    setTexto("");
+  }, []);
+
+  return { texto, anunciar, esquecer };
+}
+
+export function Calculadora() {
+  const [estado, despachar] = useReducer(reducer, INICIAL);
+  const anuncio = useAnuncioErros();
+  const { textos, tocados, desgasteAtivo } = estado;
+
+  const campos = interpretarEntradas(textos);
+  const resultado = calcular({ campos, desgasteAtivo });
+  const tempoZero = tempoZeroEmUso(textos, campos, desgasteAtivo);
+  const tempoZeroVisivel = tempoZero && (tocados.horas || tocados.minutos);
+  const erros = Object.fromEntries(
+    CAMPOS.map((c) => [c, tocados[c] ? mensagemCampo(c, campos[c]) : null]),
+  ) as Record<CampoId, string | null>;
+
+  const eventos = {
+    onDigitar: (campo: CampoId, texto: string) => {
+      despachar({ tipo: "digitar", campo, texto });
+      if (mensagemDoTexto(campo, texto) === null) anuncio.esquecer(campo);
+    },
+    onSair: (campo: CampoId) => {
+      despachar({ tipo: "tocar", campo });
+      const mensagem =
+        mensagemCampo(campo, campos[campo]) ??
+        ((campo === "horas" || campo === "minutos") && tempoZero
+          ? MENSAGEM_TEMPO_ZERO
+          : null);
+      if (mensagem) anuncio.anunciar(campo, mensagem);
+    },
+    onPausa: (campo: CampoId) => despachar({ tipo: "tocar", campo }),
+  };
+
+  return (
+    <>
+      <section
+        id="calculadora"
+        aria-labelledby="titulo-impressao"
+        className="grid gap-4"
+      >
+        <h2 id="titulo-impressao" className="text-xl font-semibold">
+          Sua impressão
+        </h2>
+        <SecaoMaterial textos={textos} erros={erros} {...eventos} />
+        <SecaoImpressao
+          textos={textos}
+          erros={erros}
+          tempoZero={tempoZeroVisivel}
+          {...eventos}
+        />
+      </section>
+      <Painel resultado={resultado} />
+      <div id="anuncio-erros" aria-live="polite" className="sr-only">
+        {anuncio.texto}
+      </div>
+    </>
+  );
+}
