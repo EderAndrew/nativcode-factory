@@ -391,3 +391,71 @@ PrintCost responde por cerca de 12 KB.
 ReciboJá e do OrçaPro, com o LCP (≤ 2,5 s) como critério de experiência; plan.md
 ("Performance Goals"), research §21 e a T030 foram atualizados. Com a meta revista:
 **atingida** (185,6 KB ≤ 200 KB, ~7% de folga). O LCP é medido na T055.
+
+## Phase 4: User Story 2 — Preço de venda
+
+### T031 — E2E escrito primeiro e visto falhando
+
+`e2e/us2-preco.spec.ts`, 13 testes:
+
+- cenários 1–7 da US2: C1 (R$ 27,09 / R$ 2,71 / R$ 8,13 / 30,01%), a nota de margem ×
+  acréscimo, C3 com o aviso de margem 0%, taxas vazias = 0%, C9 com a mensagem de soma,
+  custo + taxas + lucro = preço ao centavo (C5 e C7) e rótulos em texto;
+- margem vazia, margem inválida e preço acima do limite;
+- taxas num `<details>` fechado, sem `name`, com o resumo "Taxas: 10%";
+- "Revise 1 campo" no resumo com erro dentro das taxas;
+- aviso de estimativa e dica "Seu trabalho tem valor";
+- anúncio "Custo total … Preço sugerido … Lucro estimado …";
+- axe sem violações com o preço.
+
+A seção 03 (desgaste e adicionais) é da US3, então o custo de R$ 16,25 do C1 vem só do
+material (rolo R$ 100,00 / 1000 g, 162,5 g), com os mesmos números de venda. C1 completo
+e C6 entram com a US3.
+
+Rodado no projeto `computador` contra o build da Phase 3:
+
+```text
+$ pnpm run build && pnpm exec playwright test e2e/us2-preco.spec.ts --project=computador --timeout=15000
+  13 failed
+```
+
+### T032–T033 — Implementação
+
+- **`src/components/secoes/precificacao.tsx`** (seção 04):
+  - margem sempre visível, com a nota fixa ligada ao campo por `aria-describedby`;
+  - "Taxas comerciais (opcional)" num `<details>` não exclusivo, recolhido, com seta no
+    lugar do marcador nativo e o resumo do que está em uso ou "Revise 1 campo";
+  - um erro que aparece com a seção fechada a abre;
+  - a mensagem de soma ≥ 100% ("… Hoje somam 100%.") fica ligada à margem e às taxas,
+    com `aria-invalid`, aparece depois da interação e é anunciada no `blur`.
+- **`src/components/calculadora.tsx`**: a seção 04, o resumo das taxas e a soma, calculada
+  pelos percentuais mesmo sem custo.
+- **`src/components/resultado/painel.tsx`**:
+  - um `<dl>` em grade, sem aninhamento inválido, com custo total, preço sugerido
+    (destaque maior, com "O valor para cobrir custos e crescer."), lucro estimado, margem
+    efetiva e taxas estimadas;
+  - "Você optou por não incluir lucro." com margem 0%;
+  - orientações de contracts/ui.md no lugar do preço: custo zero, margem vazia, soma ≥
+    100%, preço acima do limite, e "Corrija os campos indicados." com margem ou taxas
+    inválidas;
+  - dica "Seu trabalho tem valor." e aviso de estimativa (FR-019, RN-010).
+- O anúncio de `role="status"` passa a incluir o preço e o lucro, ou o motivo de não haver
+  preço (research §6). O teste de anúncio da US1 foi atualizado para a frase com a
+  orientação da margem.
+
+Modern Web Guidance (guia `accordion`, versão `2026_11_26-0b45137d`): `<details>` sem
+`name`, sem título dentro do `<summary>`, com o alvo de toque do `<summary>` de 44 px.
+
+### Verificação da fase
+
+```text
+$ pnpm exec turbo run lint typecheck test build --filter=@nativcode/printcost-web
+@nativcode/printcost-web:test:       Tests  169 passed (169)
+@nativcode/printcost-web:build: csp-estatica: 4 páginas, 4 hashes
+ Tasks:    4 successful, 4 total
+
+$ pnpm exec turbo run test:e2e --filter=@nativcode/printcost-web
+  99 passed (12.8s)       # 33 testes × celular, celular-390, computador
+```
+
+JS inicial: 7 scripts, gzip 186,9 KB (meta ≤ 200 KB).

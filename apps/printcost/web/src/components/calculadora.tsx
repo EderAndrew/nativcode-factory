@@ -4,11 +4,14 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 
 import { calcular, interpretarEntradas, type Textos } from "../domain/calcular";
 import { CAMPOS, interpretar, REGRAS } from "../domain/entrada";
+import { percentualCurto } from "../domain/formatar";
+import { arredondar } from "../domain/fracao";
 import type { CampoId, Interpretado } from "../domain/tipos";
 import { Painel } from "./resultado/painel";
 import { DEFINICOES } from "./secoes/campos";
 import { SecaoImpressao } from "./secoes/impressao";
 import { SecaoMaterial } from "./secoes/material";
+import { SecaoPrecificacao } from "./secoes/precificacao";
 import { MENSAGEM_TEMPO_ZERO, mensagemCampo } from "./secoes/mensagens";
 
 // Estado da calculadora (data-model.md, "EstadoCalculadora"; research §5). Só o texto de
@@ -78,6 +81,22 @@ function tempoZeroEmUso(
   return zero(h) && zero(m) && emUso;
 }
 
+/** Percentual em centésimos de ponto (30,5% → 3050n); `null` se vazio ou inválido. */
+function centesimos(i: Interpretado): bigint | null {
+  return i.estado === "valido" ? arredondar(i.valor, 2) : null;
+}
+
+/** contracts/ui.md, "soma ≥ 100": mensagem em 04, independente do custo. */
+function mensagemSoma(
+  campos: Readonly<Record<CampoId, Interpretado>>,
+): string | null {
+  const m = centesimos(campos.margem);
+  const t =
+    centesimos(campos.taxas) ?? (campos.taxas.estado === "vazio" ? 0n : null);
+  if (m === null || t === null || m + t < 10000n) return null;
+  return `Margem e taxas somadas precisam ficar abaixo de 100%. Hoje somam ${percentualCurto(m + t)}.`;
+}
+
 /** Espera para não falar por cima do campo que recebe o foco (research §5). */
 const ATRASO_ANUNCIO_MS = 500;
 
@@ -126,6 +145,13 @@ export function Calculadora() {
   const resultado = calcular({ campos, desgasteAtivo });
   const tempoZero = tempoZeroEmUso(textos, campos, desgasteAtivo);
   const tempoZeroVisivel = tempoZero && (tocados.horas || tocados.minutos);
+  const soma = mensagemSoma(campos);
+  const somaVisivel = soma && (tocados.margem || tocados.taxas) ? soma : null;
+  const taxasCentesimos = centesimos(campos.taxas);
+  const resumoTaxas =
+    taxasCentesimos === null
+      ? null
+      : `Taxas: ${percentualCurto(taxasCentesimos)}`;
   const erros = Object.fromEntries(
     CAMPOS.map((c) => [c, tocados[c] ? mensagemCampo(c, campos[c]) : null]),
   ) as Record<CampoId, string | null>;
@@ -141,7 +167,8 @@ export function Calculadora() {
         mensagemCampo(campo, campos[campo]) ??
         ((campo === "horas" || campo === "minutos") && tempoZero
           ? MENSAGEM_TEMPO_ZERO
-          : null);
+          : null) ??
+        (campo === "margem" || campo === "taxas" ? soma : null);
       if (mensagem) anuncio.anunciar(campo, mensagem);
     },
     onPausa: (campo: CampoId) => despachar({ tipo: "tocar", campo }),
@@ -162,6 +189,13 @@ export function Calculadora() {
           textos={textos}
           erros={erros}
           tempoZero={tempoZeroVisivel}
+          {...eventos}
+        />
+        <SecaoPrecificacao
+          textos={textos}
+          erros={erros}
+          resumoTaxas={resumoTaxas}
+          mensagemSoma={somaVisivel}
           {...eventos}
         />
       </section>

@@ -248,8 +248,9 @@ test("o resultado é anunciado em role=status depois da pausa", async ({
   page,
 }) => {
   await preencher(page, MATERIAL);
+  // Sem margem, o anúncio inclui a orientação do preço (research §6; US2).
   await expect(page.locator("#anuncio-resultado")).toHaveText(
-    "Custo total R$ 8,00.",
+    "Custo total R$ 8,00. Informe a margem desejada para ver o preço. Pode ser 0%.",
     { timeout: 3_000 },
   );
 });

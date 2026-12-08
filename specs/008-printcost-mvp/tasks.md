@@ -116,9 +116,9 @@ C5, C8, C10 e C11 (spec US1).
 **Independent Test**: com custo válido, variar margem e taxas e conferir C1–C3, C5–C9
 (spec US2).
 
-- [ ] T031 [P] [US2] Escrever `apps/printcost/web/e2e/us2-preco.spec.ts`: cenários 1–7 da US2 (C1: R$ 27,09 / R$ 2,71 / R$ 8,13 / 30,01%; nota de margem × acréscimo; margem 0% com aviso; taxas vazias = 0%; soma 100% com mensagem; custo + taxas + lucro = preço na tela; custo, preço e lucro identificados por texto); taxas em `<details>` fechado com resumo "Taxas: x%"; aviso de estimativa (RN-010) e dica "Seu trabalho tem valor" visíveis no painel com preço (FR-019)
-- [ ] T032 [US2] Implementar a seção 04 Precificação em `apps/printcost/web/src/components/secoes/precificacao.tsx` (margem visível, nota fixa, "Taxas comerciais (opcional)" em `<details>` não exclusivo com resumo, mensagem de soma ≥ 100%; guia `accordion`; `data-model.md` EstadoCalculadora.margem, EstadoCalculadora.taxas)
-- [ ] T033 [US2] Acrescentar ao painel o bloco de venda (preço em destaque maior, lucro, margem efetiva, taxas estimadas, aviso "sem lucro", estados sem preço de contracts/ui.md, aviso de estimativa "Valores estimados…" e a dica "Seu trabalho tem valor" de contracts/ui.md, FR-019 e RN-010; `data-model.md` Resultado.venda); rodar T031 até passar e registrar
+- [x] T031 [P] [US2] Escrever `apps/printcost/web/e2e/us2-preco.spec.ts`: cenários 1–7 da US2 (C1: R$ 27,09 / R$ 2,71 / R$ 8,13 / 30,01%; nota de margem × acréscimo; margem 0% com aviso; taxas vazias = 0%; soma 100% com mensagem; custo + taxas + lucro = preço na tela; custo, preço e lucro identificados por texto); taxas em `<details>` fechado com resumo "Taxas: x%"; aviso de estimativa (RN-010) e dica "Seu trabalho tem valor" visíveis no painel com preço (FR-019)
+- [x] T032 [US2] Implementar a seção 04 Precificação em `apps/printcost/web/src/components/secoes/precificacao.tsx` (margem visível, nota fixa, "Taxas comerciais (opcional)" em `<details>` não exclusivo com resumo, mensagem de soma ≥ 100%; guia `accordion`; `data-model.md` EstadoCalculadora.margem, EstadoCalculadora.taxas)
+- [x] T033 [US2] Acrescentar ao painel o bloco de venda (preço em destaque maior, lucro, margem efetiva, taxas estimadas, aviso "sem lucro", estados sem preço de contracts/ui.md, aviso de estimativa "Valores estimados…" e a dica "Seu trabalho tem valor" de contracts/ui.md, FR-019 e RN-010; `data-model.md` Resultado.venda); rodar T031 até passar e registrar
 
 ---
 
