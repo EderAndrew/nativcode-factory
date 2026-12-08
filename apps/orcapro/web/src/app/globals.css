@@ -1,0 +1,488 @@
+@import "tailwindcss";
+
+/* Identidade Orange & Stone (spec "Identidade visual"; research §18–§19). Tema pelos guias
+   modern-web-guidance `dark-mode`, `dark-mode-toggle` e
+   `component-specific-light-dark-theme`, no mesmo padrão do site e do ReciboJá:
+   1. Valores brutos de cada tema (`--*-claro`, `--*-escuro`).
+   2. Tokens com `light-dark()`, que segue o `color-scheme` da raiz.
+   3. Sem `light-dark()` (Baseline 2024): fallback por `prefers-color-scheme` e pelo
+      atributo `data-color-scheme` do `<html>` (gravado pelo script de tema).
+   Contraste de cada par: validation.md, T032. Tokens que a spec não define (research
+   §19): `--secundaria-escuro`, `--realce-escuro` (o mesmo laranja: só decorativo),
+   `--controle-*` (borda de campo, 3:1 de componente, porque `--borda` não chega a 3:1),
+   `--erro-*`, `--sucesso-*` e `--aviso-*`. `--realce` nunca é usado em texto nem como
+   único indicador sobre fundo claro (2,26:1). */
+:root {
+  --primaria-claro: #c2410c;
+  --primaria-escuro: #fb923c;
+  --primaria-texto-claro: #ffffff;
+  --primaria-texto-escuro: #1c1917;
+  --secundaria-claro: #9a3412;
+  --secundaria-escuro: #fdba74;
+  --realce-claro: #fb923c;
+  --realce-escuro: #fb923c;
+  --destaque-claro: #fff7ed;
+  --destaque-escuro: #431407;
+  --fundo-claro: #fafaf9;
+  --fundo-escuro: #1c1917;
+  --cartao-claro: #ffffff;
+  --cartao-escuro: #292524;
+  --texto-claro: #292524;
+  --texto-escuro: #fafaf9;
+  --texto-suave-claro: #78716c;
+  --texto-suave-escuro: #a8a29e;
+  --borda-claro: #e7e5e4;
+  --borda-escuro: #44403c;
+  --controle-claro: #78716c;
+  --controle-escuro: #78716c;
+  --erro-claro: #b91c1c;
+  --erro-escuro: #f87171;
+  --sucesso-claro: #15803d;
+  --sucesso-escuro: #4ade80;
+  --aviso-claro: #b45309;
+  --aviso-escuro: #fbbf24;
+
+  /* A base segue o sistema; o script de tema só fixa o atributo quando há escolha salva.
+     Sem JavaScript, nada quebra. */
+  color-scheme: light dark;
+
+  &[data-color-scheme="dark"] {
+    color-scheme: dark;
+  }
+  &[data-color-scheme="light"] {
+    color-scheme: light;
+  }
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --primaria: light-dark(var(--primaria-claro), var(--primaria-escuro));
+    --primaria-texto: light-dark(
+      var(--primaria-texto-claro),
+      var(--primaria-texto-escuro)
+    );
+    --secundaria: light-dark(var(--secundaria-claro), var(--secundaria-escuro));
+    --realce: light-dark(var(--realce-claro), var(--realce-escuro));
+    --destaque: light-dark(var(--destaque-claro), var(--destaque-escuro));
+    --fundo: light-dark(var(--fundo-claro), var(--fundo-escuro));
+    --cartao: light-dark(var(--cartao-claro), var(--cartao-escuro));
+    --texto: light-dark(var(--texto-claro), var(--texto-escuro));
+    --texto-suave: light-dark(
+      var(--texto-suave-claro),
+      var(--texto-suave-escuro)
+    );
+    --borda: light-dark(var(--borda-claro), var(--borda-escuro));
+    --controle: light-dark(var(--controle-claro), var(--controle-escuro));
+    --erro: light-dark(var(--erro-claro), var(--erro-escuro));
+    --sucesso: light-dark(var(--sucesso-claro), var(--sucesso-escuro));
+    --aviso: light-dark(var(--aviso-claro), var(--aviso-escuro));
+  }
+}
+
+/* Fallback sem `light-dark()`: claro por padrão, escuro pela mídia e, por cima, a escolha
+   salva no `<html>`. */
+@supports not (color: light-dark(white, black)) {
+  :root,
+  :root[data-color-scheme="light"] {
+    --primaria: var(--primaria-claro);
+    --primaria-texto: var(--primaria-texto-claro);
+    --secundaria: var(--secundaria-claro);
+    --realce: var(--realce-claro);
+    --destaque: var(--destaque-claro);
+    --fundo: var(--fundo-claro);
+    --cartao: var(--cartao-claro);
+    --texto: var(--texto-claro);
+    --texto-suave: var(--texto-suave-claro);
+    --borda: var(--borda-claro);
+    --controle: var(--controle-claro);
+    --erro: var(--erro-claro);
+    --sucesso: var(--sucesso-claro);
+    --aviso: var(--aviso-claro);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-color-scheme="light"]) {
+      --primaria: var(--primaria-escuro);
+      --primaria-texto: var(--primaria-texto-escuro);
+      --secundaria: var(--secundaria-escuro);
+      --realce: var(--realce-escuro);
+      --destaque: var(--destaque-escuro);
+      --fundo: var(--fundo-escuro);
+      --cartao: var(--cartao-escuro);
+      --texto: var(--texto-escuro);
+      --texto-suave: var(--texto-suave-escuro);
+      --borda: var(--borda-escuro);
+      --controle: var(--controle-escuro);
+      --erro: var(--erro-escuro);
+      --sucesso: var(--sucesso-escuro);
+      --aviso: var(--aviso-escuro);
+    }
+  }
+
+  :root[data-color-scheme="dark"] {
+    --primaria: var(--primaria-escuro);
+    --primaria-texto: var(--primaria-texto-escuro);
+    --secundaria: var(--secundaria-escuro);
+    --realce: var(--realce-escuro);
+    --destaque: var(--destaque-escuro);
+    --fundo: var(--fundo-escuro);
+    --cartao: var(--cartao-escuro);
+    --texto: var(--texto-escuro);
+    --texto-suave: var(--texto-suave-escuro);
+    --borda: var(--borda-escuro);
+    --controle: var(--controle-escuro);
+    --erro: var(--erro-escuro);
+    --sucesso: var(--sucesso-escuro);
+    --aviso: var(--aviso-escuro);
+  }
+}
+
+/* Utilitários do Tailwind sobre os tokens (`bg-cartao`, `text-texto-suave`…). `inline`
+   mantém a referência à variável, para o `light-dark()` continuar resolvendo. */
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --color-primaria: var(--primaria);
+  --color-primaria-texto: var(--primaria-texto);
+  --color-secundaria: var(--secundaria);
+  --color-realce: var(--realce);
+  --color-destaque: var(--destaque);
+  --color-fundo: var(--fundo);
+  --color-cartao: var(--cartao);
+  --color-texto: var(--texto);
+  --color-texto-suave: var(--texto-suave);
+  --color-borda: var(--borda);
+  --color-controle: var(--controle);
+  --color-erro: var(--erro);
+  --color-sucesso: var(--sucesso);
+  --color-aviso: var(--aviso);
+}
+
+/* Cor de destaque dos controles nativos (checkbox, radio) pelo guia
+   `brand-consistent-forms`: `accent-color` é aprimoramento progressivo; sem suporte, o
+   navegador usa as cores dele, com o mesmo comportamento. Primária tem 4,96:1 (claro) e
+   7,73:1 (escuro) sobre o fundo, acima dos 3:1 pedidos para o estado marcado. */
+html {
+  background-color: var(--fundo);
+  color: var(--texto);
+  accent-color: var(--primaria);
+  /* Palavras longas quebram em vez de alargar a página (WCAG 1.4.10; NFR-015). */
+  overflow-wrap: break-word;
+}
+
+/* Tipografia pelos guias `typography` (entrelinha sem unidade) e
+   `visually-stable-font-fallbacks` (`font-size-adjust: from-font` normaliza o fallback
+   enquanto a Inter carrega; sem suporte, só não normaliza). */
+body {
+  line-height: 1.5;
+  font-size-adjust: from-font;
+}
+
+/* Alternador de tema (US11; research §18; guia `dark-mode-toggle`): os dois nomes ficam
+   no HTML e só o do tema exibido aparece, pela escolha salva ou pelo sistema, mesmo sem
+   JavaScript. `display: none` tira o outro nome da árvore de acessibilidade. */
+.alternar-tema .tema-escuro {
+  display: none;
+}
+
+:root[data-color-scheme="dark"] .alternar-tema {
+  .tema-claro {
+    display: none;
+  }
+  .tema-escuro {
+    display: inline-flex;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-color-scheme]) .alternar-tema {
+    .tema-claro {
+      display: none;
+    }
+    .tema-escuro {
+      display: inline-flex;
+    }
+  }
+}
+
+/* Itens de grid podem ficar mais estreitos que a palavra mais longa (sem rolagem
+   horizontal em 320 px). Na camada base, para os utilitários `min-w-*` continuarem
+   valendo. */
+@layer base {
+  .grid > * {
+    min-width: 0;
+  }
+}
+
+/* Foco sempre visível (guia `natural-interactions`): anel de 2 px na primária com
+   afastamento, 4,96:1 (claro) e 7,73:1 (escuro) sobre o fundo, acima dos 3:1 (NFR-008). */
+:focus-visible {
+  outline: 2px solid var(--primaria);
+  outline-offset: 2px;
+}
+
+/* Seções expansíveis (guia `accordion`; research §10). O triângulo padrão dá lugar a um
+   chevron desenhado com máscara, logo antes do nome (mais fácil de associar ao rótulo),
+   girado quando fechado. A abertura anima só sem `prefers-reduced-motion` (NFR-011) e
+   onde houver `::details-content` e `interpolate-size`; sem suporte, abre na hora. */
+.secao > summary {
+  list-style: none;
+  &::-webkit-details-marker {
+    display: none;
+  }
+  &::before {
+    content: "";
+    order: -1;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    flex-shrink: 0;
+    background-color: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+      no-repeat center / contain;
+    rotate: -90deg;
+  }
+}
+.secao[open] > summary::before {
+  rotate: 0deg;
+}
+.secao::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+.secao:not([open])::details-content {
+  block-size: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .secao > summary::before {
+    transition: rotate 0.2s;
+  }
+  .secao::details-content {
+    transition:
+      block-size 0.25s ease-in-out,
+      content-visibility 0.25s allow-discrete;
+  }
+}
+
+/* Ações dos itens (T044; research §11; NFR-010, NFR-011; guias `menu`, `dynamic-sort`).
+   No contêiner do item com menos de 520 px, os quatro botões dão lugar ao menu "Ações do
+   item N". Sem `popover`, os botões continuam visíveis (degradação). */
+.acoes-item-menu {
+  display: none;
+}
+@supports selector(:popover-open) {
+  @container (width < 520px) {
+    .acoes-item-botoes {
+      display: none;
+    }
+    .acoes-item-menu {
+      display: block;
+    }
+  }
+}
+/* O menu abre abaixo do botão, alinhado à direita, e vira quando não cabe. Sem ancoragem
+   CSS, o script posiciona (`posicionarSemAncoragem`). */
+@supports (position-area: block-end) {
+  .menu-acoes-item {
+    inset: auto;
+    margin: 0.25rem 0;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline;
+  }
+}
+/* Reordenação animada por transição de visualização, só sem movimento reduzido (o
+   script nem inicia a transição com a preferência; esta regra cobre o restante). */
+.lista-itens > .item-da-lista {
+  view-transition-name: match-element;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+}
+
+/* Folha A4 da prévia (contracts/documento.md, "Prévia e impressão"; research §3 e §16;
+   guias `fluid-scaling` e `component-specific-light-dark-theme`). A moldura é o
+   contêiner: `1mm = 100cqi / 210` vale em toda a folha, que mantém a proporção A4 e
+   encolhe com a coluna. Sem `clamp()` de propósito: a folha é uma imagem do documento em
+   escala, e a leitura confortável fica com a ampliação. O documento é sempre claro
+   (`only light`, fundo branco nos dois temas) e repete a cor do texto, porque `color`
+   herdada viria do tema da página. Kerning e ligaduras desligados: o jsPDF não os
+   aplica, e as larguras medidas para o PDF (research §4) ficam mais próximas.
+   `geometricPrecision` desliga o hinting no Chromium do Linux: sem ele, a largura de cada
+   letra é arredondada para pixels inteiros e, na folha reduzida, a linha passa da medida
+   do PDF. */
+.folha-moldura {
+  container-type: inline-size;
+}
+
+.folha {
+  --mm: calc(100cqi / 210);
+  position: relative;
+  aspect-ratio: 210 / 297;
+  overflow: hidden;
+  color-scheme: only light;
+  background-color: #ffffff;
+  color: #292524;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-kerning: none;
+  font-variant-ligatures: none;
+  text-rendering: geometricPrecision;
+  font-size-adjust: none;
+  line-height: 1.35;
+  overflow-wrap: normal;
+  box-shadow:
+    0 0 0 1px var(--borda),
+    0 1px 3px rgb(0 0 0 / 0.12);
+}
+
+.folha-texto {
+  position: absolute;
+  white-space: pre;
+}
+
+.folha-forma {
+  position: absolute;
+  display: block;
+  object-fit: contain;
+}
+
+/* Coluna da prévia fixa ao rolar, só no computador e com altura para as ações (FR-005,
+   "quando houver espaço"; research §16). */
+@media (min-width: 1024px) and (min-height: 760px) {
+  .previa {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
+/* Ampliação (guias `dialog` e `prevent-page-scroll-under-modal-dialog`): a rolagem do
+   diálogo e do fundo não passa para a página. A folha tem largura de leitura: até
+   900 px e nunca menos de 800 px (corpo de 9 pt ≥ 12 px); em telas estreitas, o diálogo
+   rola nas duas direções (documento em duas dimensões, exceção do WCAG 1.4.10). */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.ampliacao-folha {
+  width: clamp(800px, 100%, 900px);
+  margin-inline: auto;
+}
+
+/* Barra fixa do celular (FR-006; contracts/ui.md, "Layout"; guia
+   `form-factor-adaptation`): afastada das bordas e da área segura do aparelho. Abaixo de
+   1024 px, a página reserva a altura dela no fim (o rodapé rola inteiro para cima da
+   barra) e no `scroll-padding-bottom`, para o navegador nunca deixar um elemento focado
+   atrás dela (WCAG 2.4.11). 5rem cobre a barra: botão de 48 px, 2 × 12 px e a borda. */
+.barra-acoes {
+  padding: 0.75rem max(0.75rem, env(safe-area-inset-right, 0px))
+    max(0.75rem, env(safe-area-inset-bottom, 0px))
+    max(0.75rem, env(safe-area-inset-left, 0px));
+}
+
+@media (width < 1024px) {
+  html {
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
+  body {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Impressão (T063; FR-048; contracts/documento.md, "Prévia e impressão"). As folhas de
+   impressão ficam num contêiner direto do `<body>`, oculto na tela; na impressão, só ele
+   aparece: todas as folhas, uma por página A4 sem margem, em 1:1 (`--mm: 1mm`), com a
+   quebra entre elas e nenhuma folha em branco no fim. O resto da interface some, inclusive
+   o espaço reservado para a barra do celular. `print-color-adjust: exact` mantém os
+   fundos do documento (faixa da tabela) mesmo com "gráficos de fundo" desligados. */
+@page {
+  size: A4;
+  margin: 0;
+}
+
+.impressao {
+  display: none;
+}
+
+@media print {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #ffffff;
+  }
+  body > :not(.impressao) {
+    display: none !important;
+  }
+  .impressao {
+    display: block;
+  }
+  .impressao .folha-moldura {
+    width: 210mm;
+  }
+  .impressao .folha-moldura:not(:last-child) {
+    break-after: page;
+  }
+  .impressao .folha {
+    --mm: 1mm;
+    width: 210mm;
+    height: 297mm;
+    box-shadow: none;
+    print-color-adjust: exact;
+  }
+}
+
+/* Páginas legais (contracts/ui.md, "Páginas legais, 404 e metadados"; guia
+   `typography`): parágrafos com `text-wrap: pretty`, títulos com `balance`, links
+   sublinhados (dentro do texto, a cor sozinha não basta). A primária tem 4,96:1 (claro)
+   e 7,73:1 (escuro) sobre o fundo. A entrelinha 1,5 vem do `body`. */
+.texto-legal {
+  & h2 {
+    margin-top: 2.5rem;
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  & p,
+  & ul {
+    margin-top: 1rem;
+  }
+  & p,
+  & li {
+    text-wrap: pretty;
+  }
+  & ul {
+    padding-inline-start: 1.25rem;
+    list-style: disc;
+  }
+  & li + li {
+    margin-top: 0.5rem;
+  }
+  & a {
+    color: var(--primaria);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  & code {
+    font-size: 0.9em;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* A regra de impressão acima mostra só as folhas do orçamento; as páginas legais
+   imprimem o próprio texto. Sem `:has()`, a regra é descartada e nada muda. */
+@media print {
+  body:has(.texto-legal) > :not(.impressao) {
+    display: revert !important;
+  }
+}

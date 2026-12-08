@@ -60,7 +60,7 @@ pnpm --filter @nativcode/reciboja-web exec next telemetry disable
 
 A página publicada não tem telemetria, analytics nem recursos de terceiros. A única
 métrica é a contagem de visitas por dia, feita no servidor a partir de um registro de
-acesso sem IP (`infra/servidor/visitas-reciboja.sh`).
+acesso sem IP (`infra/servidor/visitas.sh reciboja`).
 
 ## Build
 

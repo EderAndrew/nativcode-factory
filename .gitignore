@@ -51,3 +51,8 @@ yarn-error.log*
 
 # Claude Code (configurações pessoais)
 .claude/settings.local.json
+
+# Evidências de design do OrçaPro: geradas sob demanda pelo projeto Playwright
+# `evidencias` (spec 007, research §28); só o componentes.md é versionado.
+specs/007-orcapro-mvp/evidencias/*.png
+specs/007-orcapro-mvp/evidencias/*.pdf

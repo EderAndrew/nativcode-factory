@@ -77,8 +77,8 @@ function pacoteWeb(texto = "versao") {
   ]);
 }
 
-/** Conteúdo mínimo do ReciboJá (spec 006, contracts/publicacao.md). */
-function pacoteReciboja(texto = "versao") {
+/** Conteúdo mínimo do ReciboJá e do OrçaPro (specs 006 e 007, contracts/publicacao.md). */
+function pacoteComPaginasLegais(texto = "versao") {
   return tarGz([
     { nome: "./", pasta: true },
     { nome: "./index.html", conteudo: `<!doctype html>${texto}` },
@@ -184,7 +184,9 @@ function ambiente(t) {
   }
 
   const pacotePadrao = (unidade, c) =>
-    unidade === "site-api" ? pacoteApi() : unidade === "reciboja" ? pacoteReciboja(c) : pacoteWeb(c);
+    unidade === "site-api" ? pacoteApi() : ["reciboja", "orcapro"].includes(unidade)
+        ? pacoteComPaginasLegais(c)
+        : pacoteWeb(c);
 
   function publicar(unidade, c, pacote = pacotePadrao(unidade, c)) {
     const r1 = receber(unidade, c, pacote);
@@ -377,6 +379,25 @@ for (const [descricao, entradas, unidade] of [
       { nome: "termos/index.html", conteudo: "x" },
     ],
     "reciboja",
+  ],
+  ["orcapro só com index.html (pacote do precifica)", [{ nome: "index.html", conteudo: "x" }], "orcapro"],
+  [
+    "orcapro sem privacidade/index.html",
+    [
+      { nome: "index.html", conteudo: "x" },
+      { nome: "404.html", conteudo: "x" },
+      { nome: "termos/index.html", conteudo: "x" },
+    ],
+    "orcapro",
+  ],
+  [
+    "orcapro sem 404.html",
+    [
+      { nome: "index.html", conteudo: "x" },
+      { nome: "privacidade/index.html", conteudo: "x" },
+      { nome: "termos/index.html", conteudo: "x" },
+    ],
+    "orcapro",
   ],
   ["site-api sem node_modules", [{ nome: "package.json", conteudo: "{}" }, { nome: "src/servidor.ts", conteudo: "" }], "site-api"],
 ]) {
@@ -571,6 +592,33 @@ test("reciboja: unidade aceita; receber, ativar, reverter e estado, sem pm2 nem 
   for (const outra of ["site", "site-api", "precifica"]) assert.equal(amb.noAr(outra), null);
 });
 
+test("orcapro: unidade aceita; receber, ativar, reverter e estado, sem pm2 nem saúde (spec 007)", (t) => {
+  const amb = ambiente(t);
+  amb.saude.responder(503);
+  amb.publicar("reciboja", commit(9));
+  amb.publicar("orcapro", commit(1));
+  amb.publicar("orcapro", commit(2));
+  assert.equal(amb.noAr("orcapro"), `releases/${commit(2)}`);
+  const versao = path.join(amb.raiz, "orcapro", "releases", commit(2));
+  for (const arquivo of ["index.html", "404.html", "privacidade/index.html", "termos/index.html", "fontes/Inter-Regular.ttf"]) {
+    assert.ok(fs.statSync(path.join(versao, arquivo)).isFile(), arquivo);
+  }
+
+  const r = amb.rodar(["reverter", "orcapro"]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(amb.noAr("orcapro"), `releases/${commit(1)}`);
+  assert.match(amb.historico("orcapro").at(-1), new RegExp(`^${DATA} reverter orcapro ${commit(1)} anterior=${commit(2)} ok$`));
+
+  const estado = JSON.parse(amb.rodar(["estado", "orcapro"]).stdout);
+  assert.deepEqual(Object.keys(estado), ["orcapro"]);
+  assert.equal(estado.orcapro.no_ar, commit(1));
+  assert.deepEqual(amb.chamadasPm2(), [], "sem pm2");
+  assert.deepEqual(amb.saude.pedidos(), [], "sem saúde do serviço");
+  // As outras unidades não foram tocadas (o ReciboJá continua na mesma versão).
+  for (const outra of ["site", "site-api", "precifica"]) assert.equal(amb.noAr(outra), null);
+  assert.equal(amb.noAr("reciboja"), `releases/${commit(9)}`);
+});
+
 // ------------------------------------------------------------ reverter (T028) ---
 
 test("reverter sem commit: volta à anterior da última ativação e registra o evento", (t) => {
@@ -734,7 +782,8 @@ test("estado: JSON do contrato, inclusive sem nada publicado", (t) => {
   const vazio = amb.rodar(["estado"]);
   assert.equal(vazio.status, 0, vazio.stderr);
   const inicial = JSON.parse(vazio.stdout);
-  assert.deepEqual(Object.keys(inicial).sort(), ["precifica", "reciboja", "site", "site-api"]);
+  assert.deepEqual(Object.keys(inicial).sort(), ["orcapro", "precifica", "reciboja", "site", "site-api"]);
+  assert.deepEqual(inicial.orcapro, { no_ar: null, desde: null, anterior: null, guardadas: [] });
   assert.deepEqual(inicial.reciboja, { no_ar: null, desde: null, anterior: null, guardadas: [] });
   assert.deepEqual(inicial.site, { no_ar: null, desde: null, anterior: null, guardadas: [] });
 

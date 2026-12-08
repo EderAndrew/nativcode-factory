@@ -45,6 +45,7 @@ function ancorasComSegredos() {
 
 test("o workflow tem os jobs esperados", () => {
   assert.deepEqual(Object.keys(jobs()).sort(), [
+    "publicar-orcapro",
     "publicar-precifica",
     "publicar-reciboja",
     "publicar-site",
@@ -139,10 +140,10 @@ test("publicar-reciboja: igual ao publicar-precifica, no ambiente production e g
   assert.match(job, /inputs\.unidade == 'todas' \|\| inputs\.unidade == 'reciboja'/);
 });
 
-test("workflow_dispatch e reverter aceitam reciboja", () => {
-  assert.match(texto, /^ {8}options: \[todas, site, site-api, precifica, reciboja\]$/m);
+test("workflow_dispatch e reverter aceitam reciboja e orcapro", () => {
+  assert.match(texto, /^ {8}options: \[todas, site, site-api, precifica, reciboja, orcapro\]$/m);
   const pedido = passoCom(jobs().reverter, "name: Pedido");
-  assert.match(pedido, /site \| site-api \| precifica \| reciboja\) ;;/);
+  assert.match(pedido, /site \| site-api \| precifica \| reciboja \| orcapro\) ;;/);
 });
 
 test("verificar: E2E, shellcheck, pacote e artefato do reciboja", () => {
@@ -151,10 +152,37 @@ test("verificar: E2E, shellcheck, pacote e artefato do reciboja", () => {
   for (const filtro of ["site-web", "precifica-web", "reciboja-web"]) {
     assert.match(e2e, new RegExp(`--filter=@nativcode/${filtro}\\b`), filtro);
   }
-  assert.match(verificar, /shellcheck[^\n]*infra\/servidor\/visitas-reciboja\.sh/);
+  assert.match(verificar, /^ +run: shellcheck infra\/servidor\/visitas\.sh$/m);
   assert.match(
     verificar,
     /node infra\/ci\/empacotar\.mjs reciboja apps\/reciboja\/web\/out "\$P\/reciboja\/reciboja\.tar\.gz"/,
   );
   assert.match(verificar, /name: pacote-reciboja\n {10}path: \$\{\{ runner\.temp \}\}\/pacotes\/reciboja\//);
+});
+
+// -------------------------------------------------------- OrçaPro (spec 007, T075) ---
+
+test("publicar-orcapro: igual ao publicar-reciboja, no ambiente production e grupo próprio", () => {
+  const job = jobs()["publicar-orcapro"];
+  assert.ok(job, "job publicar-orcapro ausente");
+  assert.match(job, /^ {4}needs: verificar$/m);
+  assert.match(job, /^ {4}environment: production$/m);
+  assert.match(job, /^ {6}group: producao-orcapro$/m);
+  assert.match(job, /^ {6}cancel-in-progress: false$/m);
+  assert.match(job, /^ {6}UNIDADE: orcapro$/m);
+  assert.match(job, /^ {4}steps: \*passos-de-publicacao$/m);
+  assert.match(job, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(job, /inputs\.unidade == 'todas' \|\| inputs\.unidade == 'orcapro'/);
+});
+
+test("verificar: E2E, pacote e artefato do orcapro; o script antigo de visitas saiu", () => {
+  const verificar = jobs().verificar;
+  const e2e = passoCom(verificar, "name: E2E");
+  assert.match(e2e, /--filter=@nativcode\/orcapro-web\b/);
+  assert.match(
+    verificar,
+    /node infra\/ci\/empacotar\.mjs orcapro apps\/orcapro\/web\/out "\$P\/orcapro\/orcapro\.tar\.gz"/,
+  );
+  assert.match(verificar, /name: pacote-orcapro\n {10}path: \$\{\{ runner\.temp \}\}\/pacotes\/orcapro\//);
+  assert.doesNotMatch(texto, /visitas-reciboja/);
 });

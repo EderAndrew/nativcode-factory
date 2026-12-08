@@ -2,7 +2,7 @@
 // Verificação depois de publicar, de fora do servidor (spec 005, research §12;
 // contracts/cabecalhos.md "Endereços" e "Certificado").
 //
-//   node infra/ci/smoke.mjs <site|site-api|precifica|reciboja>
+//   node infra/ci/smoke.mjs <site|site-api|precifica|reciboja|orcapro>
 //
 // Confere, para a unidade, status, Content-Type e um texto esperado de cada página, a
 // página 404 do próprio app num endereço inexistente, a saúde do serviço de envio e o
@@ -13,15 +13,15 @@
 // SMOKE_TENTATIVAS (3) tentativas, com SMOKE_INTERVALO_MS (5000) entre elas. Não envia
 // mensagem pelo formulário (FR-013). Só imprime endereços públicos e resultados. Toda
 // requisição leva `User-Agent: nativcode-smoke/1` (spec 006, research §17): o Nginx do
-// ReciboJá a marca como robô e ela não conta como visita.
+// ReciboJá e o do OrçaPro a marcam como robô e ela não conta como visita.
 //
 // SMOKE_FALHAR=<unidade> (variável do ambiente `production`, só para o teste de rollback,
 // quickstart §2): a unidade nomeada procura um texto que não existe e falha.
 //
 // Só para os testes: SMOKE_BASE_SITE, SMOKE_BASE_WWW, SMOKE_BASE_PRECIFICA,
-// SMOKE_BASE_RECIBOJA, SMOKE_BASE_HTTP_SITE, SMOKE_BASE_HTTP_WWW,
-// SMOKE_BASE_HTTP_PRECIFICA, SMOKE_BASE_HTTP_RECIBOJA (bases dos endereços) e
-// SMOKE_AGORA (relógio, ISO 8601).
+// SMOKE_BASE_RECIBOJA, SMOKE_BASE_ORCAPRO, SMOKE_BASE_HTTP_SITE, SMOKE_BASE_HTTP_WWW,
+// SMOKE_BASE_HTTP_PRECIFICA, SMOKE_BASE_HTTP_RECIBOJA, SMOKE_BASE_HTTP_ORCAPRO (bases
+// dos endereços) e SMOKE_AGORA (relógio, ISO 8601).
 //
 // Códigos: 0 passou; 1 falhou em todas as tentativas; 2 pedido recusado.
 import { randomBytes } from "node:crypto";
@@ -44,10 +44,12 @@ const base = {
   www: process.env.SMOKE_BASE_WWW || "https://www.nativcode.com.br",
   precifica: process.env.SMOKE_BASE_PRECIFICA || "https://precifica.nativcode.com.br",
   reciboja: process.env.SMOKE_BASE_RECIBOJA || "https://reciboja.nativcode.com.br",
+  orcapro: process.env.SMOKE_BASE_ORCAPRO || "https://orcapro.nativcode.com.br",
   httpSite: process.env.SMOKE_BASE_HTTP_SITE || "http://nativcode.com.br",
   httpWww: process.env.SMOKE_BASE_HTTP_WWW || "http://www.nativcode.com.br",
   httpPrecifica: process.env.SMOKE_BASE_HTTP_PRECIFICA || "http://precifica.nativcode.com.br",
   httpReciboja: process.env.SMOKE_BASE_HTTP_RECIBOJA || "http://reciboja.nativcode.com.br",
+  httpOrcapro: process.env.SMOKE_BASE_HTTP_ORCAPRO || "http://orcapro.nativcode.com.br",
 };
 
 /** contracts/cabecalhos.md "Cabeçalhos em toda resposta dos dois domínios". */
@@ -111,6 +113,20 @@ const CONFERENCIAS = {
     certificados: [base.reciboja],
     redirecionamentos: [{ de: base.httpReciboja, para: base.reciboja }],
   },
+  // spec 007, contracts/publicacao.md "Smoke test": o mesmo padrão do ReciboJá.
+  orcapro: {
+    paginas: [
+      { base: base.orcapro, caminho: "/", status: 200, tipo: HTML, textos: ["Orçamentos profissionais, sem complicação."] },
+      { base: base.orcapro, caminho: "/privacidade/", status: 200, tipo: HTML, textos: ["Privacidade"] },
+      { base: base.orcapro, caminho: "/termos/", status: 200, tipo: HTML, textos: ["Termos de uso"] },
+      // A 404 do app; a 404 genérica do Nginx (ou a de outro app) não tem o nome.
+      { base: base.orcapro, caminho: inexistente, status: 404, tipo: HTML, textos: ["OrçaPro"] },
+      // A fonte que o PDF carrega na hora de gerar: sem ela, não há orçamento em PDF.
+      { base: base.orcapro, caminho: "/fontes/Inter-Regular.ttf", status: 200, tipo: "", textos: [] },
+    ],
+    certificados: [base.orcapro],
+    redirecionamentos: [{ de: base.httpOrcapro, para: base.orcapro }],
+  },
 };
 
 function inteiro(nome, padrao, minimo) {
@@ -123,7 +139,7 @@ function inteiro(nome, padrao, minimo) {
 
 function recusar(mensagem) {
   console.error(`smoke: pedido recusado: ${mensagem}`);
-  console.error("uso: smoke.mjs <site|site-api|precifica|reciboja>");
+  console.error("uso: smoke.mjs <site|site-api|precifica|reciboja|orcapro>");
   process.exit(2);
 }
 
