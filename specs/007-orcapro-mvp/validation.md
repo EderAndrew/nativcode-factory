@@ -2030,13 +2030,27 @@ orcapro.nativcode.com.br`: "all simulated renewals succeeded".
   smoke orcapro: ok
   ```
 
-### T084 — Rollback de verificação (pendente) e levantamento "depois"
+### T084 — Rollback de verificação e levantamento "depois" (2026-12-08)
 
-- Rollback (passo 11): pendente. Ele precisa de duas versões guardadas do `orcapro`, e
-  hoje só existe a primeira publicação. Fica para o próximo commit que mude o OrçaPro.
-- Levantamento "depois" (passo 12), comparado com o "antes": só mudaram a data, o hash
+- **Segunda versão**: o merge do PR #28 (`914b422`, run `47982582518`) mudou
+  `apps/orcapro/web/README.md` e publicou uma nova versão do `orcapro`. O servidor passou
+  a guardar duas: `914b422` (no ar) e `929fed0` (anterior).
+- **Antes**: `site=b56efe1 site-api=68b4a74 precifica=68b4a74 reciboja=68b4a74
+orcapro=914b422` (`publicar.mjs estado`).
+- **`reverter orcapro`**, sem versão (run `47985363430`): só o job `reverter` rodou, com
+  smoke `success` (`smoke orcapro: ok`). Depois: `orcapro=929fed0`, as outras unidades
+  nas mesmas versões.
+- **`publicar orcapro`** (run `47985504000`): `verificar` e `publicar-orcapro` com
+  `success`, os outros `publicar-*` pulados; `smoke orcapro: ok`. Depois:
+  `orcapro=914b422` de novo, as outras unidades nas mesmas versões.
+- **Visitas e registro sem IP**: `visitas.sh orcapro 7` mostra a contagem, e a busca de
+  IPv4 nas 229 linhas do registro deu 0 (T089).
+- **Levantamento "depois"** (passo 12), comparado com o "antes": só mudaram a data, o hash
   do `nginx -T`, o `server_name` `orcapro.nativcode.com.br`, o certificado novo e a
   memória. Nenhuma outra diferença.
+
+SC-016 atendido: a unidade foi publicada e revertida sem republicar nem afetar as outras,
+com smoke test em produção.
 
 ### T085 — OrçaPro no registro de produtos do site (2026-12-08)
 
@@ -2224,10 +2238,10 @@ nos projetos `celular` (320 px), `celular-390` e `computador`, com axe (WCAG 2.2
 | SC-013   | NFR-021                                                                                        | ok           |
 | SC-014   | exportação estática, sem backend nem banco                                                     | ok           |
 | SC-015   | unit e E2E por cenário crítico (tabelas acima)                                                 | ok           |
-| SC-016   | publicação sem afetar as outras unidades (T083); rollback de verificação na T084               | **pendente** |
+| SC-016   | publicação (T083) e rollback de verificação (T084) sem afetar as outras unidades, smoke ok     | ok           |
 | SC-017   | contagem em produção e 0 IPs no registro (T089)                                                | ok           |
 | SC-018   | card publicado depois da verificação, link conferido (T086)                                    | ok           |
 | SC-019   | E2E `us6-privacidade` (aviso de saída no Chromium, nada guardado)                              | ok           |
 
-Pendências: T084 (rollback, quando houver uma segunda versão do `orcapro`) e T090
-(verificações manuais). A T092 (Definition of Done) é do responsável.
+Pendência: T090 (verificações manuais). O rollback de verificação (T084) foi feito
+depois deste registro. A T092 (Definition of Done) é do responsável.

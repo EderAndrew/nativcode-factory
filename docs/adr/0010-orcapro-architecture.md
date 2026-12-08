@@ -166,8 +166,10 @@ Nota de evidência; as decisões acima não mudam. Saídas completas em
   busca de endereços IPv4 nas 229 linhas do registro de visitas deu 0 (SC-017).
 - **Site institucional**: card do OrçaPro publicado (PR #26, run `47964886508`), com o
   link do card e do rodapé conferidos em produção (SC-018).
-- **Pendente**: o rollback de verificação (T084), que precisa de uma segunda versão do
-  `orcapro` no servidor; e as verificações manuais (T090): leitor de tela, Safari,
-  Firefox, Android e iOS reais, Lighthouse com INP em modo timespan, tempo do PDF de 3
-  páginas no celular de referência e teste de usabilidade. Até lá, os riscos 4 e 5 não têm
-  evidência em aparelho real.
+- **Rollback de verificação** (T084): com duas versões guardadas, `reverter orcapro`
+  (run `47985363430`) voltou para `929fed0` e `publicar orcapro` (run `47985504000`)
+  trouxe `914b422` de volta, os dois com smoke ok e sem tocar nas outras unidades
+  (SC-016).
+- **Pendente** (T090, responsável): leitor de tela, Safari, Firefox, Android e iOS reais,
+  Lighthouse com INP em modo timespan, tempo do PDF de 3 páginas no celular de referência
+  e teste de usabilidade. Até lá, os riscos 4 e 5 não têm evidência em aparelho real.
