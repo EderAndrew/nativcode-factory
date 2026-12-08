@@ -146,3 +146,147 @@ files found, exiting with code 1"). Não foi acrescentado `passWithNoTests`, par
 suíte vazia nunca passe em silêncio; os testes de domínio da Phase 2 (T008–T014) são os
 primeiros, e a branch não vai para a `main` antes deles. Por isso `pnpm test` da raiz
 fica vermelho até a T008.
+
+## Phase 2: Foundational
+
+### T008–T014 — Testes do domínio escritos primeiro e vistos falhando
+
+`fracao.test.ts` (T008), `entrada.test.ts` (T009: E1–E15, códigos de erro na ordem,
+limites ±1 na última casa de cada campo), `calcular.test.ts` (T010: C1–C13, garantias
+1–11, prioridade de FR-018 e teste combinatório com 20.000 combinações sorteadas por
+gerador determinístico, com desgaste ligado e desligado, conferindo
+`C + taxas + lucro = P`, `P` mínimo e nenhum valor negativo), `formatar.test.ts` (T011,
+inclui a igualdade com `Intl` pt-BR/BRL), `resumo.test.ts` (T012), `configuracoes.test.ts`
+(T013) e `sinal.test.ts` (T014). Antes de qualquer implementação:
+
+```text
+$ pnpm exec vitest run
+       | ^
+      4| import type { Resultado } from "./tipos";
+ Test Files  7 failed (7)
+      Tests  no tests
+```
+
+(Os sete arquivos falham ao importar os módulos ainda inexistentes.)
+
+Decisões registradas nos testes, todas dentro das regras da spec e da research:
+
+- E5 (`2.500,00`) devolve o código `milhar`, como pede o caso limite "Separador de
+  milhar (`1.000`, `1.000,50`) … Cenários E4 e E5" da spec; o padrão de milhar de
+  research §4 cobre os dois.
+- Minutos acima de 59 devolvem `maximo` (o limite é 59); a interface mostra "Use de 0 a
+  59 minutos." (contracts/ui.md).
+- Com margem vazia e taxas inválidas, vale `percentuais-invalidos` (o erro antes da
+  orientação).
+
+### T015–T022 — Implementação
+
+`tipos.ts`, `fracao.ts`, `entrada.ts`, `formatar.ts`, `calcular.ts`, `resumo.ts`,
+`configuracoes.ts` e `sinal.ts` em `apps/printcost/web/src/domain/`. Detalhes:
+
+- `entrada.ts`: `REGRAS` por campo (research §4) e `CAMPOS` na ordem da tela; `1.000` é
+  milhar onde três casas não são permitidas e decimal na tarifa (seis casas).
+- `calcular.ts`: frações exatas, um arredondamento antes de `C`, regra do Precifica em
+  inteiros; material com dados faltando é `nao-considerado`/`vazio` só internamente (a
+  interface mostra a orientação, nunca "não considerado"; comentário em `tipos.ts`).
+- `configuracoes.ts`: `JSON.parse` sem reviver, limite de 2 KB por `TextEncoder`, lista
+  fechada de chaves, `Object.hasOwn`, objeto novo construído campo a campo.
+- `resumo.ts`: texto de contracts/ui.md com espaço normal no lugar do não separável.
+
+```text
+$ pnpm exec vitest run --reporter=verbose   (contagem por arquivo)
+  30 src/domain/calcular.test.ts
+  17 src/domain/configuracoes.test.ts
+  53 src/domain/entrada.test.ts
+  23 src/domain/formatar.test.ts
+  14 src/domain/fracao.test.ts
+   9 src/domain/resumo.test.ts
+   5 src/domain/sinal.test.ts
+ Test Files  7 passed (7)
+      Tests  151 passed (151)
+```
+
+Medição de T019 (arquivo de teste temporário, apagado depois; Node 24.23.0, máquina
+local), com `interpretarEntradas` + `calcular` do Cenário C1 com desgaste e o consumo
+variando:
+
+```text
+10.000 cálculos (interpretar + calcular): 66 ms; 6.6 µs por cálculo
+```
+
+Bem abaixo da meta de atualização ≤ 100 ms (SC-006); a medição no navegador fica para a
+T053.
+
+### T023 — Tokens e contraste
+
+`src/app/globals.css` com os tokens de research §15: valores brutos por tema,
+`light-dark()` com fallback por `prefers-color-scheme` e `data-color-scheme`, utilitários
+`@theme inline`, `accent-color` na marca, `tabular-nums` em campos e valores, anel de
+foco de 2 px na marca (destaque dentro de `.painel`) e `::selection`. O painel de
+resultado é escuro nos dois temas por cores próprias, sem `color-scheme` local (guia
+`component-specific-light-dark-theme`: não há controles nativos no painel).
+
+modern-web-guidance consultado (versão instalada `2026_11_26-0b45137d`; o CLI avisou que
+existe a `2026_12_03-43a3eefc`, não instalada nesta tarefa): `dark-mode`,
+`component-specific-light-dark-theme` e `brand-consistent-forms`. O fallback
+personalizado de checkbox do `brand-consistent-forms` não foi adotado: `accent-color` é
+aprimoramento progressivo, como no OrçaPro, e sem ele o checkbox nativo continua
+acessível com as cores do navegador.
+
+Contraste WCAG 2.x recalculado a partir do próprio `globals.css` (script em Node):
+
+| Par                               | Claro | Escuro |
+| --------------------------------- | ----- | ------ |
+| `texto` sobre `cartao`            | 17,85 | 14,33  |
+| `texto` sobre `fundo`             | 16,62 | 15,21  |
+| `texto-suave` sobre `fundo`       | 7,06  | 7,42   |
+| `texto-suave` sobre `cartao`      | 7,58  | 6,99   |
+| `marca` sobre `cartao`            | 5,47  | 9,53   |
+| `marca` sobre `fundo`             | 5,10  | 10,12  |
+| `marca-texto` sobre `marca`       | 5,47  | 7,77   |
+| `campo` sobre `cartao`            | 4,76  | 3,67   |
+| `erro` sobre `cartao`             | 6,47  | 6,41   |
+| `dica-texto` sobre `dica-fundo`   | 7,27  | 11,48  |
+| `texto` sobre `dica-fundo`        | 17,12 | 11,69  |
+| `painel-texto` sobre `painel`     | 17,06 | 19,28  |
+| `painel-texto` sobre `painel-sub` | 13,98 | 17,06  |
+| `painel-suave` sobre `painel`     | 6,96  | 7,87   |
+| `painel-suave` sobre `painel-sub` | 5,71  | 6,96   |
+| `destaque` sobre `painel`         | 12,07 | 13,64  |
+| `destaque` sobre `painel-sub`     | 9,89  | 12,07  |
+| `seg-material` sobre `cartao`     | 5,47  | 9,53   |
+| `seg-energia` sobre `cartao`      | 3,68  | 9,82   |
+| `seg-desgaste` sobre `cartao`     | 5,02  | 10,63  |
+| `seg-adicionais` sobre `cartao`   | 4,76  | 6,92   |
+| `divisoria` sobre `cartao`        | 1,23  | 1,21   |
+
+Iguais aos de research §15. Texto ≥ 4,5:1; borda de campo e segmentos ≥ 3:1;
+`divisoria` é só separação, nunca o único indicador. O hover do botão primário sublinha o
+texto em vez de mudar a cor, para não sair dos pares medidos.
+
+### T024 — Componentes base, ícones e marca
+
+`src/components/ui/` (`button.tsx` com variantes primária, secundária e fantasma e
+tamanho de ícone, 44 px; `input.tsx`; `label.tsx`; `checkbox.tsx` nativo com o rótulo
+em volta como alvo de toque), `src/lib/utils.ts` (`cn`, cópia do OrçaPro),
+`src/components/icones.tsx` (dez ícones do Lucide 0.462.0 copiados do arquivo do
+OrçaPro, com a licença ISC no topo: percentual, seta para baixo, copiar, lixeira, novo
+documento, cadeado, sol, lua, desfazer, alerta) e `src/components/marca.tsx` (camadas
+empilhadas sobre o quadrado da marca, cores pelos tokens).
+
+### T025 — Verificação da fase
+
+```text
+$ pnpm exec turbo run lint typecheck test build --filter=@nativcode/printcost-web
+@nativcode/printcost-web:test:  Test Files  7 passed (7)
+@nativcode/printcost-web:test:       Tests  151 passed (151)
+@nativcode/printcost-web:build: ✓ Compiled successfully in 3.9s
+@nativcode/printcost-web:build: csp-estatica: 4 páginas, 4 hashes
+ Tasks:    4 successful, 4 total
+
+$ pnpm --filter @nativcode/printcost-web exec playwright test
+  6 passed (1.4s)
+```
+
+Com os testes de domínio, o `pnpm test` do pacote deixa de falhar por suíte vazia
+(pendência registrada na T007).

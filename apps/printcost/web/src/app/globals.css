@@ -1,11 +1,239 @@
 @import "tailwindcss";
 
-/* Base mínima da Phase 1 (T007). Tokens semânticos dos dois temas, foco e números
-   tabulares entram na T023 (research §15). */
+/* Tokens do PrintCost (research §14–§15; UX-006, NFR-008, SC-015). Tema pelos guias
+   modern-web-guidance `dark-mode` e `component-specific-light-dark-theme`, no mesmo
+   padrão do OrçaPro:
+   1. Valores brutos de cada tema (`--*-claro`, `--*-escuro`).
+   2. Tokens com `light-dark()`, que segue o `color-scheme` da raiz.
+   3. Sem `light-dark()` (Baseline 2024): fallback por `prefers-color-scheme` e pelo
+      atributo `data-color-scheme` do `<html>` (gravado pelo script de tema, T047).
+   O painel de resultado é escuro nos dois temas por cor própria (`painel-*`), sem
+   `color-scheme` local: não tem controles nativos que precisem do esquema escuro.
+   Contraste de cada par: validation.md, T023. */
 :root {
+  --fundo-claro: #f5f7f9;
+  --fundo-escuro: #0b1120;
+  --cartao-claro: #ffffff;
+  --cartao-escuro: #111827;
+  --texto-claro: #0f172a;
+  --texto-escuro: #e5e7eb;
+  --texto-suave-claro: #475569;
+  --texto-suave-escuro: #9ca3af;
+  --marca-claro: #0f766e;
+  --marca-escuro: #2dd4bf;
+  --marca-texto-claro: #ffffff;
+  --marca-texto-escuro: #042f2e;
+  --campo-claro: #64748b;
+  --campo-escuro: #6b7280;
+  --divisoria-claro: #e2e8f0;
+  --divisoria-escuro: #1f2937;
+  --painel-claro: #0f172a;
+  --painel-escuro: #020617;
+  --painel-sub-claro: #1e293b;
+  --painel-sub-escuro: #0f172a;
+  --dica-fundo-claro: #f0fdfa;
+  --dica-fundo-escuro: #042f2e;
+  --dica-texto-claro: #115e59;
+  --dica-texto-escuro: #99f6e4;
+  --erro-claro: #b91c1c;
+  --erro-escuro: #f87171;
+  --seg-material-claro: #0f766e;
+  --seg-material-escuro: #2dd4bf;
+  --seg-energia-claro: #0891b2;
+  --seg-energia-escuro: #22d3ee;
+  --seg-desgaste-claro: #b45309;
+  --seg-desgaste-escuro: #fbbf24;
+  --seg-adicionais-claro: #64748b;
+  --seg-adicionais-escuro: #94a3b8;
+
+  /* Iguais nos dois temas (o painel é sempre escuro). */
+  --painel-texto: #f8fafc;
+  --painel-suave: #94a3b8;
+  --destaque: #5eead4;
+
+  /* A base segue o sistema; o script de tema só fixa o atributo quando há escolha salva.
+     Sem JavaScript, nada quebra. */
   color-scheme: light dark;
+
+  &[data-color-scheme="dark"] {
+    color-scheme: dark;
+  }
+  &[data-color-scheme="light"] {
+    color-scheme: light;
+  }
 }
 
-@theme {
+@supports (color: light-dark(white, black)) {
+  :root {
+    --fundo: light-dark(var(--fundo-claro), var(--fundo-escuro));
+    --cartao: light-dark(var(--cartao-claro), var(--cartao-escuro));
+    --texto: light-dark(var(--texto-claro), var(--texto-escuro));
+    --texto-suave: light-dark(
+      var(--texto-suave-claro),
+      var(--texto-suave-escuro)
+    );
+    --marca: light-dark(var(--marca-claro), var(--marca-escuro));
+    --marca-texto: light-dark(
+      var(--marca-texto-claro),
+      var(--marca-texto-escuro)
+    );
+    --campo: light-dark(var(--campo-claro), var(--campo-escuro));
+    --divisoria: light-dark(var(--divisoria-claro), var(--divisoria-escuro));
+    --painel: light-dark(var(--painel-claro), var(--painel-escuro));
+    --painel-sub: light-dark(var(--painel-sub-claro), var(--painel-sub-escuro));
+    --dica-fundo: light-dark(var(--dica-fundo-claro), var(--dica-fundo-escuro));
+    --dica-texto: light-dark(var(--dica-texto-claro), var(--dica-texto-escuro));
+    --erro: light-dark(var(--erro-claro), var(--erro-escuro));
+    --seg-material: light-dark(
+      var(--seg-material-claro),
+      var(--seg-material-escuro)
+    );
+    --seg-energia: light-dark(
+      var(--seg-energia-claro),
+      var(--seg-energia-escuro)
+    );
+    --seg-desgaste: light-dark(
+      var(--seg-desgaste-claro),
+      var(--seg-desgaste-escuro)
+    );
+    --seg-adicionais: light-dark(
+      var(--seg-adicionais-claro),
+      var(--seg-adicionais-escuro)
+    );
+  }
+}
+
+/* Fallback sem `light-dark()`: claro por padrão, escuro pela mídia e, por cima, a escolha
+   salva no `<html>`. */
+@supports not (color: light-dark(white, black)) {
+  :root,
+  :root[data-color-scheme="light"] {
+    --fundo: var(--fundo-claro);
+    --cartao: var(--cartao-claro);
+    --texto: var(--texto-claro);
+    --texto-suave: var(--texto-suave-claro);
+    --marca: var(--marca-claro);
+    --marca-texto: var(--marca-texto-claro);
+    --campo: var(--campo-claro);
+    --divisoria: var(--divisoria-claro);
+    --painel: var(--painel-claro);
+    --painel-sub: var(--painel-sub-claro);
+    --dica-fundo: var(--dica-fundo-claro);
+    --dica-texto: var(--dica-texto-claro);
+    --erro: var(--erro-claro);
+    --seg-material: var(--seg-material-claro);
+    --seg-energia: var(--seg-energia-claro);
+    --seg-desgaste: var(--seg-desgaste-claro);
+    --seg-adicionais: var(--seg-adicionais-claro);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-color-scheme="light"]) {
+      --fundo: var(--fundo-escuro);
+      --cartao: var(--cartao-escuro);
+      --texto: var(--texto-escuro);
+      --texto-suave: var(--texto-suave-escuro);
+      --marca: var(--marca-escuro);
+      --marca-texto: var(--marca-texto-escuro);
+      --campo: var(--campo-escuro);
+      --divisoria: var(--divisoria-escuro);
+      --painel: var(--painel-escuro);
+      --painel-sub: var(--painel-sub-escuro);
+      --dica-fundo: var(--dica-fundo-escuro);
+      --dica-texto: var(--dica-texto-escuro);
+      --erro: var(--erro-escuro);
+      --seg-material: var(--seg-material-escuro);
+      --seg-energia: var(--seg-energia-escuro);
+      --seg-desgaste: var(--seg-desgaste-escuro);
+      --seg-adicionais: var(--seg-adicionais-escuro);
+    }
+  }
+
+  :root[data-color-scheme="dark"] {
+    --fundo: var(--fundo-escuro);
+    --cartao: var(--cartao-escuro);
+    --texto: var(--texto-escuro);
+    --texto-suave: var(--texto-suave-escuro);
+    --marca: var(--marca-escuro);
+    --marca-texto: var(--marca-texto-escuro);
+    --campo: var(--campo-escuro);
+    --divisoria: var(--divisoria-escuro);
+    --painel: var(--painel-escuro);
+    --painel-sub: var(--painel-sub-escuro);
+    --dica-fundo: var(--dica-fundo-escuro);
+    --dica-texto: var(--dica-texto-escuro);
+    --erro: var(--erro-escuro);
+    --seg-material: var(--seg-material-escuro);
+    --seg-energia: var(--seg-energia-escuro);
+    --seg-desgaste: var(--seg-desgaste-escuro);
+    --seg-adicionais: var(--seg-adicionais-escuro);
+  }
+}
+
+/* Utilitários do Tailwind sobre os tokens (`bg-cartao`, `text-texto-suave`…). `inline`
+   mantém a referência à variável, para o `light-dark()` continuar resolvendo. */
+@theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --color-fundo: var(--fundo);
+  --color-cartao: var(--cartao);
+  --color-texto: var(--texto);
+  --color-texto-suave: var(--texto-suave);
+  --color-marca: var(--marca);
+  --color-marca-texto: var(--marca-texto);
+  --color-campo: var(--campo);
+  --color-divisoria: var(--divisoria);
+  --color-painel: var(--painel);
+  --color-painel-sub: var(--painel-sub);
+  --color-painel-texto: var(--painel-texto);
+  --color-painel-suave: var(--painel-suave);
+  --color-destaque: var(--destaque);
+  --color-dica-fundo: var(--dica-fundo);
+  --color-dica-texto: var(--dica-texto);
+  --color-erro: var(--erro);
+  --color-seg-material: var(--seg-material);
+  --color-seg-energia: var(--seg-energia);
+  --color-seg-desgaste: var(--seg-desgaste);
+  --color-seg-adicionais: var(--seg-adicionais);
+  --radius-cartao: 12px;
+}
+
+/* Cor de destaque dos controles nativos (checkbox) pelos guias `dark-mode` e
+   `brand-consistent-forms`: `accent-color` é aprimoramento progressivo (como no
+   OrçaPro); sem suporte, o navegador usa as cores dele, com o mesmo comportamento. A
+   marca tem 5,47:1 (claro) e 9,53:1 (escuro) sobre o cartão, acima dos 3:1 pedidos. */
+html {
+  background-color: var(--fundo);
+  color: var(--texto);
+  accent-color: var(--marca);
+  /* Palavras longas quebram em vez de alargar a página (WCAG 1.4.10). */
+  overflow-wrap: break-word;
+}
+
+/* Tipografia (guias `typography` e `visually-stable-font-fallbacks`). */
+body {
+  line-height: 1.5;
+  font-size-adjust: from-font;
+}
+
+/* Números alinhados nos valores e nos campos (research §14). */
+input,
+output,
+.numeros {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Foco visível: anel de 2 px na marca com afastamento de 2 px (≥ 3:1 nos dois temas,
+   research §15). No painel escuro, o anel usa o destaque. */
+:focus-visible {
+  outline: 2px solid var(--marca);
+  outline-offset: 2px;
+}
+
+.painel :focus-visible {
+  outline-color: var(--destaque);
+}
+
+::selection {
+  background-color: var(--marca);
+  color: var(--marca-texto);
 }
