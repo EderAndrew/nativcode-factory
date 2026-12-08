@@ -47,20 +47,27 @@ const PAUSA_ANUNCIO_MS = 1_000;
 
 /**
  * `role="status"` visualmente oculto: anuncia depois de 1.000 ms sem mudança e só se o
- * texto mudou desde o último anúncio. O texto da abertura não é anunciado.
+ * texto mudou desde o último anúncio. O texto da abertura não é anunciado, nem o que
+ * resulta de repor as configurações lembradas (`base` muda; research §11).
  */
-function Anuncio({ texto }: { texto: string }) {
+function Anuncio({ texto, base }: { texto: string; base: number }) {
   const [anunciado, setAnunciado] = useState("");
   const ultimo = useRef(texto);
+  const baseVista = useRef(base);
 
   useEffect(() => {
+    if (base !== baseVista.current) {
+      baseVista.current = base;
+      ultimo.current = texto;
+      return;
+    }
     const timer = setTimeout(() => {
       if (texto === ultimo.current) return;
       ultimo.current = texto;
       setAnunciado(texto);
     }, PAUSA_ANUNCIO_MS);
     return () => clearTimeout(timer);
-  }, [texto]);
+  }, [texto, base]);
 
   return (
     <div id="anuncio-resultado" role="status" className="sr-only">
@@ -141,7 +148,14 @@ function useRolavel(conteudo: unknown) {
   return { ref, rolavel };
 }
 
-export function Painel({ resultado }: { resultado: Resultado }) {
+export function Painel({
+  resultado,
+  restauracao,
+}: {
+  resultado: Resultado;
+  /** Muda quando as configurações lembradas são repostas: sem anúncio (research §11). */
+  restauracao: number;
+}) {
   const { custo, componentes, venda } = resultado;
   const ok = custo.tipo === "ok";
   const { ref, rolavel } = useRolavel(resultado);
@@ -218,7 +232,7 @@ export function Painel({ resultado }: { resultado: Resultado }) {
         </p>
       )}
 
-      <Anuncio texto={textoAnuncio(resultado)} />
+      <Anuncio texto={textoAnuncio(resultado)} base={restauracao} />
     </section>
   );
 }

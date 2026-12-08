@@ -629,3 +629,107 @@ All matched files use Prettier code style!
 ```
 
 JS inicial: 7 scripts, gzip 188,4 KB (meta ≤ 200 KB).
+
+## Phase 7: User Story 4 — Reutilizar as configurações
+
+### T039 — E2E escrito primeiro e visto falhando
+
+`e2e/us4-configuracoes.spec.ts` (16 testes por projeto): cenários 1–6 da US4; gravação a
+cada alteração válida (valor inválido mantém o último válido; dados da peça nunca vão
+para a chave); restauração sem deslocamento de layout (soma dos `layout-shift` sem
+interação desde o início do carregamento = 0), sem anúncio no `role="status"` nem em
+`#anuncio-erros` depois de 1,5 s e sem mensagem de campo; "Nova impressão" mantém as
+configurações também sem a opção; diálogo "Restaurar tudo" (foco inicial em "Cancelar",
+`Esc` e "Cancelar" não mudam nada e o foco volta ao botão, axe com o diálogo aberto,
+confirmar esvazia, desmarca o desgaste e a opção e apaga a chave); `Storage` lançando
+`SecurityError` em `getItem`, `setItem` e `removeItem`; sete conteúdos corrompidos (JSON
+inválido, não objeto, versão 2, desgaste não booleano, valor inválido, valor não texto,
+maior que 2 KB), cada um descartado sem `pageerror`.
+
+Antes da implementação (build da fase 6, Node 24.23.0):
+
+```text
+$ pnpm exec playwright test e2e/us4-configuracoes.spec.ts --project=computador
+  "unexpected": 16      # 16 de 16 falharam (sem a barra de ações)
+```
+
+"Restaurar tudo não muda o tema" fica para `tema.spec.ts` (T046), que é quando o tema
+existe.
+
+### T040 — Armazenamento e leitura/gravação
+
+- **`src/lib/armazenamento.ts`**: `armazenamentoDisponivel()` (gravação de teste em
+  `printcost-teste`, removida em seguida), `lerGuardado()`, `gravar()` e `remover()`,
+  cada um com `try`/`catch` e valor neutro na falha.
+- **`src/components/calculadora.tsx`**: estado com `lembrar`, `armazenamentoDisponivel` e
+  `restauracao`; ações `repor`, `lembrar`, `indisponivel`, `nova-impressao` e
+  `restaurar-tudo`. O hook `useConfiguracoesLembradas` lê em `useLayoutEffect` (validação
+  por `lerConfiguracoes`, já coberta por `configuracoes.test.ts`; conteúdo inválido →
+  `remover()`, campos vazios, sem mensagem) e grava em `useEffect` a cada mudança de uma
+  configuração com a opção marcada (`serializarConfiguracoes` mantém o último texto
+  válido; gravação repetida igual é ignorada; falha de gravação → opção indisponível).
+  Desmarcar e "Restaurar tudo" removem a chave. Sem exemplo ainda (T045 acrescenta a
+  condição `exemplo = false`).
+- **`src/components/resultado/painel.tsx`**: o `role="status"` recebe `base`
+  (`restauracao`); quando muda, o texto atual vira o último anunciado, sem anúncio.
+- **Altura reservada**: o painel não precisou de altura mínima. O consumo nunca é
+  guardado, então repor as configurações nunca muda o conteúdo do painel (continua na
+  orientação "Informe preço, peso e consumo…"); o CLS medido é 0. O único texto que
+  pode trocar após a hidratação, a ajuda da opção ("indisponível"), ocupa a mesma
+  célula de grade que a ajuda normal (a invisível com `visibility: hidden` e
+  `aria-hidden`), logo a altura não muda.
+
+### T041 — Barra de ações e diálogo
+
+- **`src/components/acoes.tsx`**: "Nova impressão" (secundário; limpa consumo, tempo,
+  adicionais, margem e taxas, remove "tocados" e mensagens, foca "Material consumido"),
+  "Restaurar tudo" (fantasma, abre o diálogo) e o checkbox "Lembrar configurações neste
+  dispositivo" com a ajuda de contracts/ui.md; indisponível: desabilitado e "Não é
+  possível guardar neste dispositivo. A calculadora funciona normalmente.", ligado por
+  `aria-describedby`. Fica no topo de "Sua impressão", antes das seções 01–04.
+- **`src/components/confirmar.tsx`**: `<dialog>` + `showModal()`, `aria-labelledby` no
+  `<h1>` "Restaurar tudo?", `aria-describedby` no texto, `<form method="dialog">` com
+  "Cancelar" (`autofocus`) e "Restaurar tudo"; decisão pelo `returnValue`, zerado no
+  `close`. Só existe no DOM enquanto aberto (a página mantém um único `<h1>` fora dele).
+- **`src/app/globals.css`**: `.dialogo:modal` e `.dialogo::backdrop` com
+  `overscroll-behavior: contain` (e `overflow: hidden` no fundo).
+- **`e2e/us7-dispositivos.spec.ts`**: a ordem de foco esperada passa a incluir a barra de
+  ações antes de "Preço do rolo", como em contracts/ui.md ("aviso de exemplo, barra de
+  ações do formulário, seções 01–04"); a primeira parada depois de "Pular para a
+  calculadora" agora é "Nova impressão".
+
+Modern Web Guidance (versão `2026_11_26-0b45137d`): `dialog` (modal nativo, sem `role`,
+`aria-modal` nem foco preso manual, `autofocus` na ação segura, `returnValue` zerado no
+`close`, título `<h1>`), `prevent-page-scroll-under-modal-dialog` e `checkbox` (nativo,
+`:disabled` com `cursor: not-allowed` e opacidade reduzida, rótulo de 44 px).
+
+### Verificação da fase
+
+```text
+$ pnpm exec turbo run lint --filter=@nativcode/printcost-web       # 1 successful
+$ pnpm exec turbo run typecheck --filter=@nativcode/printcost-web  # 1 successful
+$ pnpm exec turbo run test --filter=@nativcode/printcost-web
+@nativcode/printcost-web:test:  Test Files  8 passed (8)
+@nativcode/printcost-web:test:       Tests  169 passed (169)
+$ pnpm exec turbo run build --filter=@nativcode/printcost-web
+@nativcode/printcost-web:build: csp-estatica: 4 páginas, 4 hashes
+
+$ pnpm exec playwright test e2e/us4-configuracoes.spec.ts
+  48 passed (7.9s)        # 16 testes × celular, celular-390, computador
+
+$ pnpm exec turbo run lint test:e2e --filter=@nativcode/printcost-web
+@nativcode/printcost-web:test:e2e:   3 skipped      # test.skip por projeto já existentes na US7
+@nativcode/printcost-web:test:e2e:   210 passed (24.3s)
+
+$ pnpm exec prettier --check apps/printcost specs/008-printcost-mvp
+All files formatted correctly
+```
+
+A primeira rodada completa do `test:e2e` falhou em 3 testes (o de "Pular para a
+calculadora" da US7, nos três projetos: esperava "Preço do rolo" e recebeu "Nova
+impressão"); corrigido no teste como descrito em T041.
+
+`pnpm format:check` da raiz acusa `specs/006-reciboja-mvp/validation.md`, arquivo que
+esta fase não alterou (já estava assim no commit base `c1e2d68`).
+
+JS inicial: 7 scripts, gzip 189,6 KB (meta ≤ 200 KB).

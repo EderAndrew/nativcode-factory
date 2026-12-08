@@ -232,8 +232,12 @@ test.describe("cenário 4: teclado", () => {
     // Página recém-aberta: o foco sequencial começa no topo.
     const ordem = await percorrer(page);
     expect(ordem[0]).toBe("a:Pular para a calculadora");
+    // Em "Sua impressão", a barra de ações vem antes das seções 01–04 (T041).
     const esperada = [
       "a:Pular para a calculadora",
+      "button:Nova impressão",
+      "button:Restaurar tudo",
+      "lembrar",
       ...CAMPOS_ORDEM,
       "summary:Taxas comerciais (opcional)",
     ];
@@ -262,7 +266,8 @@ test.describe("cenário 4: teclado", () => {
           ?.contains(document.activeElement) ?? false,
     );
     expect(dentro).toBe(true);
-    expect(await focado(page)).toBe("precoRolo");
+    // Primeira parada do formulário: a barra de ações (contracts/ui.md).
+    expect(await focado(page)).toBe("button:Nova impressão");
   });
 
   test("seção expansível abre e fecha pelo teclado", async ({ page }) => {

@@ -1,12 +1,32 @@
 "use client";
 
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 
 import { calcular, interpretarEntradas, type Textos } from "../domain/calcular";
+import {
+  CAMPOS_CONFIGURACAO,
+  lerConfiguracoes,
+  serializarConfiguracoes,
+  type Configuracoes,
+} from "../domain/configuracoes";
 import { CAMPOS, interpretar, REGRAS } from "../domain/entrada";
 import { moeda, percentualCurto } from "../domain/formatar";
 import { arredondar } from "../domain/fracao";
 import type { CampoId, Interpretado } from "../domain/tipos";
+import {
+  armazenamentoDisponivel,
+  gravar,
+  lerGuardado,
+  remover,
+} from "../lib/armazenamento";
+import { Acoes } from "./acoes";
 import { Painel } from "./resultado/painel";
 import { SecaoAvancados } from "./secoes/avancados";
 import { DEFINICOES } from "./secoes/campos";
@@ -16,19 +36,40 @@ import { SecaoPrecificacao } from "./secoes/precificacao";
 import { MENSAGEM_TEMPO_ZERO, mensagemCampo } from "./secoes/mensagens";
 
 // Estado da calculadora (data-model.md, "EstadoCalculadora"; research §5). Só o texto de
-// cada campo, o "tocado" e a opção de desgaste vão para o estado; a interpretação, o
-// resultado e as mensagens são derivados a cada render.
+// cada campo, o "tocado", a opção de desgaste e os controles de "lembrar" vão para o
+// estado; a interpretação, o resultado e as mensagens são derivados a cada render.
 
 type Estado = {
   readonly textos: Textos;
   readonly tocados: Readonly<Record<CampoId, boolean>>;
   readonly desgasteAtivo: boolean;
+  readonly lembrar: boolean;
+  readonly armazenamentoDisponivel: boolean;
+  /** Conta as reposições das configurações lembradas (o painel não as anuncia). */
+  readonly restauracao: number;
 };
 
 type Acao =
   | { tipo: "digitar"; campo: CampoId; texto: string }
   | { tipo: "tocar"; campo: CampoId }
-  | { tipo: "desgaste"; ativo: boolean };
+  | { tipo: "desgaste"; ativo: boolean }
+  | { tipo: "repor"; configuracoes: Configuracoes }
+  | { tipo: "lembrar"; ativo: boolean }
+  | { tipo: "indisponivel" }
+  | { tipo: "nova-impressao" }
+  | { tipo: "restaurar-tudo" };
+
+/** Dados da impressão: limpos por "Nova impressão" e nunca guardados (FR-014). */
+const CAMPOS_IMPRESSAO = [
+  "consumo",
+  "horas",
+  "minutos",
+  "maoDeObra",
+  "embalagem",
+  "outros",
+  "margem",
+  "taxas",
+] as const satisfies readonly CampoId[];
 
 const todos = <T,>(valor: T) =>
   Object.fromEntries(CAMPOS.map((c) => [c, valor])) as Record<CampoId, T>;
@@ -37,6 +78,9 @@ const INICIAL: Estado = {
   textos: todos(""),
   tocados: todos(false),
   desgasteAtivo: false,
+  lembrar: false,
+  armazenamentoDisponivel: true,
+  restauracao: 0,
 };
 
 const mensagemDoTexto = (campo: CampoId, texto: string) =>
@@ -62,7 +106,101 @@ function reducer(estado: Estado, acao: Acao): Estado {
     case "desgaste":
       // Só a opção muda: os textos do desgaste ficam guardados (Cenário C12).
       return { ...estado, desgasteAtivo: acao.ativo };
+    case "repor":
+      // Configurações lembradas, já validadas; sem "tocados", logo sem mensagens.
+      return {
+        ...estado,
+        textos: { ...estado.textos, ...acao.configuracoes.campos },
+        desgasteAtivo: acao.configuracoes.desgaste,
+        lembrar: true,
+        restauracao: estado.restauracao + 1,
+      };
+    case "lembrar":
+      return { ...estado, lembrar: acao.ativo };
+    case "indisponivel":
+      return { ...estado, lembrar: false, armazenamentoDisponivel: false };
+    case "nova-impressao": {
+      const limpos = Object.fromEntries(CAMPOS_IMPRESSAO.map((c) => [c, ""]));
+      return {
+        ...estado,
+        textos: { ...estado.textos, ...limpos },
+        tocados: todos(false),
+      };
+    }
+    case "restaurar-tudo":
+      return {
+        ...INICIAL,
+        armazenamentoDisponivel: estado.armazenamentoDisponivel,
+        restauracao: estado.restauracao,
+      };
   }
+}
+
+/**
+ * Configurações lembradas (research §11; data-model.md, "Configuracoes"). Lê logo após a
+ * hidratação, antes da pintura (`useLayoutEffect`): o HTML exportado já mostrou os campos
+ * vazios; conteúdo inválido apaga a chave sem mensagem (US4, cenário 6). Com a opção
+ * marcada, grava a cada alteração válida de uma configuração; um texto inválido mantém
+ * o último válido. Desmarcar e "Restaurar tudo" removem a chave (por `esquecer`).
+ */
+function useConfiguracoesLembradas(
+  estado: Estado,
+  despachar: (acao: Acao) => void,
+) {
+  const gravado = useRef<Configuracoes | null>(null);
+  const ultimoTexto = useRef<string | null>(null);
+
+  useLayoutEffect(() => {
+    if (!armazenamentoDisponivel()) {
+      despachar({ tipo: "indisponivel" });
+      return;
+    }
+    const bruto = lerGuardado();
+    if (bruto === null) return;
+    const configuracoes = lerConfiguracoes(bruto);
+    if (configuracoes === null) {
+      remover();
+      return;
+    }
+    gravado.current = configuracoes;
+    ultimoTexto.current = bruto;
+    despachar({ tipo: "repor", configuracoes });
+  }, [despachar]);
+
+  const { textos, desgasteAtivo, lembrar } = estado;
+  const ativo = lembrar && estado.armazenamentoDisponivel;
+  // Os seis textos e o desgaste, numa chave estável para a dependência do efeito.
+  const atuais = JSON.stringify([
+    ...CAMPOS_CONFIGURACAO.map((c) => textos[c]),
+    desgasteAtivo,
+  ]);
+
+  useEffect(() => {
+    if (!ativo) return;
+    const lidos = JSON.parse(atuais) as [...string[], boolean];
+    const campos = Object.fromEntries(
+      CAMPOS_CONFIGURACAO.map((c, i) => [c, lidos[i]]),
+    ) as Configuracoes["campos"];
+    const texto = serializarConfiguracoes(
+      { campos, desgaste: lidos[CAMPOS_CONFIGURACAO.length] === true },
+      gravado.current,
+    );
+    if (texto === ultimoTexto.current) return;
+    if (!gravar(texto)) {
+      despachar({ tipo: "indisponivel" });
+      return;
+    }
+    gravado.current = lerConfiguracoes(texto);
+    ultimoTexto.current = texto;
+  }, [ativo, atuais, despachar]);
+
+  const esquecer = useCallback(() => {
+    remover();
+    gravado.current = null;
+    ultimoTexto.current = null;
+  }, []);
+
+  return { esquecer };
 }
 
 /**
@@ -138,12 +276,21 @@ function useAnuncioErros() {
     setTexto("");
   }, []);
 
-  return { texto, anunciar, esquecer };
+  /** "Nova impressão" e "Restaurar tudo" removem as mensagens (FR-014). */
+  const limpar = useCallback(() => {
+    anunciados.current.clear();
+    ultimo.current = null;
+    clearTimeout(timer.current);
+    setTexto("");
+  }, []);
+
+  return { texto, anunciar, esquecer, limpar };
 }
 
 export function Calculadora() {
   const [estado, despachar] = useReducer(reducer, INICIAL);
   const anuncio = useAnuncioErros();
+  const { esquecer } = useConfiguracoesLembradas(estado, despachar);
   const { textos, tocados, desgasteAtivo } = estado;
 
   const campos = interpretarEntradas(textos);
@@ -197,6 +344,24 @@ export function Calculadora() {
         <h2 id="titulo-impressao" className="text-xl font-semibold">
           Sua impressão
         </h2>
+        <Acoes
+          lembrar={estado.lembrar}
+          armazenamentoDisponivel={estado.armazenamentoDisponivel}
+          onNovaImpressao={() => {
+            despachar({ tipo: "nova-impressao" });
+            anuncio.limpar();
+            document.getElementById("consumo")?.focus();
+          }}
+          onLembrar={(ativo) => {
+            if (!ativo) esquecer();
+            despachar({ tipo: "lembrar", ativo });
+          }}
+          onRestaurarTudo={() => {
+            esquecer();
+            anuncio.limpar();
+            despachar({ tipo: "restaurar-tudo" });
+          }}
+        />
         <SecaoMaterial textos={textos} erros={erros} {...eventos} />
         <SecaoImpressao
           textos={textos}
@@ -220,7 +385,7 @@ export function Calculadora() {
           {...eventos}
         />
       </section>
-      <Painel resultado={resultado} />
+      <Painel resultado={resultado} restauracao={estado.restauracao} />
       <div id="anuncio-erros" aria-live="polite" className="sr-only">
         {anuncio.texto}
       </div>

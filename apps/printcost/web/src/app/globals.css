@@ -237,3 +237,17 @@ output,
   background-color: var(--marca);
   color: var(--marca-texto);
 }
+
+/* Diálogo "Restaurar tudo" (guias `dialog` e `prevent-page-scroll-under-modal-dialog`):
+   a rolagem dentro dele ou sobre o fundo não passa para a página. Aprimoramento
+   progressivo: onde `overscroll-behavior` não vale, `showModal()` já deixa a página
+   inerte. */
+.dialogo:modal {
+  overscroll-behavior: contain;
+}
+
+.dialogo::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgb(0 0 0 / 0.5);
+}
