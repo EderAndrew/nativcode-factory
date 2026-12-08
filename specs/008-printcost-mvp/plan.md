@@ -57,8 +57,14 @@ HTTPS.
 
 **Project Type**: aplicação web de página única, nível A.
 
-**Performance Goals**: resultado ≤ 100 ms após alteração (SC-006); JS inicial ≤ 150 KB
+**Performance Goals**: resultado ≤ 100 ms após alteração (SC-006); JS inicial ≤ 200 KB
 gzip; Lighthouse ≥ 95; LCP ≤ 2,5 s, INP ≤ 200 ms, CLS ≤ 0,1.
+
+> **Revisão da meta de JS (2026-12-08, decisão do responsável, T030)**: a meta original
+> era 150 KB. A linha de base do Next.js 16 + React 19 com Turbopack já soma ~174 KB gzip
+> sem código do produto (spec 002); a US1 mediu 185,6 KB. A meta passou a 200 KB, igual à
+> do ReciboJá e do OrçaPro, com o LCP (≤ 2,5 s) como critério de experiência. Evidências
+> em `validation.md`, T030.
 
 **Constraints**: nenhum valor em requisição, endereço ou registro; única requisição de
 uso é o sinal sem dados; 0 recursos de terceiros; 320 px sem rolagem horizontal; WCAG 2.2

@@ -382,8 +382,12 @@ ReciboJá):
 | ReciboJá              | 9       | 631,0 KB | 195,1 KB                       |
 | OrçaPro               | 10      | 649,6 KB | 200,0 KB                       |
 
-**Acima da meta de 150 KB** de research §21 e plan.md. O Precifica mediu a linha de base
-do Next.js 16 + React 19 com Turbopack em cerca de 174 KB gzip sem código do produto
-(spec 002, plan.md), então a meta não é alcançável nesta stack. O código do PrintCost
-responde por cerca de 12 KB. **Pendente de decisão do responsável**, como no Precifica
-(T062, meta revista para 210 KB com o LCP como critério). A meta não foi alterada aqui.
+Acima da meta original de 150 KB de research §21 e plan.md. O Precifica mediu a linha
+de base do Next.js 16 + React 19 com Turbopack em cerca de 174 KB gzip sem código do
+produto (spec 002, plan.md), então a meta não é alcançável nesta stack. O código do
+PrintCost responde por cerca de 12 KB.
+
+**Decisão do responsável (2026-12-08)**: meta revista para **200 KB gzip**, igual à do
+ReciboJá e do OrçaPro, com o LCP (≤ 2,5 s) como critério de experiência; plan.md
+("Performance Goals"), research §21 e a T030 foram atualizados. Com a meta revista:
+**atingida** (185,6 KB ≤ 200 KB, ~7% de folga). O LCP é medido na T055.

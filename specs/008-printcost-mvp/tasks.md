@@ -103,7 +103,7 @@ C5, C8, C10 e C11 (spec US1).
 - [x] T027 [US1] Implementar o estado em `apps/printcost/web/src/components/calculadora.tsx` (`useReducer`; `calcular` a cada render; tocados por campo com `blur` e pausa de 1.000 ms; região `aria-live` de erros preenchida 500 ms após o `blur`; research §5; `data-model.md` EstadoCalculadora.precoRolo, EstadoCalculadora.pesoRolo, EstadoCalculadora.consumo, EstadoCalculadora.horas, EstadoCalculadora.minutos, EstadoCalculadora.potencia, EstadoCalculadora.tarifa, Campo.tocado)
 - [x] T028 [US1] Implementar `apps/printcost/web/src/components/secoes/campo-numerico.tsx` (rótulo, unidade e ajuda por `aria-describedby`, `inputmode`, mensagem de contracts/ui.md, "Mensagens de campo") e as seções 01 Material e 02 Impressão (`<fieldset>` do tempo) em `apps/printcost/web/src/components/secoes/` (guias `forms`, `validate-input-after-interaction`, `accessible-error-announcement`)
 - [x] T029 [US1] Implementar o painel `apps/printcost/web/src/components/resultado/painel.tsx` com custo total em destaque, lista de componentes (valor, kWh, "não considerado: motivo"), estados e orientação de FR-018, indicação "Atualizado" (`aria-hidden`) e `role="status"` com anúncio após 1.000 ms estáveis (research §6; `data-model.md` Componente.estado, Componente.motivo, Resultado.custo)
-- [x] T030 [US1] Compor em `apps/printcost/web/src/app/page.tsx` com `apps/printcost/web/src/components/cabecalho.tsx`, abertura e `apps/printcost/web/src/components/rodape.tsx` (contracts/ui.md, "Estrutura e ordem de foco"); rodar T026 até passar; lint, typecheck, test, build, `test:e2e`; medir JS inicial (soma dos scripts de `out/index.html`, meta ≤ 150 KB gzip) e registrar em `validation.md`
+- [x] T030 [US1] Compor em `apps/printcost/web/src/app/page.tsx` com `apps/printcost/web/src/components/cabecalho.tsx`, abertura e `apps/printcost/web/src/components/rodape.tsx` (contracts/ui.md, "Estrutura e ordem de foco"); rodar T026 até passar; lint, typecheck, test, build, `test:e2e`; medir JS inicial (soma dos scripts de `out/index.html`, meta ≤ 200 KB gzip, revista de 150 KB pelo responsável em 2026-12-08) e registrar em `validation.md`
 
 **Checkpoint**: MVP funcional — custo de produção de uma peça.
 
@@ -197,7 +197,7 @@ configurações lembradas (spec US6).
 - [ ] T052 [P] Metadados e arquivos em `apps/printcost/web/src/app/` (`metadados.ts` e `layout.tsx` com título, descrição, canônica e Open Graph de research §20; `robots.ts`, `sitemap.ts`, `not-found.tsx`, `icon.svg`, `apple-icon.png`, `opengraph-image.png` derivados da marca; dados estruturados `WebApplication`) e `apps/printcost/web/e2e/paginas.spec.ts` (404, metadados, canônica, um único `<h1>`, axe)
 - [ ] T053 [P] Escrever `apps/printcost/web/e2e/csp.spec.ts` (nenhuma violação de CSP no fluxo completo) e `apps/printcost/web/e2e/desempenho.spec.ts` (CPU 4×: tempo entre a digitação e o novo custo ≤ 100 ms; SC-006)
 - [ ] T054 **(responsável)** Revisar a página nos dois temas (1440 e 390 px) contra a referência visual e as "Diferenças deliberadas" da spec; registrar a aprovação ou os ajustes pedidos em `validation.md` antes de qualquer publicação
-- [ ] T055 Verificação: lint, typecheck, test, build, `test:e2e` completo do app nos três projetos; JS inicial; registrar em `validation.md`
+- [ ] T055 Verificação: lint, typecheck, test, build, `test:e2e` completo do app nos três projetos; JS inicial (≤ 200 KB gzip) e LCP pelo Lighthouse em celular simulado (≤ 2,5 s, critério da meta de JS revista; plan.md); registrar em `validation.md`
 
 ---
 

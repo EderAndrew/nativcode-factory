@@ -337,8 +337,9 @@ $uri $status $printcost_robo`), em `/var/log/nginx/printcost/visitas.log`, com
 
 ## §21 Desempenho (NFR-001, SC-006)
 
-- JS inicial ≤ **150 KB gzip** (scripts de `out/index.html`; o OrçaPro tem jsPDF fora do
-  inicial e fica perto de 200 KB, o PrintCost não tem documento). Lighthouse ≥ 95;
+- JS inicial ≤ **200 KB gzip** (scripts de `out/index.html`). A meta original de 150 KB
+  foi revista pelo responsável em 2026-12-08 (T030): a linha de base do Next.js 16 +
+  React 19 já soma ~174 KB gzip; o LCP é o critério de experiência. Lighthouse ≥ 95;
   LCP ≤ 2,5 s, INP ≤ 200 ms, CLS ≤ 0,1 (as configurações são repostas logo após a
   hidratação, com altura reservada no painel, §11; CLS medido).
 - `calcular` é constante no tamanho da entrada; atualização ≤ 100 ms medida por teste
