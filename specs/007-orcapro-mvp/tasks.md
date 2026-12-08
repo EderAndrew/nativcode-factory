@@ -281,8 +281,8 @@ pergunta (spec US10).
 - [x] T079 [P] Criar `infra/nginx/orcapro.nativcode.com.br.conf` (cópia autocontida do modelo do ReciboJá) e `infra/servidor/logrotate-orcapro`
 - [x] T080 Atualizar `.github/workflows/principal.yml` (E2E do OrçaPro no `verificar`, `shellcheck infra/servidor/visitas.sh`, pacote e artefato `pacote-orcapro`, job `publicar-orcapro` com grupo `producao-orcapro`, opções no `workflow_dispatch` e no `reverter`) com as actions fixadas pelo SHA (ADR 0003); `node --test "infra/**/*.test.mjs"` verde
 - [x] T081 Atualizar `infra/README.md` (seção do OrçaPro com os passos 1–12 de contracts/publicacao.md, cada um com fazer, conferir e desfazer; comando `visitas.sh` para as duas unidades); registrar em `validation.md`
-- [ ] T082 **(responsável)** Preparar o servidor: passos 1–9 de contracts/publicacao.md (levantamento, DNS, pasta, `publicar.mjs` novo com SHA-256, certificado, pasta de registros, Nginx com `nginx -t`, logrotate, troca do script de visitas); colar as saídas e registrá-las em `validation.md`
-- [ ] T083 **(responsável)** Abrir o PR, conferir o `verificar` verde, fazer o merge e a primeira publicação (`workflow_dispatch` com `orcapro`); registrar o resultado do job e do smoke em `validation.md`
+- [x] T082 **(responsável)** Preparar o servidor: passos 1–9 de contracts/publicacao.md (levantamento, DNS, pasta, `publicar.mjs` novo com SHA-256, certificado, pasta de registros, Nginx com `nginx -t`, logrotate, troca do script de visitas); colar as saídas e registrá-las em `validation.md`
+- [x] T083 **(responsável)** Abrir o PR, conferir o `verificar` verde, fazer o merge e a primeira publicação (`workflow_dispatch` com `orcapro`); registrar o resultado do job e do smoke em `validation.md`
 - [ ] T084 **(responsável)** Rollback de verificação (`reverter orcapro`, depois `publicar orcapro`), confirmando que as outras unidades não mudaram; `sudo bash visitas.sh orcapro 7` e conferência de que o registro não tem IP; levantamento depois; registrar em `validation.md` (SC-016, SC-017)
 
 ---

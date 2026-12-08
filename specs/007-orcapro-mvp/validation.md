@@ -1949,16 +1949,91 @@ Os textos que o smoke procura estão no `out/` do build atual:
   acusa só `specs/006-reciboja-mvp/validation.md`, que já estava assim antes desta fase
   (sem alteração aqui).
 
-### T082 — Preparação do servidor (em andamento)
+### T082 — Preparação do servidor (concluída em 2026-12-08)
 
-Servidor: o mesmo VPS da Hostinger (KVM 2) das outras unidades.
+Servidor: o mesmo VPS da Hostinger (KVM 2) das outras unidades. Passos executados por
+SSH de administrador, liberado pelo responsável, com os arquivos de `infra/` da `main`
+(merge do PR #23, `68b4a74`) em `/tmp/nativcode-infra`. Sem IP, chave, e-mail nem nomes
+do outro sistema.
+
+- **Passo 1 (levantamento "antes")**:
+
+  ```text
+  # head -n 1 ~/levantamento-antes-orcapro.txt
+  # levantamento — 2026-12-08T00:27:32Z
+  # grep -c '^## ' ~/levantamento-antes-orcapro.txt
+  9
+  ```
 
 - **Passo 2 (DNS), 2026-12-07**: registro `A` `orcapro` criado pelo responsável e
-  conferido com `dig` (o IPv4 não é registrado aqui):
+  conferido com `dig`:
 
   ```text
   $ dig +short orcapro.nativcode.com.br A      # o mesmo IPv4 de reciboja e precifica
   $ dig +short orcapro.nativcode.com.br AAAA   # vazio
   ```
 
-- Passos 1 e 3–9: pendentes.
+- **Passo 3 (pasta)**: `nativcode:nativcode 755 /srv/nativcode/orcapro`.
+- **Passo 4 (`publicar.mjs`)**: SHA-256 igual no computador e no servidor,
+  `83189d1ad1b66f29c657494ee43f2545e9501e908caab9b94da65135d8cd5b51`. O `estado` passou a
+  mostrar `"orcapro": { "no_ar": null, "desde": null, "anterior": null, "guardadas": [] }`,
+  e as outras quatro unidades continuaram em `68b4a74` (as mesmas de antes da troca).
+- **Passo 5 (certificado)**: `server` temporário da porta 80 com `nginx -t` ok; `certbot
+certonly --webroot` emitiu `orcapro.nativcode.com.br` (válido até 2027-03-07). A lista
+  de `certbot certificates` só ganhou o novo. `certbot renew --dry-run --cert-name
+orcapro.nativcode.com.br`: "all simulated renewals succeeded".
+- **Passo 6 (pasta de registros)**: `root:adm 755 /var/log/nginx/orcapro`.
+- **Passo 7 (Nginx)**: `nginx -t` ok e reload. O hash do `nginx -T` mudou, e a lista de
+  arquivos só trocou o `server` temporário pelo do OrçaPro:
+
+  ```text
+  < # configuration file /etc/nginx/conf.d/nativcode-acme-orcapro.conf:
+  > # configuration file /etc/nginx/sites-enabled/orcapro.nativcode.com.br.conf:
+  ```
+
+  `open_file_cache` não está ativo. De fora: `http://orcapro.nativcode.com.br/x?y=1` →
+  `301` para `https://orcapro.nativcode.com.br/x?y=1`; `https://orcapro.nativcode.com.br/`
+  → `404` (antes da primeira publicação) com `Strict-Transport-Security` e
+  `X-Frame-Options: DENY`. Site, Precifica e ReciboJá com `200`; os domínios do outro
+  sistema com o mesmo status de sempre. Registro de visitas sem IP:
+  `2026-12-08T00:37:51+00:00 HEAD /404.html 404 1`.
+
+- **Passo 8 (logrotate)**: `logrotate -d` do arquivo novo mostra
+  `/var/log/nginx/orcapro/visitas.log weekly (53 rotations)` sem `error:`; o
+  `logrotate -d /etc/logrotate.conf` não mostra `error:` nem `duplicate`.
+- **Passo 9 (script de visitas)**: `diff` entre `visitas-reciboja.sh 7` e
+  `visitas.sh reciboja 7` (sem a primeira linha) vazio; `visitas.sh orcapro 7` só com o
+  cabeçalho; `visitas.sh precifica` mostra o uso e sai com código 2. Cópia antiga
+  apagada.
+
+### T083 — Merge e primeira publicação (2026-12-08)
+
+- PR #23: o `verificar` reprovou três vezes antes do merge. Correções: `visitas.sh` sem
+  `A && B || C` (shellcheck SC2015); `text-rendering: geometricPrecision` na folha da
+  prévia (no Chromium do Linux o hinting arredondava a largura das letras e as linhas
+  passavam da medida do PDF); o `retrato` do `us7-arquivo` espera a prévia e a
+  personalização, que chegam por `lazy()`. Depois disso, `verificar` verde e merge
+  (`68b4a74`).
+- O merge aconteceu antes dos passos no servidor: `publicar-orcapro` falhou com
+  `pedido recusado (código 2)` (`publicar.mjs` antigo), e as outras quatro unidades
+  foram publicadas normalmente.
+- Com o T082 pronto, o merge do PR #24 (`929fed0`) fez a primeira publicação. Run
+  `47955578609`: `verificar`, `publicar-site`, `publicar-site-api`, `publicar-precifica`,
+  `publicar-reciboja` e `publicar-orcapro` com `success`. Smoke de fora:
+
+  ```text
+  $ node infra/ci/smoke.mjs orcapro
+    ok GET https://orcapro.nativcode.com.br/nao-existe-… 404 text/html, cabeçalhos, no-cache e <meta> de CSP
+    ok GET https://orcapro.nativcode.com.br/fontes/Inter-Regular.ttf 200 application/octet-stream, cabeçalhos
+    ok GET http://orcapro.nativcode.com.br/smoke-…?v=1 redireciona 301 → https://orcapro.nativcode.com.br/smoke-…?v=1
+    ok certificado de orcapro.nativcode.com.br válido até 2027-03-07 (89 dias)
+  smoke orcapro: ok
+  ```
+
+### T084 — Rollback de verificação (pendente) e levantamento "depois"
+
+- Rollback (passo 11): pendente. Ele precisa de duas versões guardadas do `orcapro`, e
+  hoje só existe a primeira publicação. Fica para o próximo commit que mude o OrçaPro.
+- Levantamento "depois" (passo 12), comparado com o "antes": só mudaram a data, o hash
+  do `nginx -T`, o `server_name` `orcapro.nativcode.com.br`, o certificado novo e a
+  memória. Nenhuma outra diferença.
