@@ -2,9 +2,9 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { kwh, moeda, percentual } from "../../domain/formatar";
-import { textoFaltam } from "../../domain/resumo";
-import type { Componente, MotivoSemPreco, Resultado } from "../../domain/tipos";
+import { moeda, percentual } from "../../domain/formatar";
+import type { MotivoSemPreco, Resultado } from "../../domain/tipos";
+import { Composicao } from "./composicao";
 
 // Área "Seu resultado" (contracts/ui.md, "Resultado"; FR-006, FR-011, FR-018). A parte
 // visual muda a cada tecla; o leitor de tela ouve só o `role="status"` próprio, depois de
@@ -26,22 +26,6 @@ const SEM_PRECO: Readonly<Record<MotivoSemPreco, string | null>> = {
   "preco-acima-limite":
     "O preço passaria de R$ 100.000.000,00. Revise margem e taxas.",
 };
-
-const NOMES: Readonly<Record<Componente["id"], string>> = {
-  material: "Material",
-  energia: "Energia",
-  desgaste: "Desgaste da impressora",
-  adicionais: "Custos adicionais",
-};
-
-/** "não considerada: falta a tarifa" (contracts/ui.md, "incompleto energia"). */
-function naoConsiderado(c: Componente): string {
-  const base = c.id === "energia" ? "não considerada" : "não considerado";
-  if (c.motivo === "incompleto" && c.faltam)
-    return `${base}: ${textoFaltam(c.faltam)}`;
-  if (c.motivo === "desabilitado") return `${base}: não incluído`;
-  return `${base}: dados não informados`;
-}
 
 /** Frase curta do anúncio (research §6). */
 export function textoAnuncio(resultado: Resultado): string {
@@ -82,27 +66,6 @@ function Anuncio({ texto }: { texto: string }) {
     <div id="anuncio-resultado" role="status" className="sr-only">
       {anunciado}
     </div>
-  );
-}
-
-function LinhaComponente({ c }: { c: Componente }) {
-  const considerado = c.estado === "considerado";
-  return (
-    <li className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2">
-      <span className="text-painel-texto">{NOMES[c.id]}</span>
-      {considerado ? (
-        <span className="numeros text-right font-semibold text-painel-texto">
-          {moeda(c.centavos ?? 0n)}
-          {c.id === "energia" ? (
-            <span className="block text-sm font-normal text-painel-suave">
-              {kwh(c.kwhCentesimos ?? 0n)}
-            </span>
-          ) : null}
-        </span>
-      ) : (
-        <span className="text-sm text-painel-suave">{naoConsiderado(c)}</span>
-      )}
-    </li>
   );
 }
 
@@ -229,20 +192,10 @@ export function Painel({ resultado }: { resultado: Resultado }) {
               {SEM_PRECO[venda.motivo]}
             </p>
           ) : null}
-          <h3
-            id="titulo-componentes"
-            className="mt-6 text-sm font-semibold text-painel-suave"
-          >
-            Componentes do custo
-          </h3>
-          <ul
-            aria-labelledby="titulo-componentes"
-            className="mt-1 divide-y divide-painel-sub"
-          >
-            {componentes.map((c) => (
-              <LinhaComponente key={c.id} c={c} />
-            ))}
-          </ul>
+          <Composicao
+            componentes={componentes}
+            custoCentavos={custo.centavos}
+          />
           <div className="mt-6 rounded-lg bg-painel-sub px-4 py-3 text-sm">
             <p className="font-semibold text-destaque">
               Seu trabalho tem valor.

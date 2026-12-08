@@ -17,6 +17,7 @@ const CAMPOS_ORDEM = [
   "minutos",
   "potencia",
   "tarifa",
+  "summary:03",
   "margem",
 ] as const;
 
@@ -29,6 +30,11 @@ const INPUTMODE: Readonly<Record<string, string>> = {
   minutos: "numeric",
   potencia: "decimal",
   tarifa: "decimal",
+  valorImpressora: "decimal",
+  vidaUtil: "decimal",
+  maoDeObra: "decimal",
+  embalagem: "decimal",
+  outros: "decimal",
   margem: "decimal",
   taxas: "decimal",
 };
@@ -60,6 +66,11 @@ async function abrirSecoes(page: Page) {
     .evaluateAll((todos) =>
       todos.forEach((d) => ((d as HTMLDetailsElement).open = true)),
     );
+  // Com o desgaste marcado, todos os campos da seção 03 ficam visíveis.
+  const desgaste = page.getByRole("checkbox", {
+    name: "Incluir desgaste da impressora",
+  });
+  if ((await desgaste.count()) > 0) await desgaste.check();
 }
 
 async function preencher(
@@ -322,7 +333,12 @@ test("alvos de toque com pelo menos 44 × 44 px", async ({ page }) => {
     .evaluateAll((todos) =>
       todos
         .map((el) => {
-          const r = el.getBoundingClientRect();
+          // O alvo do checkbox é o rótulo em volta dele (guia `checkbox`).
+          const alvo =
+            el instanceof HTMLInputElement && el.type === "checkbox"
+              ? (el.closest("label") ?? el)
+              : el;
+          const r = alvo.getBoundingClientRect();
           return { nome: el.id || el.textContent, w: r.width, h: r.height };
         })
         .filter((c) => c.w < 44 || c.h < 44),

@@ -535,3 +535,97 @@ All matched files use Prettier code style!
 JS inicial: 7 scripts, gzip 187,5 KB (meta ≤ 200 KB).
 
 Manuais (responsável, T054/T055): leitor de tela, Safari, Firefox, Android e iOS.
+
+## Phase 6: User Story 3 — Custos avançados
+
+### T036 — E2E escrito primeiro e visto falhando
+
+`e2e/us3-avancados.spec.ts` (11 testes):
+
+- cenário 1: "03 Custos avançados" recolhida, resumo "Desgaste não incluído", desgaste
+  desmarcado e os campos do desgaste ausentes;
+- cenário 2 (C1 completo): desgaste R$ 2,50, adicionais R$ 5,00, custo R$ 16,25, preço
+  R$ 27,09, lucro R$ 8,13, 30,01%; resumo "Desgaste incluído · Adicionais R$ 5,00"; axe;
+- C6: 0 h 45 min, desgaste R$ 0,38, custo R$ 1,69, preço R$ 3,38;
+- cenário 3: a orientação de estimativa é visível e é a descrição acessível do checkbox;
+- cenário 4 (C12): desmarcar esconde os campos, o desgaste fica "não considerado", custo
+  R$ 13,75, preço R$ 22,92, taxas R$ 2,29, lucro R$ 6,88, 30,02%; marcar de novo repõe
+  2500 e 5000 e o custo R$ 16,25;
+- cenário 5: mão de obra R$ 3,00 + embalagem R$ 2,00 = R$ 5,00;
+- cenário 6: vida útil 0 inválida no `blur` ("Informe um valor maior que zero.",
+  `aria-invalid`, descrição acessível) e "Corrija os campos indicados." sem custo total;
+- erro numa seção fechada (pausa de 1.000 ms) abre a seção; resumo "Revise 1 campo" e
+  "Revise 2 campos", mantido com a seção fechada;
+- composição: título "Para onde vai cada real?", lista com 49%, 5%, 15% e 31% no C1 e
+  0,75 kWh na energia; barra `aria-hidden` com 4 segmentos; no C12 o desgaste aparece "não
+  considerado", sem porcentagem e sem segmento (3 segmentos); ausente com custo zero
+  (C10), que mantém a lista simples "Componentes do custo".
+
+Rodado contra o build da Phase 5:
+
+```text
+$ pnpm exec playwright test e2e/us3-avancados.spec.ts --project=computador --timeout=10000
+  10 failed
+  1 passed (1.7m)          # o C10 passa: a composição ainda não existia
+```
+
+Ajustes nos E2E anteriores, pela estrutura nova: em `us1-custo.spec.ts` a lista de
+componentes é a da composição ("Para onde vai cada real?") com custo > 0 e "Componentes
+do custo" com custo zero; em `us7-dispositivos.spec.ts` entram os cinco campos da seção 03
+no `inputmode` e nas mensagens a 320 px (com o desgaste marcado), o resumo "03" na ordem de
+foco e, para o checkbox, a medida do alvo no rótulo em volta dele (guia `checkbox`).
+
+### T037 — Seção 03
+
+- **`src/components/secoes/avancados.tsx`**: `<details>` não exclusivo, recolhido, com o
+  cartão das outras seções e o `<summary>` sem título ("03" decorativo, nome e resumo).
+  Checkbox nativo "Incluir desgaste da impressora" (rótulo como alvo de 44 px,
+  `accent-color` da raiz) com a orientação ligada por `aria-describedby`. Valor da
+  impressora e vida útil só com o desgaste marcado; mão de obra, embalagem e outros sempre.
+  Resumo "Desgaste incluído"/"Desgaste não incluído" · "Adicionais R$ x" (> 0) ou "Revise n
+  campo(s)" contando só os campos visíveis; um erro novo abre a seção.
+- **`src/components/calculadora.tsx`**: ação `desgaste` no reducer (só a opção muda; os
+  textos ficam, C12) e o resumo dos adicionais pelo componente calculado.
+
+### T038 — Composição
+
+- **`src/components/resultado/composicao.tsx`**: com custo > 0, título "Para onde vai cada
+  real?", barra `aria-hidden` (flex, 2 px entre segmentos, um segmento por componente
+  considerado com participação > 0, proporcional à participação) e `<ul>` com marcador,
+  nome, participação inteira e valor (kWh na energia; "não considerado: motivo" sem
+  porcentagem e com marcador vazado). Com custo zero, a lista simples "Componentes do
+  custo", sem barra. Substitui a lista do painel.
+- Estilo inline só na largura dos segmentos, criado no cliente; a CSP da página tem
+  `style-src 'self' 'unsafe-inline'`.
+
+Contraste dos segmentos sobre o painel (a cor nunca é o único sinal; a lista nomeia cada
+componente):
+
+```text
+material    claro/painel 3.26  escuro/painel 10.84
+energia     claro/painel 4.85  escuro/painel 11.16
+desgaste    claro/painel 3.56  escuro/painel 12.08
+adicionais  claro/painel 3.75  escuro/painel 7.87
+```
+
+Modern Web Guidance (versão `2026_11_26-0b45137d`): `accordion` (`<details>` sem `name`,
+sem título no `<summary>`, seta antes do nome), `checkbox` (nativo com `accent-color`,
+rótulo como alvo de 44 px, foco visível) e `search-hidden-content` (`<details>` mantém o
+conteúdo fechado encontrável pela busca da página).
+
+### Verificação da fase
+
+```text
+$ pnpm exec turbo run lint typecheck test build --filter=@nativcode/printcost-web
+@nativcode/printcost-web:test:       Tests  169 passed (169)
+@nativcode/printcost-web:build: csp-estatica: 4 páginas, 4 hashes
+ Tasks:    4 successful, 4 total
+
+$ pnpm exec turbo run test:e2e --filter=@nativcode/printcost-web
+  162 passed (21.6s)      # 54 testes × celular, celular-390, computador
+
+$ pnpm exec prettier --check apps/printcost/web/src apps/printcost/web/e2e
+All matched files use Prettier code style!
+```
+
+JS inicial: 7 scripts, gzip 188,4 KB (meta ≤ 200 KB).

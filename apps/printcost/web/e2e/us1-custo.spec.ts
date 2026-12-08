@@ -16,10 +16,15 @@ function custoTotal(page: Page): Locator {
 }
 
 function componente(page: Page, nome: string): Locator {
-  return painel(page)
-    .getByRole("list", { name: "Componentes do custo" })
-    .getByRole("listitem")
-    .filter({ hasText: nome });
+  return (
+    painel(page)
+      // Com custo > 0 a lista é a da composição (US3); com custo zero, a lista simples.
+      .getByRole("list", {
+        name: /^(Para onde vai cada real\?|Componentes do custo)$/,
+      })
+      .getByRole("listitem")
+      .filter({ hasText: nome })
+  );
 }
 
 async function preencher(page: Page, valores: Record<string, string>) {

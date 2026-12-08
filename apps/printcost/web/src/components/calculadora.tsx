@@ -4,10 +4,11 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 
 import { calcular, interpretarEntradas, type Textos } from "../domain/calcular";
 import { CAMPOS, interpretar, REGRAS } from "../domain/entrada";
-import { percentualCurto } from "../domain/formatar";
+import { moeda, percentualCurto } from "../domain/formatar";
 import { arredondar } from "../domain/fracao";
 import type { CampoId, Interpretado } from "../domain/tipos";
 import { Painel } from "./resultado/painel";
+import { SecaoAvancados } from "./secoes/avancados";
 import { DEFINICOES } from "./secoes/campos";
 import { SecaoImpressao } from "./secoes/impressao";
 import { SecaoMaterial } from "./secoes/material";
@@ -26,7 +27,8 @@ type Estado = {
 
 type Acao =
   | { tipo: "digitar"; campo: CampoId; texto: string }
-  | { tipo: "tocar"; campo: CampoId };
+  | { tipo: "tocar"; campo: CampoId }
+  | { tipo: "desgaste"; ativo: boolean };
 
 const todos = <T,>(valor: T) =>
   Object.fromEntries(CAMPOS.map((c) => [c, valor])) as Record<CampoId, T>;
@@ -57,6 +59,9 @@ function reducer(estado: Estado, acao: Acao): Estado {
       return estado.tocados[acao.campo]
         ? estado
         : { ...estado, tocados: { ...estado.tocados, [acao.campo]: true } };
+    case "desgaste":
+      // Só a opção muda: os textos do desgaste ficam guardados (Cenário C12).
+      return { ...estado, desgasteAtivo: acao.ativo };
   }
 }
 
@@ -152,6 +157,11 @@ export function Calculadora() {
     taxasCentesimos === null
       ? null
       : `Taxas: ${percentualCurto(taxasCentesimos)}`;
+  const adicionais = resultado.componentes.find((c) => c.id === "adicionais");
+  const resumoAdicionais =
+    adicionais?.estado === "considerado" && (adicionais.centavos ?? 0n) > 0n
+      ? `Adicionais ${moeda(adicionais.centavos ?? 0n)}`
+      : null;
   const erros = Object.fromEntries(
     CAMPOS.map((c) => [c, tocados[c] ? mensagemCampo(c, campos[c]) : null]),
   ) as Record<CampoId, string | null>;
@@ -192,6 +202,14 @@ export function Calculadora() {
           textos={textos}
           erros={erros}
           tempoZero={tempoZeroVisivel}
+          {...eventos}
+        />
+        <SecaoAvancados
+          textos={textos}
+          erros={erros}
+          desgasteAtivo={desgasteAtivo}
+          onDesgaste={(ativo) => despachar({ tipo: "desgaste", ativo })}
+          resumoAdicionais={resumoAdicionais}
           {...eventos}
         />
         <SecaoPrecificacao
