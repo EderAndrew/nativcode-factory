@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { kwh, moeda, percentual } from "../../domain/formatar";
 import { textoFaltam } from "../../domain/resumo";
@@ -149,15 +149,47 @@ function BlocoVenda({ venda }: { venda: VendaOk }) {
   );
 }
 
+/**
+ * Na tela larga o painel é `sticky` e limitado à altura da janela (research §16); se o
+ * conteúdo passar dela, o painel rola e precisa ser alcançável pelo teclado (WCAG 2.1.1,
+ * guia `form-factor-adaptation`). Só então ele entra na ordem de foco; no celular, sem
+ * rolagem própria, não vira uma parada a mais. Conferido quando o resultado muda (o
+ * conteúdo cresce ou encolhe) e quando o tamanho do painel muda (janela redimensionada).
+ */
+function useRolavel(conteudo: unknown) {
+  const ref = useRef<HTMLElement>(null);
+  const [rolavel, setRolavel] = useState(false);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el) setRolavel(el.scrollHeight > el.clientHeight);
+  }, [conteudo]);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observador = new ResizeObserver(() =>
+      setRolavel(el.scrollHeight > el.clientHeight),
+    );
+    observador.observe(el);
+    return () => observador.disconnect();
+  }, []);
+
+  return { ref, rolavel };
+}
+
 export function Painel({ resultado }: { resultado: Resultado }) {
   const { custo, componentes, venda } = resultado;
   const ok = custo.tipo === "ok";
+  const { ref, rolavel } = useRolavel(resultado);
 
   return (
     <section
+      ref={ref}
       id="resultado"
       aria-labelledby="titulo-resultado"
-      className="painel rounded-cartao bg-painel p-5 text-painel-texto sm:p-6"
+      tabIndex={rolavel ? 0 : undefined}
+      className="painel min-w-0 rounded-cartao bg-painel p-5 text-painel-texto sm:p-6 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto lg:overscroll-contain"
     >
       <div className="flex items-center justify-between gap-4">
         <h2 id="titulo-resultado" className="text-xl font-semibold">

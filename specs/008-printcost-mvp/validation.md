@@ -459,3 +459,79 @@ $ pnpm exec turbo run test:e2e --filter=@nativcode/printcost-web
 ```
 
 JS inicial: 7 scripts, gzip 186,9 KB (meta ≤ 200 KB).
+
+## Phase 5: User Story 7 — Celular e computador
+
+### T034 — E2E escrito primeiro e visto falhando
+
+`e2e/us7-dispositivos.spec.ts`, nos três projetos (320, 390 e 1440 px):
+
+- sem rolagem horizontal com todas as seções abertas e as 9 mensagens de erro visíveis, e
+  com o resultado completo e valores longos (axe nos dois estados);
+- `inputmode` de cada campo (`decimal`; `numeric` em horas e minutos) e `type="text"`;
+- a partir de 1024 px: formulário e resultado lado a lado, formulário mais largo,
+  resultado `sticky`, não mais alto que a janela e inteiro na janela depois de rolar até
+  o último campo; abaixo disso, uma coluna com o resultado depois do formulário e sem
+  `sticky`/`fixed`;
+- ordem de foco de contracts/ui.md (link de pular, campos 01, 02 e 04, resumo das taxas),
+  conferida como subsequência para aceitar as ações e seções das próximas fases;
+- "Pular para a calculadora" visível no foco, com 44 px, e o Tab seguinte dentro da
+  calculadora ("Preço do rolo");
+- `<details>` aberto e fechado por Enter e Espaço;
+- foco visível em cada parada: anel `solid` ≥ 2 px com contraste ≥ 3:1 contra o fundo
+  efetivo;
+- alvos (`input`, `button`, `summary`, `select` visíveis) com pelo menos 44 × 44 px;
+- `role="status"`: uma única mudança de texto ao digitar "200,75" com 150 ms entre teclas.
+
+Rodado contra o build da Phase 4:
+
+```text
+$ pnpm exec playwright test e2e/us7-dispositivos.spec.ts --timeout=20000
+  ✘  21 [computador] › … › cenário 3: disposição › lado a lado com o resultado fixo a partir de 1024 px
+    Expected: >= 1264
+    Received:    176
+  1 failed
+  29 passed (9.0s)
+```
+
+O restante já passava com a base das fases anteriores (`min-h-11`, anel de foco global,
+`inputmode`, anúncio após 1.000 ms estáveis).
+
+### T035 — Layout
+
+- **`src/components/calculadora.tsx`**: invólucro em grade, uma coluna no celular e
+  `minmax(0,3fr) minmax(0,2fr)` a partir de 1024 px (`lg`), alinhada ao topo; a ordem do
+  DOM é a visual e a de foco nas duas disposições.
+- **`src/components/resultado/painel.tsx`**: a partir de 1024 px, `position: sticky`
+  (`top: 1rem`), `max-height: calc(100dvh - 2rem)`, `overflow-y: auto` e
+  `overscroll-behavior: contain`. A 1440 × 900 o painel com o C1 tem 853 px; com valores
+  longos passa da janela e rola. Nesse caso o axe acusou `scrollable-region-focusable`;
+  o painel (região com nome "Seu resultado") recebe `tabindex="0"` só enquanto rola,
+  conferido quando o resultado muda e por `ResizeObserver`, para não virar parada a mais
+  no celular.
+
+Modern Web Guidance (versão `2026_11_26-0b45137d`, a de research §24; a CLI avisou de
+uma versão `2026_12_03-43a3eefc`, não adotada nesta fase): guias `form-factor-adaptation`
+(alvos de 44 px, sem `overflow-x: hidden` na página, região rolável com foco e nome),
+`css-layout` (grade com `minmax(0, …)`, ordem do DOM preservada) e `responsive-design`
+(`dvh` no limite de altura).
+
+```text
+$ pnpm exec playwright test e2e/us7-dispositivos.spec.ts --timeout=20000
+  30 passed (8.0s)
+
+$ pnpm exec turbo run lint typecheck test build --filter=@nativcode/printcost-web
+@nativcode/printcost-web:test:       Tests  169 passed (169)
+@nativcode/printcost-web:build: csp-estatica: 4 páginas, 4 hashes
+ Tasks:    4 successful, 4 total
+
+$ pnpm exec turbo run test:e2e --filter=@nativcode/printcost-web
+  129 passed (16.9s)      # 43 testes × celular, celular-390, computador
+
+$ pnpm exec prettier --check apps/printcost/web/src apps/printcost/web/e2e
+All matched files use Prettier code style!
+```
+
+JS inicial: 7 scripts, gzip 187,5 KB (meta ≤ 200 KB).
+
+Manuais (responsável, T054/T055): leitor de tela, Safari, Firefox, Android e iOS.

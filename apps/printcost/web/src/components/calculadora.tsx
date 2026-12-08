@@ -174,12 +174,15 @@ export function Calculadora() {
     onPausa: (campo: CampoId) => despachar({ tipo: "tocar", campo }),
   };
 
+  // Uma coluna no celular (formulário, depois resultado); a partir de 1024 px, grade de
+  // duas colunas (~ 3/5 e 2/5) com o resultado `sticky` (research §16, UX-001). A ordem
+  // do DOM é a ordem visual e a de foco nas duas disposições (guia `css-layout`).
   return (
-    <>
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
       <section
         id="calculadora"
         aria-labelledby="titulo-impressao"
-        className="grid gap-4"
+        className="grid min-w-0 gap-4"
       >
         <h2 id="titulo-impressao" className="text-xl font-semibold">
           Sua impressão
@@ -203,6 +206,6 @@ export function Calculadora() {
       <div id="anuncio-erros" aria-live="polite" className="sr-only">
         {anuncio.texto}
       </div>
-    </>
+    </div>
   );
 }

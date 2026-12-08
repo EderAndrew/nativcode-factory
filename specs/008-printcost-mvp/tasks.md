@@ -129,8 +129,8 @@ C5, C8, C10 e C11 (spec US1).
 **Independent Test**: fluxo de US1 e US2 a 320 px, 390 px e 1440 px, só teclado (spec
 US7).
 
-- [ ] T034 [P] [US7] Escrever `apps/printcost/web/e2e/us7-dispositivos.spec.ts`: sem rolagem horizontal a 320 px com todas as seções abertas e mensagens visíveis; `inputmode` de cada campo; duas colunas e resultado `sticky` a 1440 px; ordem de foco de contracts/ui.md e link "Pular para a calculadora"; foco visível (anel ≥ 3:1); alvos ≥ 44 px; anúncio do resultado sem repetir a cada tecla (conta as mudanças do `role="status"` durante uma digitação)
-- [ ] T035 [US7] Ajustar o layout em `apps/printcost/web/src/app/globals.css` e nos componentes (grade a partir de 1024 px, `position: sticky` limitado à altura da janela, uma coluna abaixo; research §16) até T034 passar; registrar em `validation.md`
+- [x] T034 [P] [US7] Escrever `apps/printcost/web/e2e/us7-dispositivos.spec.ts`: sem rolagem horizontal a 320 px com todas as seções abertas e mensagens visíveis; `inputmode` de cada campo; duas colunas e resultado `sticky` a 1440 px; ordem de foco de contracts/ui.md e link "Pular para a calculadora"; foco visível (anel ≥ 3:1); alvos ≥ 44 px; anúncio do resultado sem repetir a cada tecla (conta as mudanças do `role="status"` durante uma digitação)
+- [x] T035 [US7] Ajustar o layout em `apps/printcost/web/src/app/globals.css` e nos componentes (grade a partir de 1024 px, `position: sticky` limitado à altura da janela, uma coluna abaixo; research §16) até T034 passar; registrar em `validation.md`
 
 ---
 
