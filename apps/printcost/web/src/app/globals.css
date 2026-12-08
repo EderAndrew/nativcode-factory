@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+/* Base mínima da Phase 1 (T007). Tokens semânticos dos dois temas, foco e números
+   tabulares entram na T023 (research §15). */
+:root {
+  color-scheme: light dark;
+}
+
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
