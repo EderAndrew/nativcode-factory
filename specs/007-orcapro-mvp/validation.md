@@ -2037,3 +2037,31 @@ orcapro.nativcode.com.br`: "all simulated renewals succeeded".
 - Levantamento "depois" (passo 12), comparado com o "antes": só mudaram a data, o hash
   do `nginx -T`, o `server_name` `orcapro.nativcode.com.br`, o certificado novo e a
   memória. Nenhuma outra diferença.
+
+### T085 — OrçaPro no registro de produtos do site (2026-12-08)
+
+Pedido pelo responsável com a T084 ainda pendente: o rollback de verificação precisa de
+uma segunda versão do `orcapro`, e a publicação já foi verificada pelo smoke (T083).
+
+- `apps/site/web/src/content/produtos.ts`: entrada `orcapro` com os dados da research
+  §26 (nome "OrçaPro", categoria "Documentos e produtividade", `BusinessApplication`,
+  `https://orcapro.nativcode.com.br`, cor `#c2410c`, `situacao` `disponivel`). Descrição
+  "Crie orçamentos profissionais em PDF gratuitamente, sem cadastro, e salve para editar
+  depois." e benefício "Contas certas e documento pronto para enviar ao cliente." foram
+  aprovados pelo responsável em 2026-12-08 (T086).
+- Ícone `"orcamento"` em `IconeProduto`, `OrcamentoIcon` em `icons.tsx` (folha com o
+  canto dobrado, itens e a linha do total) e no mapa do `product-card.tsx`. SVG inline
+  decorativo (`aria-hidden`), como os outros. Branco sobre `#c2410c` tem contraste de
+  cerca de 5,2:1, acima do mínimo de 3:1 para ícones (guia `icons` da Modern Web
+  Guidance).
+- Testes do site para três produtos: `derive.test.ts` (ordem, dados de FR-069,
+  `makesOffer`), `render.test.tsx` (card completo), `e2e/us2-produtos.spec.ts` (card,
+  link e rodapé), `e2e/seo.spec.ts` (JSON-LD) e o comentário do `e2e/us3-acessar.spec.ts`
+  ("sem cadastro" também na descrição do OrçaPro).
+- Verificação (`@nativcode/site-web`): `lint`, `typecheck`, `test` (51 testes, 5
+  arquivos) e `build` com `Tasks: 4 successful, 4 total`; `test:e2e` com `207 passed`
+  (13 pulados pelo projeto, como antes). `pnpm format:check` acusa só
+  `specs/006-reciboja-mvp/validation.md`, como antes desta fase.
+- Conferência visual do `out/` em 1280 px (tema claro) e 390 px (tema escuro): os três
+  cards na ordem Precifica, ReciboJá e OrçaPro, com ícone, selo "Gratuito" e "Acessar
+  OrçaPro".

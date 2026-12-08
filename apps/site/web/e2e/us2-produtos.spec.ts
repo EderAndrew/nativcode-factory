@@ -4,14 +4,16 @@ import { abrir, verificarAcessibilidade } from "./helpers";
 
 // US2 — Conhecer os produtos, no estado real: o Precifica está `disponivel` desde a
 // publicação em produção (spec 005, FR-027) e o ReciboJá desde a verificação em produção
-// (spec 006, FR-094), então a seção mostra os dois cards (contracts/ui.md, "Produtos"). O estado vazio é verificado com registros de teste em
+// (spec 006, FR-094), e o OrçaPro desde a verificação em produção (spec 007, FR-069),
+// então a seção mostra os três cards (contracts/ui.md, "Produtos"). O estado vazio é
+// verificado com registros de teste em
 // `src/components/render.test.tsx`.
 
 test.beforeEach(async ({ page }) => {
   await abrir(page);
 });
 
-test("seção de produtos com título, apoio e os cards do Precifica e do ReciboJá", async ({
+test("seção de produtos com título, apoio e os cards do Precifica, do ReciboJá e do OrçaPro", async ({
   page,
 }) => {
   const secao = page.locator("section#produtos");
@@ -27,6 +29,7 @@ test("seção de produtos com título, apoio e os cards do Precifica e do Recibo
   await expect(secao.getByRole("heading", { level: 3 })).toHaveText([
     "Precifica",
     "ReciboJá",
+    "OrçaPro",
   ]);
   await expect(secao).toContainText("Ferramenta de precificação");
   await expect(secao).toContainText("Gratuito");
@@ -41,6 +44,37 @@ test("seção de produtos com título, apoio e os cards do Precifica e do Recibo
     "Valor por extenso escrito para você, pronto para baixar ou imprimir.",
   );
   await expect(reciboja.locator('[data-icone="recibo"]')).toBeVisible();
+
+  const orcapro = secao.locator("article#orcapro");
+  await expect(orcapro).toContainText("Documentos e produtividade");
+  await expect(orcapro).toContainText("Gratuito");
+  await expect(orcapro).toContainText(
+    "Crie orçamentos profissionais em PDF gratuitamente, sem cadastro, e salve para editar depois.",
+  );
+  await expect(orcapro).toContainText(
+    "Contas certas e documento pronto para enviar ao cliente.",
+  );
+  await expect(orcapro.locator('[data-icone="orcamento"]')).toBeVisible();
+});
+
+test("o card e o rodapé levam ao OrçaPro (spec 007, SC-018)", async ({
+  page,
+}) => {
+  const card = page
+    .locator("section#produtos")
+    .getByRole("link", { name: "Acessar OrçaPro, site externo" });
+  await expect(card).toHaveText("Acessar OrçaPro");
+  await expect(card).toHaveAttribute(
+    "href",
+    "https://orcapro.nativcode.com.br",
+  );
+  const rodape = page
+    .locator("footer")
+    .getByRole("link", { name: "OrçaPro", exact: true });
+  await expect(rodape).toHaveAttribute(
+    "href",
+    "https://orcapro.nativcode.com.br",
+  );
 });
 
 test("o card e o rodapé levam ao ReciboJá (spec 006, SC-018)", async ({

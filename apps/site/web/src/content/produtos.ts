@@ -8,7 +8,7 @@ export type SituacaoProduto =
   "disponivel" | "nao-publicado" | "indisponivel" | "descontinuado";
 
 /** Conjunto fechado de ícones inline; amplie quando houver outro produto. */
-export type IconeProduto = "etiqueta-preco" | "recibo";
+export type IconeProduto = "etiqueta-preco" | "recibo" | "orcamento";
 
 export type Produto = {
   /** Único, minúsculas e hífens; chave e `id` do card. */
@@ -62,5 +62,21 @@ export const produtos: readonly Produto[] = [
     // Publicado e verificado em produção em 2026-12-06 (spec 006, T068 e FR-094).
     situacao: "disponivel",
     identidade: { cor: "#4f46e5", icone: "recibo" },
+  },
+  {
+    id: "orcapro",
+    nome: "OrçaPro",
+    categoria: "Documentos e produtividade",
+    // Descrição e benefício da spec 007 (research §26), aprovados pelo responsável
+    // (T086).
+    descricao:
+      "Crie orçamentos profissionais em PDF gratuitamente, sem cadastro, e salve para editar depois.",
+    beneficio: "Contas certas e documento pronto para enviar ao cliente.",
+    gratuito: true,
+    categoriaAplicacao: "BusinessApplication",
+    url: "https://orcapro.nativcode.com.br",
+    // Publicado e verificado em produção em 2026-12-08 (spec 007, T083 e FR-069).
+    situacao: "disponivel",
+    identidade: { cor: "#c2410c", icone: "orcamento" },
   },
 ];

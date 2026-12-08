@@ -88,3 +88,14 @@ export function ReciboIcon(props: IconProps) {
     </Icon>
   );
 }
+
+/** Folha com o canto dobrado, itens e a linha do total (OrçaPro, spec 007 FR-069). */
+export function OrcamentoIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8Z" />
+      <path d="M14 3v5h5" />
+      <path d="M8 12h8M8 15h5M13 18h3" />
+    </Icon>
+  );
+}
