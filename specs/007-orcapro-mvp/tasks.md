@@ -283,7 +283,7 @@ pergunta (spec US10).
 - [x] T081 Atualizar `infra/README.md` (seção do OrçaPro com os passos 1–12 de contracts/publicacao.md, cada um com fazer, conferir e desfazer; comando `visitas.sh` para as duas unidades); registrar em `validation.md`
 - [x] T082 **(responsável)** Preparar o servidor: passos 1–9 de contracts/publicacao.md (levantamento, DNS, pasta, `publicar.mjs` novo com SHA-256, certificado, pasta de registros, Nginx com `nginx -t`, logrotate, troca do script de visitas); colar as saídas e registrá-las em `validation.md`
 - [x] T083 **(responsável)** Abrir o PR, conferir o `verificar` verde, fazer o merge e a primeira publicação (`workflow_dispatch` com `orcapro`); registrar o resultado do job e do smoke em `validation.md`
-- [ ] T084 **(responsável)** Rollback de verificação (`reverter orcapro`, depois `publicar orcapro`), confirmando que as outras unidades não mudaram; `sudo bash visitas.sh orcapro 7` e conferência de que o registro não tem IP; levantamento depois; registrar em `validation.md` (SC-016, SC-017)
+- [x] T084 **(responsável)** Rollback de verificação (`reverter orcapro`, depois `publicar orcapro`), confirmando que as outras unidades não mudaram; `sudo bash visitas.sh orcapro 7` e conferência de que o registro não tem IP; levantamento depois; registrar em `validation.md` (SC-016, SC-017)
 
 ---
 
@@ -301,9 +301,9 @@ pergunta (spec US10).
 - [x] T087 [P] Atualizar `README.md` da raiz (tabela de aplicações, estrutura com `apps/orcapro/web`, quinta unidade), `CLAUDE.md` (estrutura, comandos do OrçaPro, porta 4176, `visitas.sh`) e `apps/orcapro/web/README.md` (comandos, um teste isolado, evidências, limitações)
 - [x] T088 [P] Acrescentar evidências da implementação no fim de `docs/adr/0010-orcapro-architecture.md`
 - [x] T089 Rodar a verificação completa `pnpm lint && pnpm typecheck && pnpm test && pnpm build`, `pnpm format:check`, os E2E dos quatro apps e `pnpm audit --prod --audit-level high`; registrar em `validation.md`
-- [ ] T090 **(responsável)** Verificações manuais do quickstart §5: leitor de tela, Safari e Firefox, Android e iOS (PDF, impressão, salvar, abrir, aviso de saída; limitações registradas), Lighthouse e INP em timespan, tempo do PDF de 3 páginas no celular de referência, usabilidade com ≥ 5 pessoas; registrar em `validation.md`
+- [x] T090 **(responsável)** Verificações manuais do quickstart §5: leitor de tela, Safari e Firefox, Android e iOS (PDF, impressão, salvar, abrir, aviso de saída; limitações registradas), Lighthouse e INP em timespan, tempo do PDF de 3 páginas no celular de referência, usabilidade com ≥ 5 pessoas; registrar em `validation.md`
 - [x] T091 Revisar a cobertura da spec em `specs/007-orcapro-mvp/validation.md`: cada FR, NFR e SC com teste ou evidência, ou marcado como pendente com o motivo
-- [ ] T092 **(responsável)** Conferir a Definition of Done da Constitution e registrar o resultado em `specs/007-orcapro-mvp/validation.md`
+- [x] T092 **(responsável)** Conferir a Definition of Done da Constitution e registrar o resultado em `specs/007-orcapro-mvp/validation.md`
 
 ---
 
