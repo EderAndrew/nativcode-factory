@@ -846,3 +846,151 @@ All files formatted correctly
 ```
 
 JS inicial: 7 scripts, gzip 191,2 KB (meta ≤ 200 KB).
+
+## Phase 10: Tema, sinal, conteúdo, SEO e marca
+
+Testes escritos antes da implementação e **vistos falhando** contra o build da fase 9 (só
+`computador`):
+
+- `tema.spec.ts`: 9 falhas, 2 aprovações (os dois axe do tema do sistema, que não
+  dependem do botão).
+- `paginas.spec.ts`: 7 falhas, 2 aprovações (axe da inicial e da 404).
+- `privacidade.spec.ts`: 2 falhas (sem sinal), 2 aprovações ("sem lembrar" e `<script>`,
+  já garantidos pelas fases anteriores).
+- `csp.spec.ts`: 1 falha (o fluxo usa o botão de tema), 2 aprovações.
+- `desempenho.spec.ts` já passava: é uma medição do que já existia.
+
+- **T046** `e2e/tema.spec.ts` (11 testes):
+  - Primeira visita segue o sistema (`colorScheme` emulado).
+  - Troca e persistência na chave `printcost-tema`; trocar não mexe nos campos.
+  - Nenhum quadro do outro tema ao recarregar: a cor de fundo é lida no
+    `DOMContentLoaded`, antes do `load`, e também com os bundles bloqueados (só o script
+    inline roda).
+  - Volta ao sistema remove a chave.
+  - Sincronização entre abas, nos dois sentidos.
+  - Armazenamento bloqueado sem erro.
+  - "Restaurar tudo" não muda o tema.
+  - Valor desconhecido é ignorado.
+  - axe nos dois temas do sistema e no escuro escolhido com o sistema claro, com o
+    exemplo carregado (SC-015).
+  - Correção durante a fase: o axe pegou um botão no meio da transição de cor logo após
+    o clique (contraste intermediário de 1,8:1). O teste agora espera as animações
+    acabarem, como no OrçaPro.
+- **T047** `src/components/theme-script.ts` (`CHAVE_TEMA`, `SCRIPT_TEMA`) e
+  `src/components/theme-toggle.tsx`, conforme research §13 e contracts/ui.md:
+  - Botão "Tema escuro" no cabeçalho, com `aria-pressed` verdadeiro quando o escuro está
+    na tela.
+  - O estado vem de `useSyncExternalStore`, assinando o atributo `data-color-scheme`
+    (`MutationObserver`), a mídia `prefers-color-scheme` e o evento `storage`.
+    `aria-pressed` só aparece depois da hidratação, quando o clique passa a funcionar.
+  - O ícone (sol ou lua) vem do CSS, certo desde a primeira pintura (globals.css,
+    `.alternar-tema`).
+  - Dois estados, como no guia `dark-mode-toggle`: o alvo é o oposto do tema exibido; se
+    for o do sistema, a chave sai.
+  - O script entra no `<head>` do layout com a exceção de lint do ADR 0011 (decisão 5).
+  - Hash conferido: `sha256-OtVxGhcQ5v+VZb5Zi21E/uV0n6vLutwkaVx9FRMLoCw=`, calculado
+    sobre `SCRIPT_TEMA`, é o primeiro da `script-src` de `out/index.html`. O
+    `csp-estatica` passou de 4 para 5 hashes.
+  - `us7-dispositivos.spec.ts`: a ordem de foco esperada ganhou "Tema escuro" depois de
+    "Pular para a calculadora".
+- **T048** `e2e/privacidade.spec.ts` (4 testes):
+  - Fluxo completo: exemplo, sair do exemplo, cálculo próprio, lembrar, tema, copiar,
+    nova impressão e segundo cálculo.
+  - Falha se houver pedido a outra origem, com corpo, consulta ou cookie, ou ao próprio
+    domínio fora de `/_next/static/`, ícones, o documento `/` e `GET /uso/calculo`.
+  - O sinal sai uma única vez (204), sem `referer` nem cookie; nenhum pedido com o
+    exemplo ativo, nem ao editar o exemplo.
+  - Nenhum valor digitado em URL ou corpo.
+  - Armazenamento só com `printcost-configuracoes` e `printcost-tema` (`localStorage`);
+    `sessionStorage`, IndexedDB e cookies vazios. Sem lembrar, nada fica guardado.
+  - Recarregar permite um novo sinal.
+  - `<script>` e `<img onerror>` digitados não viram HTML nem abrem diálogo.
+- **T049** `src/lib/sinal.ts` (`enviarSinal`): `fetch` de research §17 (`keepalive`,
+  `priority: "low"`, `credentials: "omit"`, `cache: "no-store"`,
+  `referrerPolicy: "no-referrer"`), com erros ignorados.
+  - Na calculadora: `sinalEnviado` no estado (data-model.md), a ação `sinal-enviado` e
+    um efeito que envia quando `deveEnviarSinal` é verdadeiro.
+  - "Restaurar tudo" mantém `sinalEnviado`: um sinal por carregamento.
+- **T050** `src/components/conteudo.tsx`, abaixo da calculadora:
+  - "Como o cálculo funciona": as fórmulas de FR-001 a FR-010 em linguagem simples.
+  - "Perguntas frequentes": as sete perguntas de contracts/ui.md, em `<h3>` + parágrafo.
+  - "Privacidade": cálculos no dispositivo, o que fica guardado e as duas contagens
+    anônimas.
+  - Só o funcionamento real. Os termos da NFR-006 estão cobertos entre título, descrição
+    e conteúdo (testado em `paginas.spec.ts`).
+- **T051** (responsável): **pendente**. Revisar os textos de `conteudo.tsx`, as ajudas
+  dos campos e os textos provisórios.
+- **T052** metadados e arquivos:
+  - `src/app/metadados.ts`: título, descrição com os termos da NFR-006 e JSON-LD
+    `WebApplication`. O JSON-LD vai como texto filho, sem `dangerouslySetInnerHTML`.
+  - `layout.tsx`: `metadataBase`, canônica `/`, Open Graph e Twitter.
+  - `robots.ts`, `sitemap.ts` (só `/`), `not-found.tsx` (com cabeçalho e rodapé; "Voltar
+    para a calculadora") e `icon.svg` (a marca com as cores do tema claro).
+  - `apple-icon.png` (180 × 180) e `opengraph-image.png` (1200 × 630, 70.903 bytes),
+    gerados uma vez com o Chromium do Playwright e a Inter do app, por um script
+    temporário fora do repositório (como no OrçaPro), e conferidos visualmente.
+  - O texto alternativo da imagem está em `opengraph-image.alt.txt`.
+  - `e2e/paginas.spec.ts` (9 testes): metadados, canônica, Open Graph, ícones, um único
+    `<h1>`, termos da NFR-006, JSON-LD, `<h2>` e `<h3>` do conteúdo, 404 (status,
+    "PrintCost", `noindex`), `robots.txt`, `sitemap.xml`, dimensões dos PNGs e axe nos
+    dois temas (inicial e 404).
+- **T053**:
+  - `e2e/csp.spec.ts` (3 testes): `<meta>` de CSP com hashes, `connect-src 'self'` e
+    `form-action 'none'`; nenhuma violação ao abrir `/` e a 404, nem no fluxo completo
+    (com o sinal e "Restaurar tudo").
+  - `e2e/desempenho.spec.ts`: CPU 4× pelo CDP, tempo entre o `keydown` e a mudança do
+    custo total, seis teclas. Máximos: 4,9 ms (celular), 4,7 ms (celular-390), 4,3 ms
+    (computador); meta 100 ms (SC-006).
+- **T054** (responsável): **pendente**. Revisão visual nos dois temas antes de publicar.
+
+Modern Web Guidance (versão `2026_11_26-0b45137d`):
+
+- `dark-mode-toggle`: dois estados, a chave removida quando o alvo é o sistema, a
+  comparação só no clique, o script inline mínimo com `try`/`catch`, o evento `storage`
+  e o ícone por CSS sem depender de JavaScript.
+- `deprioritize-background-fetches`: `priority: "low"` no sinal, como aprimoramento
+  progressivo.
+
+Uma diferença em relação ao OrçaPro: o nome do botão é fixo ("Tema escuro") com
+`aria-pressed`, como pedem research §13 e contracts/ui.md, em vez de dois nomes
+alternados.
+
+### Verificação da fase (T055)
+
+```text
+$ pnpm exec turbo run lint typecheck test build --filter=@nativcode/printcost-web
+@nativcode/printcost-web:test:  Test Files  9 passed (9)
+@nativcode/printcost-web:test:       Tests  171 passed (171)
+@nativcode/printcost-web:build: csp-estatica: 4 páginas, 5 hashes
+ Tasks:    4 successful, 4 total
+
+$ node scripts/check-boundaries.mjs
+check-boundaries: 9 pacote(s) verificado(s), nenhuma violação.
+
+$ pnpm exec turbo run test:e2e --filter=@nativcode/printcost-web
+@nativcode/printcost-web:test:e2e:   3 skipped      # test.skip por projeto já existentes na US7
+@nativcode/printcost-web:test:e2e:   351 passed (45.0s)
+
+$ pnpm exec prettier --check apps/printcost specs/008-printcost-mvp
+All matched files use Prettier code style!
+```
+
+JS inicial: 8 scripts, gzip 192,3 KB (meta ≤ 200 KB).
+
+**Lighthouse** 12.8.2 (cache local do npx, `--form-factor=mobile`, throttling simulado,
+Chromium do Playwright), três rodadas contra o build local:
+
+| Servidor                                    | Desempenho / A11y / Práticas / SEO | LCP       | CLS | TBT      | FCP   |
+| ------------------------------------------- | ---------------------------------- | --------- | --- | -------- | ----- |
+| `e2e/serve-static.mjs` (sem compressão)     | 84–85 / 100 / 100 / 100            | 4,5–4,6 s | 0   | 10–30 ms | 1,1 s |
+| servidor temporário com gzip (fora do repo) | 99 / 100 / 100 / 100               | 2,2 s     | 0   | 10–30 ms | 0,8 s |
+
+- O LCP é o parágrafo da abertura, que está no HTML. O LCP observado (113 ms) coincide
+  com o FCP.
+- Os 4,5 s vêm da simulação: ela conta o download dos ~530 KB de JS sem compressão.
+  Com gzip, o critério (≤ 2,5 s) é **atingido**.
+- **Pendência para a publicação (fase 11):** o servidor de produção precisa entregar JS
+  e CSS comprimidos. Nenhum arquivo do repositório (`infra/nginx/*.conf`) liga o `gzip`;
+  hoje isso depende do `nginx.conf` global do servidor, que não foi verificado. É preciso
+  conferir no domínio (`Content-Encoding` nos `/_next/static/*.js`) ou ligar o `gzip`
+  no arquivo do PrintCost (T060), antes da medição final.

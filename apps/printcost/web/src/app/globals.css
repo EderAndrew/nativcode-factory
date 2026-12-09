@@ -238,6 +238,33 @@ output,
   color: var(--marca-texto);
 }
 
+/* Botão de tema (research §13; guia `dark-mode-toggle`): o ícone do tema exibido vem do
+   CSS, pela escolha salva ou pelo sistema, certo desde a primeira pintura e mesmo sem
+   JavaScript. Os ícones são decorativos; o nome do botão é sempre "Tema escuro". */
+.alternar-tema .tema-escuro {
+  display: none;
+}
+
+:root[data-color-scheme="dark"] .alternar-tema {
+  .tema-claro {
+    display: none;
+  }
+  .tema-escuro {
+    display: block;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-color-scheme]) .alternar-tema {
+    .tema-claro {
+      display: none;
+    }
+    .tema-escuro {
+      display: block;
+    }
+  }
+}
+
 /* Diálogo "Restaurar tudo" (guias `dialog` e `prevent-page-scroll-under-modal-dialog`):
    a rolagem dentro dele ou sobre o fundo não passa para a página. Aprimoramento
    progressivo: onde `overscroll-behavior` não vale, `showModal()` já deixa a página

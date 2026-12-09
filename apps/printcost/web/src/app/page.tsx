@@ -1,9 +1,12 @@
 import { Cabecalho } from "../components/cabecalho";
 import { Calculadora } from "../components/calculadora";
+import { Conteudo } from "../components/conteudo";
 import { Rodape } from "../components/rodape";
+import { JSON_LD } from "./metadados";
 
-// Página única (contracts/ui.md, "Estrutura e ordem de foco"). A calculadora é o único
-// componente de cliente; cabeçalho, abertura e rodapé são HTML estático.
+// Página única (contracts/ui.md, "Estrutura e ordem de foco"). A calculadora e o botão de
+// tema são os componentes de cliente; abertura, conteúdo explicativo e rodapé são HTML
+// estático.
 export default function Inicio() {
   return (
     <>
@@ -15,6 +18,8 @@ export default function Inicio() {
       </a>
       <Cabecalho />
       <main className="mx-auto grid w-full max-w-[70rem] grow gap-6 px-4 py-8">
+        {/* JSON-LD `WebApplication`: dado, não código; não pede hash na CSP. */}
+        <script type="application/ld+json">{JSON_LD}</script>
         <div className="grid gap-2">
           <p className="text-sm font-semibold tracking-wide text-marca uppercase">
             Precisão em cada camada
@@ -28,6 +33,7 @@ export default function Inicio() {
           </p>
         </div>
         <Calculadora />
+        <Conteudo />
       </main>
       <Rodape />
     </>

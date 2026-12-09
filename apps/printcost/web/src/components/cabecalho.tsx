@@ -1,8 +1,9 @@
 import { Marca } from "./marca";
+import { ThemeToggle } from "./theme-toggle";
 
 /**
- * Cabeçalho (contracts/ui.md, "Estrutura e ordem de foco"): marca, slogan e selo. A troca
- * de tema entra na T047.
+ * Cabeçalho (contracts/ui.md, "Estrutura e ordem de foco"): marca, slogan, selo e o botão
+ * de tema (research §13).
  */
 export function Cabecalho() {
   return (
@@ -19,9 +20,12 @@ export function Cabecalho() {
             </p>
           </div>
         </div>
-        <p className="rounded-full bg-dica-fundo px-3 py-1 text-sm font-medium text-dica-texto">
-          Gratuito. Sem cadastro.
-        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="rounded-full bg-dica-fundo px-3 py-1 text-sm font-medium text-dica-texto">
+            Gratuito. Sem cadastro.
+          </p>
+          <ThemeToggle />
+        </div>
       </div>
     </header>
   );

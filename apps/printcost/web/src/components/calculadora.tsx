@@ -20,6 +20,7 @@ import { CAMPOS, interpretar, REGRAS } from "../domain/entrada";
 import { EXEMPLO_C1 } from "../domain/exemplo";
 import { moeda, percentualCurto } from "../domain/formatar";
 import { arredondar } from "../domain/fracao";
+import { deveEnviarSinal } from "../domain/sinal";
 import type { CampoId, Interpretado } from "../domain/tipos";
 import {
   armazenamentoDisponivel,
@@ -27,6 +28,7 @@ import {
   lerGuardado,
   remover,
 } from "../lib/armazenamento";
+import { enviarSinal } from "../lib/sinal";
 import { Acoes } from "./acoes";
 import { AvisoExemplo } from "./aviso-exemplo";
 import { Painel } from "./resultado/painel";
@@ -53,6 +55,8 @@ type Estado = {
   readonly cargasExemplo: number;
   /** Conta as reposições das configurações lembradas (o painel não as anuncia). */
   readonly restauracao: number;
+  /** O sinal de cálculo já saiu neste carregamento (FR-025; no máximo uma vez). */
+  readonly sinalEnviado: boolean;
 };
 
 type Acao =
@@ -65,7 +69,8 @@ type Acao =
   | { tipo: "nova-impressao" }
   | { tipo: "exemplo" }
   | { tipo: "sair-exemplo"; configuracoes: Configuracoes | null }
-  | { tipo: "restaurar-tudo" };
+  | { tipo: "restaurar-tudo" }
+  | { tipo: "sinal-enviado" };
 
 /** Dados da impressão: limpos por "Nova impressão" e nunca guardados (FR-014). */
 const CAMPOS_IMPRESSAO = [
@@ -91,6 +96,7 @@ const INICIAL: Estado = {
   exemplo: false,
   cargasExemplo: 0,
   restauracao: 0,
+  sinalEnviado: false,
 };
 
 const mensagemDoTexto = (campo: CampoId, texto: string) =>
@@ -163,7 +169,10 @@ function reducer(estado: Estado, acao: Acao): Estado {
         armazenamentoDisponivel: estado.armazenamentoDisponivel,
         cargasExemplo: estado.cargasExemplo,
         restauracao: estado.restauracao,
+        sinalEnviado: estado.sinalEnviado,
       };
+    case "sinal-enviado":
+      return { ...estado, sinalEnviado: true };
   }
 }
 
@@ -334,6 +343,15 @@ export function Calculadora() {
   const campos = interpretarEntradas(textos);
   const resultado = calcular({ campos, desgasteAtivo });
   const tempoZero = tempoZeroEmUso(textos, campos, desgasteAtivo);
+
+  // Primeiro custo total > 0 com dados da própria pessoa: um sinal por carregamento,
+  // nunca com o exemplo ativo (FR-025; research §17).
+  const enviar = deveEnviarSinal(resultado, estado);
+  useEffect(() => {
+    if (!enviar) return;
+    enviarSinal();
+    despachar({ tipo: "sinal-enviado" });
+  }, [enviar]);
   const tempoZeroVisivel = tempoZero && (tocados.horas || tocados.minutos);
   const soma = mensagemSoma(campos);
   const somaVisivel = soma && (tocados.margem || tocados.taxas) ? soma : null;

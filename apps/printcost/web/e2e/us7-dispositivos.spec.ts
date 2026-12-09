@@ -235,6 +235,7 @@ test.describe("cenário 4: teclado", () => {
     // Em "Sua impressão", a barra de ações vem antes das seções 01–04 (T041, T045).
     const esperada = [
       "a:Pular para a calculadora",
+      "button:Tema escuro",
       "button:Nova impressão",
       "button:Ver um exemplo",
       "button:Restaurar tudo",

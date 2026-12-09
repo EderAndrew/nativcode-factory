@@ -1,0 +1,186 @@
+import { readFile } from "node:fs/promises";
+
+import { expect, test, type Page } from "@playwright/test";
+
+import { verificarAcessibilidade } from "./helpers";
+
+// T052 — metadados, SEO e 404 (NFR-006, FR-021; research §20; contracts/ui.md;
+// contracts/publicacao.md, smoke test).
+
+const URL_PUBLICA = "https://printcost.nativcode.com.br";
+const TITULO = "PrintCost — Calculadora de custo de impressão 3D";
+const NAO_EXISTE = "/nao-existe-printcost-teste/";
+
+/** Termos da NFR-006 que a página precisa cobrir. */
+const TERMOS = [
+  "calculadora de impressão 3D",
+  "custo de impressão 3D",
+  "quanto cobrar por impressão 3D",
+  "calculadora de custo de filamento",
+  "precificação de peças 3D",
+  "custo de energia de impressora 3D",
+];
+
+const meta = (page: Page, seletor: string) =>
+  page.locator(seletor).getAttribute("content");
+
+/** Largura e altura de um PNG, lidas do cabeçalho IHDR. */
+function dimensoesPng(bytes: Buffer): { largura: number; altura: number } {
+  expect(bytes.subarray(1, 4).toString("ascii")).toBe("PNG");
+  return { largura: bytes.readUInt32BE(16), altura: bytes.readUInt32BE(20) };
+}
+
+test("inicial: título, descrição, canônica, Open Graph e ícones", async ({
+  page,
+}) => {
+  const resposta = await page.goto("/");
+  expect(resposta?.status()).toBe(200);
+  await expect(page).toHaveTitle(TITULO);
+  await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Quanto custa sua impressão 3D?",
+    }),
+  ).toBeVisible();
+
+  const descricao = await meta(page, 'meta[name="description"]');
+  expect(descricao).toBeTruthy();
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    `${URL_PUBLICA}/`,
+  );
+  expect(await meta(page, 'meta[property="og:url"]')).toBe(`${URL_PUBLICA}/`);
+  expect(await meta(page, 'meta[property="og:type"]')).toBe("website");
+  expect(await meta(page, 'meta[property="og:locale"]')).toBe("pt_BR");
+  expect(await meta(page, 'meta[property="og:site_name"]')).toBe("PrintCost");
+  expect(await meta(page, 'meta[property="og:title"]')).toBe(TITULO);
+  expect(await meta(page, 'meta[property="og:description"]')).toBe(descricao);
+  expect(await meta(page, 'meta[property="og:image"]')).toMatch(
+    new RegExp(`^${URL_PUBLICA}/opengraph-image\\.png`),
+  );
+  expect(await meta(page, 'meta[property="og:image:width"]')).toBe("1200");
+  expect(await meta(page, 'meta[property="og:image:height"]')).toBe("630");
+  expect(await meta(page, 'meta[property="og:image:alt"]')).toBeTruthy();
+  expect(await meta(page, 'meta[name="twitter:card"]')).toBe(
+    "summary_large_image",
+  );
+  await expect(
+    page.locator('link[rel="icon"][type="image/svg+xml"]'),
+  ).toHaveCount(1);
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
+  await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+});
+
+test("inicial: termos da NFR-006 no título, na descrição ou no conteúdo", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const texto = [
+    await page.title(),
+    await meta(page, 'meta[name="description"]'),
+    await page.locator("main").innerText(),
+  ]
+    .join(" ")
+    .toLowerCase();
+  for (const termo of TERMOS) expect(texto).toContain(termo.toLowerCase());
+});
+
+test("inicial: JSON-LD WebApplication", async ({ page }) => {
+  await page.goto("/");
+  const blocos = await page
+    .locator('script[type="application/ld+json"]')
+    .allTextContents();
+  expect(blocos).toHaveLength(1);
+  const dados = JSON.parse(blocos[0]!) as Record<string, unknown>;
+  expect(dados).toMatchObject({
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: "PrintCost",
+    url: `${URL_PUBLICA}/`,
+    description: await meta(page, 'meta[name="description"]'),
+    applicationCategory: "BusinessApplication",
+    inLanguage: "pt-BR",
+    isAccessibleForFree: true,
+    offers: { "@type": "Offer", price: 0, priceCurrency: "BRL" },
+  });
+});
+
+test("conteúdo explicativo: seções com <h2> e perguntas com <h3>", async ({
+  page,
+}) => {
+  await page.goto("/");
+  for (const titulo of [
+    "Como o cálculo funciona",
+    "Perguntas frequentes",
+    "Privacidade",
+  ])
+    await expect(
+      page.getByRole("heading", { level: 2, name: titulo, exact: true }),
+    ).toBeVisible();
+  for (const pergunta of [
+    "Como descobrir quanto filamento a peça usa?",
+    "Qual potência usar para a minha impressora?",
+    "Onde encontro a tarifa de energia?",
+    "Qual a diferença entre margem e acréscimo sobre o custo?",
+    "O que é a vida útil da impressora?",
+    "Quanto cobrar por impressão 3D?",
+    "O PrintCost guarda meus dados?",
+  ])
+    await expect(
+      page.getByRole("heading", { level: 3, name: pergunta, exact: true }),
+    ).toBeVisible();
+});
+
+test("404: status, PrintCost, um <h1>, volta à calculadora, sem indexar", async ({
+  page,
+}) => {
+  const resposta = await page.goto(NAO_EXISTE);
+  expect(resposta?.status()).toBe(404);
+  await expect(page.locator("body")).toContainText("PrintCost");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Página não encontrada" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Voltar para a calculadora" }),
+  ).toHaveAttribute("href", "/");
+  expect(await meta(page, 'meta[name="robots"]')).toContain("noindex");
+});
+
+test("robots.txt e sitemap.xml", async ({ request }) => {
+  const robots = await request.get("/robots.txt");
+  expect(robots.status()).toBe(200);
+  const textoRobots = await robots.text();
+  expect(textoRobots).toContain("Allow: /");
+  expect(textoRobots).toContain(`Sitemap: ${URL_PUBLICA}/sitemap.xml`);
+
+  const sitemap = await request.get("/sitemap.xml");
+  expect(sitemap.status()).toBe(200);
+  const locs = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+    (m) => m[1],
+  );
+  expect(locs).toEqual([`${URL_PUBLICA}/`]);
+});
+
+test("imagens da marca: Open Graph 1200 × 630 e apple-icon 180 × 180", async () => {
+  const og = await readFile(
+    new URL("../out/opengraph-image.png", import.meta.url),
+  );
+  expect(dimensoesPng(og)).toEqual({ largura: 1200, altura: 630 });
+  const apple = await readFile(
+    new URL("../out/apple-icon.png", import.meta.url),
+  );
+  expect(dimensoesPng(apple)).toEqual({ largura: 180, altura: 180 });
+});
+
+for (const rota of ["/", NAO_EXISTE]) {
+  test(`axe nos dois temas: ${rota}`, async ({ page }) => {
+    for (const tema of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: tema });
+      await page.goto(rota);
+      await verificarAcessibilidade(page);
+    }
+  });
+}
