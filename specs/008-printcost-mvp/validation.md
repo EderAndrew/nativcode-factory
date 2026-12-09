@@ -733,3 +733,55 @@ impressão"); corrigido no teste como descrito em T041.
 esta fase não alterou (já estava assim no commit base `c1e2d68`).
 
 JS inicial: 7 scripts, gzip 189,6 KB (meta ≤ 200 KB).
+
+## Phase 8: User Story 5 — Copiar o resultado
+
+- **T042** `e2e/us5-copiar.spec.ts` (8 testes): cenários 1–6 da US5 com a permissão de
+  área de transferência concedida no Chromium e o texto lido de volta por
+  `navigator.clipboard.readText()`; C1 completo igual ao texto de contracts/ui.md
+  ("Resumo copiável"); sem margem (só custo, "Preço de venda: informe a margem para
+  calcular", nenhum preço, lucro ou margem); componentes sem dados como "não
+  considerado(a)", nunca R$ 0,00, e energia incompleta como "não considerada (falta a
+  tarifa)"; "Resultado copiado" visível no `role="status"` fora do botão e limpo depois
+  de 3 s; segundo clique com o botão habilitado e a mensagem repetida com espaço sem
+  quebra; `writeText` rejeitando → mensagem de falha e `<textarea readonly>` "Resumo do
+  resultado" com o resumo inteiro selecionado e focado, operável por teclado; sem custo
+  total (abertura, material incompleto, consumo inválido) o botão não existe. Axe sem
+  violações com a confirmação e com a falha. O teste não foi rodado contra a fase 7
+  antes da implementação.
+- **T043** `src/lib/copiar.ts` (`copiarTexto`, só Async Clipboard, sem `execCommand`;
+  `diferenciarRepeticao`) e `src/components/resultado/copiar.tsx` (botão com texto
+  visível, ícone trocado entre copiar, confirmado e alerta; status fora do botão;
+  cliques repetidos reiniciam o tempo sem desabilitar). O painel recebe as entradas
+  interpretadas e mostra a ação só quando `textoResumo` não é `null` (custo total
+  disponível), entre a composição e a dica. Ícone `check` do Lucide acrescentado a
+  `icones.tsx`.
+- No primeiro rascunho do cenário 3 o teste esperava o motivo "(faltam …)" com a energia
+  toda vazia; o domínio só dá o motivo quando a energia está incompleta (contracts/ui.md
+  mostra "(falta a tarifa)"). O teste foi corrigido e ganhou o caso incompleto.
+
+Modern Web Guidance (versão `2026_11_26-0b45137d`): `copy-button` (status fora do botão,
+limpeza depois do tempo, ícone trocado além do texto, botão nunca desabilitado,
+repetição com espaço sem quebra para o VoiceOver, falha mostrada e anunciada; clique
+direto em vez de Invoker Commands, por research §10).
+
+### Verificação da fase
+
+```text
+$ pnpm exec turbo run lint typecheck test build --filter=@nativcode/printcost-web
+@nativcode/printcost-web:test:       Tests  169 passed (169)
+@nativcode/printcost-web:build: csp-estatica: 4 páginas, 4 hashes
+ Tasks:    4 successful, 4 total
+
+$ pnpm exec playwright test e2e/us5-copiar.spec.ts
+  24 passed (7.5s)        # 8 testes × celular, celular-390, computador
+
+$ pnpm exec turbo run test:e2e --filter=@nativcode/printcost-web
+@nativcode/printcost-web:test:e2e:   3 skipped      # test.skip por projeto já existentes na US7
+@nativcode/printcost-web:test:e2e:   234 passed (28.6s)
+```
+
+A primeira rodada do lint falhou: um espaço sem quebra literal em `copiar.ts`
+(`no-irregular-whitespace`), trocado pelo escape ` ` (no teste também).
+
+JS inicial: 7 scripts, gzip 190,8 KB (meta ≤ 200 KB).

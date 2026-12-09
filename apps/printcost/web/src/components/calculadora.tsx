@@ -385,7 +385,11 @@ export function Calculadora() {
           {...eventos}
         />
       </section>
-      <Painel resultado={resultado} restauracao={estado.restauracao} />
+      <Painel
+        resultado={resultado}
+        entradas={{ campos, desgasteAtivo }}
+        restauracao={estado.restauracao}
+      />
       <div id="anuncio-erros" aria-live="polite" className="sr-only">
         {anuncio.texto}
       </div>

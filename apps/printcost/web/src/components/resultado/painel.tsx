@@ -3,8 +3,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { moeda, percentual } from "../../domain/formatar";
-import type { MotivoSemPreco, Resultado } from "../../domain/tipos";
+import { textoResumo } from "../../domain/resumo";
+import type {
+  EntradasInterpretadas,
+  MotivoSemPreco,
+  Resultado,
+} from "../../domain/tipos";
 import { Composicao } from "./composicao";
+import { Copiar } from "./copiar";
 
 // Área "Seu resultado" (contracts/ui.md, "Resultado"; FR-006, FR-011, FR-018). A parte
 // visual muda a cada tecla; o leitor de tela ouve só o `role="status"` próprio, depois de
@@ -150,15 +156,19 @@ function useRolavel(conteudo: unknown) {
 
 export function Painel({
   resultado,
+  entradas,
   restauracao,
 }: {
   resultado: Resultado;
+  /** Entradas interpretadas, para o resumo copiável (contracts/dominio.md). */
+  entradas: EntradasInterpretadas;
   /** Muda quando as configurações lembradas são repostas: sem anúncio (research §11). */
   restauracao: number;
 }) {
   const { custo, componentes, venda } = resultado;
   const ok = custo.tipo === "ok";
   const { ref, rolavel } = useRolavel(resultado);
+  const resumo = textoResumo(resultado, entradas);
 
   return (
     <section
@@ -210,6 +220,7 @@ export function Painel({
             componentes={componentes}
             custoCentavos={custo.centavos}
           />
+          {resumo === null ? null : <Copiar texto={resumo} />}
           <div className="mt-6 rounded-lg bg-painel-sub px-4 py-3 text-sm">
             <p className="font-semibold text-destaque">
               Seu trabalho tem valor.

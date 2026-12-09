@@ -167,8 +167,8 @@ com armazenamento bloqueado e corrompido (spec US4).
 **Independent Test**: copiar e colar; repetir sem preço, com não considerados e com a
 cópia recusada (spec US5).
 
-- [ ] T042 [P] [US5] Escrever `apps/printcost/web/e2e/us5-copiar.spec.ts`: cenários 1–6 da US5 (permissão de área de transferência concedida no Chromium; texto igual a contracts/ui.md; sem preço; não considerados; "Resultado copiado" visível e no `role="status"`; `writeText` rejeitando → mensagem e `<textarea readonly>` selecionado e focado; ação indisponível sem custo); cliques repetidos reiniciam a mensagem sem desabilitar o botão
-- [ ] T043 [US5] Implementar `apps/printcost/web/src/lib/copiar.ts` e `apps/printcost/web/src/components/resultado/copiar.tsx` (guia `copy-button`: status fora do botão, limpeza após 3 s, espaço sem quebra em mensagem repetida, troca de ícone; research §10; `data-model.md` ResumoCopiavel); rodar T042 até passar e registrar
+- [x] T042 [P] [US5] Escrever `apps/printcost/web/e2e/us5-copiar.spec.ts`: cenários 1–6 da US5 (permissão de área de transferência concedida no Chromium; texto igual a contracts/ui.md; sem preço; não considerados; "Resultado copiado" visível e no `role="status"`; `writeText` rejeitando → mensagem e `<textarea readonly>` selecionado e focado; ação indisponível sem custo); cliques repetidos reiniciam a mensagem sem desabilitar o botão
+- [x] T043 [US5] Implementar `apps/printcost/web/src/lib/copiar.ts` e `apps/printcost/web/src/components/resultado/copiar.tsx` (guia `copy-button`: status fora do botão, limpeza após 3 s, espaço sem quebra em mensagem repetida, troca de ícone; research §10; `data-model.md` ResumoCopiavel); rodar T042 até passar e registrar
 
 ---
 

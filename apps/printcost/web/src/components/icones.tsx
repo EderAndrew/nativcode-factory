@@ -77,6 +77,15 @@ export function IconeCopiar(props: PropsIcone) {
   );
 }
 
+/** check */
+export function IconeConfirmado(props: PropsIcone) {
+  return (
+    <Icone {...props}>
+      <path d="M20 6 9 17l-5-5" />
+    </Icone>
+  );
+}
+
 /** trash-2 */
 export function IconeLixeira(props: PropsIcone) {
   return (
