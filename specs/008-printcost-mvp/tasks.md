@@ -238,7 +238,7 @@ FR-029).
 - [X] T061 Atualizar `.github/workflows/principal.yml` (E2E do PrintCost no `verificar`, pacote e artefato `pacote-printcost`, job `publicar-printcost` com grupo `producao-printcost`, opções no `workflow_dispatch` e no `reverter`) com as actions fixadas pelo SHA (ADR 0003); `node --test "infra/**/*.test.mjs"` verde
 - [X] T062 Atualizar `infra/README.md` (seção do PrintCost com os passos 1–12 de contracts/publicacao.md, cada um com fazer, conferir e desfazer; `visitas.sh printcost`); registrar em `validation.md`
 - [X] T063 **(responsável)** Preparar o servidor: passos 1–9 de contracts/publicacao.md (levantamento, DNS, pasta, `publicar.mjs` novo com SHA-256, certificado, pasta de registros, Nginx com `nginx -t`, logrotate, `visitas.sh` atualizado); colar as saídas e registrá-las em `validation.md`
-- [ ] T064 **(responsável)** Abrir o PR, conferir o `verificar` verde, fazer o merge e a primeira publicação (`workflow_dispatch` com `printcost`); conferir `/uso/calculo` → 204 e a linha no registro sem IP; registrar o resultado do job e do smoke em `validation.md`
+- [X] T064 **(responsável)** Abrir o PR, conferir o `verificar` verde, fazer o merge e a primeira publicação (`workflow_dispatch` com `printcost`); conferir `/uso/calculo` → 204 e a linha no registro sem IP; registrar o resultado do job e do smoke em `validation.md`
 - [ ] T065 **(responsável)** Rollback de verificação (`reverter printcost`, depois `publicar printcost`), confirmando que as outras unidades não mudaram; `sudo bash visitas.sh printcost 7` e conferência de que o registro não tem IP nem valores; levantamento depois; registrar em `validation.md` (SC-016, SC-017)
 
 ---
