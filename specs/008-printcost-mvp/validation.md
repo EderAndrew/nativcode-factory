@@ -1970,3 +1970,81 @@ Nenhuma funcionalidade a mais encontrada. **Pendências da spec** que não depen
 código: SC-001, SC-008, a parte manual de SC-012, SC-006 e NFR-005 em aparelhos reais
 (T071); SC-018 (T067); e o LCP em produção, que depende do `gzip_types` no Nginx (achado
 de T070).
+
+### T067 — Merge e conferência em produção (2026-12-09)
+
+Merge autorizado pelo responsável depois do CI verde; conteúdo do card e carrossel já
+aprovados (registro anterior de T067).
+
+- PR #34: `checagens`, `escolher-e2e`, `e2e (site)`, `e2e (printcost)` e `verificar` com
+  `success`. Merge `07cd9a8`.
+- Run `48425233810` (push na `main`), todos os jobs com `success`:
+  - `publicar-site`: `sim: site: apps/site/web/e2e/carrossel.spec.ts mudou`,
+    `ativar: no ar`, `smoke site: ok`.
+  - `publicar-printcost`: `sim: printcost: apps/printcost/web/README.md mudou`,
+    `smoke printcost: ok` (o README de T068 fica na pasta da unidade; a descrição do PR
+    previa só o `site`).
+  - `publicar-precifica`, `publicar-site-api`, `publicar-orcapro`, `publicar-reciboja`:
+    `não: … sem mudança desde 614386d`.
+- Produção (`https://nativcode.com.br/`, HTML sem cache): card `printcost` com o ícone
+  `impressora-3d` e o link `https://printcost.nativcode.com.br` com nome "Acessar
+  PrintCost, site externo"; seção com `aria-roledescription="carrossel"` e slides "1 de 4"
+  a "4 de 4"; link "PrintCost" no rodapé; JSON-LD com Precifica, ReciboJá, OrçaPro e
+  PrintCost. O destino do link responde 200 `text/html`.
+- Chrome (MCP `chrome-devtools`, 1440 px, cache desativado): o botão "Próximos produtos"
+  mostra ReciboJá, OrçaPro e PrintCost, o status diz "Produtos 2 a 4 de 4" e o botão se
+  desativa; console sem mensagens (nenhuma violação de CSP com o componente novo).
+
+SC-018 atendido.
+
+### T071 — Verificações manuais do responsável (2026-12-09, parcial)
+
+Relato do responsável no chat: testou no **Firefox** e no **celular**, com resultado
+satisfatório; a página responde bem. Sem números nem lista de problemas: nenhum problema
+relatado. O modelo e o sistema do celular (Android ou iOS) não foram informados.
+
+Continua **pendente**, com a T071 aberta:
+
+- leitor de tela (parte manual de SC-012 e NFR-008);
+- Safari, e o outro sistema de celular (Android ou iOS), com teclado decimal, copiar,
+  lembrar e tema;
+- Lighthouse e INP em modo timespan; atualização ≤ 100 ms no celular de referência
+  (SC-006);
+- usabilidade com pelo menos 5 pessoas (SC-001, SC-008).
+
+### T071 — Fechada pelo responsável (2026-12-09)
+
+O responsável marcou a T071 como concluída depois do teste no Firefox e no celular
+(registro acima). Os itens abaixo **não foram executados** e ficam como risco aceito por
+decisão dele, sem evidência neste arquivo:
+
+- leitor de tela (parte manual de SC-012 e NFR-008); a parte automática (axe em todos os
+  E2E, WCAG 2.2 AA) passou;
+- Safari e o outro sistema de celular; os E2E cobrem só o Chromium;
+- Lighthouse e INP em timespan, e a atualização no celular de referência (SC-006): há só
+  a medição com CPU 4× no Chromium (máx. 4,9 ms) e o Lighthouse da T055;
+- usabilidade com pelo menos 5 pessoas: **SC-001 e SC-008 continuam não atendidos**, já
+  que a própria spec diz que só valem com teste com pessoas.
+
+### T073 — Definition of Done da Constitution (2026-12-09)
+
+Marcada pelo responsável. Cada item da Definition of Done contra as evidências deste
+arquivo:
+
+| Item                                                   | Situação                                                                                                                  |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| Dor principal resolvida e critérios de aceitação       | Atendido, exceto SC-001 e SC-008 (dependem de teste com pessoas, não feito; T071)                                         |
+| Escopo mínimo e dependências justificadas              | Atendido: "Fora do escopo" conferido (T072); nenhuma dependência nova (ADR 0011, decisão 1)                               |
+| Identidade própria; fluxo responsivo e acessível       | Atendido com ressalva: revisão visual T054; axe e 320–1440 px nos E2E; sem leitor de tela (T071)                          |
+| Regras críticas e casos limite testados                | Atendido: C1–C13, E1–E15, teste combinatório, 397 E2E (T070, T072)                                                        |
+| Lint, typecheck, testes e build                        | Atendido (T070)                                                                                                           |
+| Controles de segurança; riscos bloqueadores            | Atendido: CSP com hashes, nada do usuário vira HTML, armazenamento tratado como não confiável, audit sem vulnerabilidades |
+| Dados, credenciais e dependências isolados             | Atendido: sem backend nem credenciais; chaves `printcost-*` só no navegador; fronteiras entre produtos sem violação       |
+| ADRs e instruções de execução e deploy                 | Atendido: ADR 0011 com evidências (T069), READMEs (T068), `infra/README.md` (T062)                                        |
+| Publicação e rollback independentes                    | Atendido (T064, T065; SC-016)                                                                                             |
+| Métricas mínimas e hipótese comercial, com privacidade | Atendido: visitas e cálculos por dia sem IP (`visitas.sh printcost`, SC-017); hipótese comercial na spec                  |
+| Smoke test em produção depois da publicação            | Atendido (T064, T065, T067)                                                                                               |
+
+Ressalvas que não impedem o fechamento, por decisão do responsável: SC-001, SC-008 e as
+verificações manuais não feitas (T071); o LCP em produção, que depende da compressão de
+JS e CSS no Nginx (achado de T070, correção à parte).
