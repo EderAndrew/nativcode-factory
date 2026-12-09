@@ -189,7 +189,7 @@ test("cenário 7: custo, preço e lucro identificados por texto", async ({
   ])
     await expect(painel(page).locator("dt", { hasText: rotulo })).toBeVisible();
   await expect(painel(page)).toContainText(
-    "O valor para cobrir custos e crescer.",
+    "Cobre o custo, as taxas e a margem escolhida.",
   );
 });
 
@@ -224,7 +224,9 @@ test("margem inválida: o preço pede correção", async ({ page }) => {
   await preencher(page, { ...CUSTO_C1, "Margem de lucro desejada": "30,5,1" });
   await expect(valor(page, "Custo total de produção")).toHaveText("R$ 16,25");
   await expect(valor(page, "Preço de venda sugerido")).toHaveCount(0);
-  await expect(painel(page)).toContainText("Corrija os campos indicados.");
+  await expect(painel(page)).toContainText(
+    "Corrija o campo “Margem de lucro desejada”.",
+  );
 });
 
 test("taxas em <details> fechado, com resumo do que está em uso", async ({

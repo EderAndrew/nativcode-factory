@@ -2,10 +2,10 @@
 
 import { useEffect, useRef } from "react";
 
-import { IconeSetaBaixo } from "../icones";
+import { IconeInfo, IconeSetaBaixo } from "../icones";
 import { CampoNumerico, MensagemErro } from "./campo-numerico";
 import type { PropsSecaoCampos } from "./material";
-import { Secao } from "./secao";
+import { GradeCampos, Secao } from "./secao";
 
 const NOTA_ID = "margem-nota";
 const SOMA_ID = "percentuais-erro";
@@ -41,49 +41,62 @@ export function SecaoPrecificacao({
   const resumo = erroTaxas ? "Revise 1 campo" : resumoTaxas;
 
   return (
-    <Secao id="secao-precificacao" numero="04" titulo="Precificação">
-      <CampoNumerico
-        id="margem"
-        texto={textos.margem}
-        erro={erros.margem}
-        ajudaGrupoId={NOTA_ID}
-        erroGrupoId={grupo}
-        {...eventos}
-      />
+    <Secao
+      id="secao-precificacao"
+      numero="04"
+      titulo="Precificação"
+      subtitulo="Defina quanto você quer ganhar."
+    >
+      <GradeCampos colunas={2}>
+        <CampoNumerico
+          id="margem"
+          texto={textos.margem}
+          erro={erros.margem}
+          ajudaGrupoId={NOTA_ID}
+          erroGrupoId={grupo}
+          {...eventos}
+        />
+        <details ref={detalhes} className="group row-span-4 min-w-0">
+          <summary className="flex min-h-11 cursor-pointer items-start gap-2 text-sm font-medium text-texto">
+            {/* `display: flex` remove o marcador nativo; a seta o substitui. */}
+            <IconeSetaBaixo className="mt-0.5 size-4 shrink-0 text-texto-suave motion-safe:transition-transform group-open:rotate-180" />
+            <span className="grid">
+              Taxas comerciais (opcional)
+              {resumo ? (
+                <span
+                  className={
+                    erroTaxas
+                      ? "font-semibold text-erro"
+                      : "font-normal text-texto-suave"
+                  }
+                >
+                  <span className="sr-only">: </span>
+                  {resumo}
+                </span>
+              ) : null}
+            </span>
+          </summary>
+          <div className="pt-1">
+            <CampoNumerico
+              id="taxas"
+              texto={textos.taxas}
+              erro={erros.taxas}
+              erroGrupoId={grupo}
+              {...eventos}
+            />
+          </div>
+        </details>
+      </GradeCampos>
       <p
         id={NOTA_ID}
-        className="rounded-lg bg-dica-fundo px-3 py-2 text-sm text-dica-texto"
+        className="flex items-start gap-2 rounded-lg bg-dica-fundo px-3 py-2 text-sm text-dica-texto"
       >
-        A margem é calculada sobre o preço de venda, não sobre o custo. Ex.:
-        margem de 20% sobre R$ 100,00 de custo dá R$ 125,00, e não R$ 120,00.
+        <IconeInfo className="mt-[0.15em] size-4 shrink-0" />
+        <span>
+          A margem é calculada sobre o preço de venda, não sobre o custo. Ex.:
+          margem de 20% sobre R$ 100,00 de custo dá R$ 125,00, e não R$ 120,00.
+        </span>
       </p>
-      <details ref={detalhes} className="group">
-        <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-2 font-medium text-texto">
-          {/* `display: flex` remove o marcador nativo; a seta o substitui. */}
-          <IconeSetaBaixo className="size-4 shrink-0 text-texto-suave motion-safe:transition-transform group-open:rotate-180" />
-          Taxas comerciais (opcional)
-          {resumo ? (
-            <span
-              className={
-                erroTaxas
-                  ? "text-sm font-semibold text-erro"
-                  : "text-sm font-normal text-texto-suave"
-              }
-            >
-              · {resumo}
-            </span>
-          ) : null}
-        </summary>
-        <div className="pt-2">
-          <CampoNumerico
-            id="taxas"
-            texto={textos.taxas}
-            erro={erros.taxas}
-            erroGrupoId={grupo}
-            {...eventos}
-          />
-        </div>
-      </details>
       {mensagemSoma ? <MensagemErro id={SOMA_ID} texto={mensagemSoma} /> : null}
     </Secao>
   );

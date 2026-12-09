@@ -57,8 +57,9 @@ function assinar(avisar: () => void) {
  * Botão "Tema escuro" de dois estados (FR-022; research §13; guia `dark-mode-toggle`):
  * `aria-pressed` verdadeiro quando o escuro está na tela; o clique vai para o oposto do
  * tema exibido. Se o alvo é o do sistema, a chave sai e a página volta a segui-lo; a
- * comparação com o sistema só acontece no clique, nunca depois. O ícone vem do CSS
- * (globals.css, `.alternar-tema`), certo desde a primeira pintura; `aria-pressed` só
+ * comparação com o sistema só acontece no clique, nunca depois. Os dois ícones
+ * ficam à vista e o realce do tema exibido vem do CSS (globals.css, `.alternar-tema`),
+ * certo desde a primeira pintura; `aria-pressed` só
  * existe depois da hidratação, quando o clique passa a funcionar.
  */
 export function ThemeToggle() {
@@ -85,11 +86,16 @@ export function ThemeToggle() {
       type="button"
       aria-pressed={escuro}
       onClick={alternar}
-      className="alternar-tema inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-divisoria bg-cartao px-3 text-sm font-medium text-texto hover:bg-fundo"
+      className="alternar-tema inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-lg border border-divisoria bg-cartao p-1 text-texto-suave hover:text-texto"
     >
-      <IconeSol className="tema-claro size-5" />
-      <IconeLua className="tema-escuro size-5" />
-      Tema escuro
+      {/* Os dois ícones sempre à vista; o do tema na tela fica realçado (globals.css). */}
+      <span className="tema-claro grid size-9 place-items-center rounded-md">
+        <IconeSol className="size-[1.125rem]" />
+      </span>
+      <span className="tema-escuro grid size-9 place-items-center rounded-md">
+        <IconeLua className="size-[1.125rem]" />
+      </span>
+      <span className="sr-only">Tema escuro</span>
     </button>
   );
 }

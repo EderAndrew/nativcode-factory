@@ -7,6 +7,7 @@ import { IconeSetaBaixo } from "../icones";
 import { Checkbox } from "../ui/checkbox";
 import { CampoNumerico } from "./campo-numerico";
 import type { PropsSecaoCampos } from "./material";
+import { GradeCampos } from "./secao";
 
 const ORIENTACAO_ID = "desgaste-ajuda";
 
@@ -80,25 +81,37 @@ export function SecaoAvancados({
       ref={detalhes}
       className="group rounded-cartao border border-divisoria bg-cartao p-4 sm:p-6"
     >
-      <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-2 text-lg font-semibold text-texto">
-        {/* `display: flex` remove o marcador nativo; a seta o substitui. */}
-        <IconeSetaBaixo className="size-4 shrink-0 text-texto-suave motion-safe:transition-transform group-open:rotate-180" />
-        <span aria-hidden="true" className="numeros text-sm text-marca">
+      {/* `display: flex` remove o marcador nativo; a seta, à direita, o substitui. O
+          subtítulo fica fora do nome do botão (`aria-hidden`); o resumo, não. */}
+      <summary className="flex min-h-11 cursor-pointer items-start gap-3">
+        <span
+          aria-hidden="true"
+          className="numeros grid size-9 shrink-0 place-items-center rounded-lg bg-dica-fundo text-sm font-semibold text-dica-texto"
+        >
           03
         </span>
-        Custos avançados
-        <span
-          className={
-            nErros > 0
-              ? "text-sm font-semibold text-erro"
-              : "text-sm font-normal text-texto-suave"
-          }
-        >
-          · {resumo}
+        <span className="grid min-w-0 grow">
+          <span className="text-lg font-semibold text-texto">
+            Custos avançados
+          </span>
+          <span aria-hidden="true" className="text-sm text-texto-suave">
+            Pequenos custos também fazem diferença.
+          </span>
+          <span
+            className={
+              nErros > 0
+                ? "text-sm font-semibold text-erro"
+                : "text-sm text-texto-suave"
+            }
+          >
+            <span className="sr-only">: </span>
+            {resumo}
+          </span>
         </span>
+        <IconeSetaBaixo className="mt-2.5 size-5 shrink-0 text-texto-suave motion-safe:transition-transform group-open:rotate-180" />
       </summary>
 
-      <div className="mt-4 grid gap-5">
+      <div className="mt-5 grid gap-5">
         <div className="grid gap-1">
           <Checkbox
             id="desgasteAtivo"
@@ -114,8 +127,9 @@ export function SecaoAvancados({
             não mede o desgaste físico.
           </p>
         </div>
-        {desgasteAtivo
-          ? CAMPOS_DESGASTE.map((id) => (
+        {desgasteAtivo ? (
+          <GradeCampos colunas={2}>
+            {CAMPOS_DESGASTE.map((id) => (
               <CampoNumerico
                 key={id}
                 id={id}
@@ -123,17 +137,20 @@ export function SecaoAvancados({
                 erro={erros[id]}
                 {...eventos}
               />
-            ))
-          : null}
-        {CAMPOS_ADICIONAIS.map((id) => (
-          <CampoNumerico
-            key={id}
-            id={id}
-            texto={textos[id]}
-            erro={erros[id]}
-            {...eventos}
-          />
-        ))}
+            ))}
+          </GradeCampos>
+        ) : null}
+        <GradeCampos colunas={3}>
+          {CAMPOS_ADICIONAIS.map((id) => (
+            <CampoNumerico
+              key={id}
+              id={id}
+              texto={textos[id]}
+              erro={erros[id]}
+              {...eventos}
+            />
+          ))}
+        </GradeCampos>
       </div>
     </details>
   );

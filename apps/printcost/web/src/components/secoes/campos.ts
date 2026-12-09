@@ -64,7 +64,7 @@ export const DEFINICOES: Readonly<Record<CampoId, Definicao>> = {
   outros: {
     rotulo: "Outros custos",
     ...reais,
-    ajuda: "Inclusive cobranças de valor fixo por venda.",
+    ajuda: "Inclui tarifas fixas por venda, como a da plataforma.",
   },
   margem: {
     rotulo: "Margem de lucro desejada",

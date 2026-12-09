@@ -29,6 +29,19 @@ comerciais e margem de lucro desejada, sem cadastro." (descrição completa forn
   visitas, uma métrica anônima de sessões com pelo menos um cálculo válido, se a
   infraestrutura existente a suportar, sem coletar os valores (FR-023 a FR-029).
 
+### Session 2026-12-09
+
+- Q: O conteúdo explicativo continua abaixo da calculadora? → A: Não. "Como o cálculo
+  funciona", "Perguntas frequentes" e "Privacidade" viram três páginas próprias
+  (`/como-funciona/`, `/perguntas-frequentes/`, `/privacidade/`), como as páginas de
+  texto do OrçaPro, com links no rodapé de todas as páginas e "Voltar para a
+  calculadora" em cada uma. A página inicial fica só com a calculadora (FR-021).
+- Q: O que fazer com a imagem de referência? → A: Aproximar o visual dela, mantendo as
+  "Diferenças deliberadas". A imagem passa a ficar no repositório:
+  [`referencia-visual.png`](referencia-visual.png).
+- Q: Onde fica a unidade dos campos? → A: Dentro do campo: "R$" à esquerda em todos os
+  campos monetários; g, h, min, W, R$/kWh e % à direita, como na imagem.
+
 ## Contexto
 
 O PrintCost é um produto independente da NativCode Micro-SaaS Factory. Deve respeitar a
@@ -453,11 +466,12 @@ descritas, recebem números novos e a indicação "(derivado)".
 - **FR-020** (derivado da seção 11): O sistema DEVE impor limites máximos para valores
   monetários, gramas, potência, tarifa, horas, vida útil, percentuais e preço resultante,
   definidos no plano, e explicar quando um limite for ultrapassado.
-- **FR-021** (derivado de RNF-006): A página DEVE conter, abaixo da calculadora, um conteúdo
-  explicativo curto sobre os cálculos e perguntas frequentes relevantes, sem blog e sem
-  páginas adicionais. Esse conteúdo DEVE incluir um trecho curto de privacidade: os valores
-  ficam no dispositivo, o que é guardado (configurações, se a opção estiver ativa, e o
-  tema) e quais contagens anônimas existem (FR-024, FR-025).
+- **FR-021** (derivado de RNF-006; Clarifications 2026-12-09): O produto DEVE ter três
+  páginas de texto, ligadas pelo rodapé de todas as páginas: "Como o cálculo funciona"
+  (conteúdo explicativo curto sobre os cálculos), "Perguntas frequentes" e "Privacidade"
+  (os valores ficam no dispositivo, o que é guardado — configurações, se a opção estiver
+  ativa, e o tema — e quais contagens anônimas existem; FR-024, FR-025). Sem blog e sem
+  outras páginas.
 
 **Tema** (Clarifications, Q1)
 
@@ -529,9 +543,10 @@ descritas, recebem números novos e a indicação "(derivado)".
   abstrações prematuras (Constitution III).
 - **NFR-005 — Compatibilidade**: navegadores modernos em celular e computador; sem cópia
   ou sem armazenamento, os cálculos continuam funcionando.
-- **NFR-006 — SEO**: página indexável, com título e descrição relevantes, estrutura
-  semântica, metadados de compartilhamento, URL canônica, conteúdo explicativo e
-  perguntas frequentes (FR-021), cobrindo os termos: calculadora de impressão 3D, custo de
+- **NFR-006 — SEO**: páginas indexáveis, cada uma com título e descrição próprios,
+  estrutura semântica, metadados de compartilhamento, URL canônica e entrada no
+  `sitemap.xml`; a página inicial e as páginas de texto (FR-021), juntas, cobrem os
+  termos: calculadora de impressão 3D, custo de
   impressão 3D, quanto cobrar por impressão 3D, calculadora de custo de filamento,
   precificação de peças 3D e custo de energia de impressora 3D. Sem blog.
 - **NFR-007 — Independência**: build, testes, publicação e rollback independentes dos
@@ -628,9 +643,10 @@ para edição e os resultados dependentes não são exibidos.
 
 ### Estrutura da página e referência visual
 
-Uma única página, sem menus nem páginas adicionais. A imagem enviada com a descrição é a
-referência visual do layout desktop; os textos abaixo entre aspas vêm dela e são
-provisórios.
+A calculadora fica numa única página, sem menus; as três páginas de texto de FR-021 só são
+alcançadas pelo rodapé. A imagem enviada com a descrição,
+[`referencia-visual.png`](referencia-visual.png), é a referência visual do layout desktop;
+os textos abaixo entre aspas vêm dela e são provisórios.
 
 - **Cabeçalho**: nome e marca do PrintCost, slogan ("Imprima com precisão. Venda com
   lucro"), selo "Gratuito. Sem cadastro." e a troca de tema claro/escuro (FR-022).
@@ -648,9 +664,16 @@ provisórios.
   cada componente e dos não considerados; "Copiar resultado"; aviso de estimativa
   ("Valores estimados. Ajuste à realidade do seu negócio."); dica curta sobre considerar o
   valor do próprio trabalho ("Seu trabalho tem valor").
-- **Conteúdo explicativo e perguntas frequentes** (FR-021).
-- **Rodapé**: identificação do produto, identificação discreta da NativCode, aviso de
-  estimativa.
+- **Rodapé**: "PrintCost — da primeira camada ao lucro.", "Feito para quem transforma
+  ideias em peças.", links "Como o cálculo funciona", "Perguntas frequentes" e
+  "Privacidade" (FR-021), identificação discreta da NativCode e aviso de estimativa.
+
+Aproximação da imagem (Clarifications 2026-12-09): seções do formulário em cartões com o
+número num selo, título e subtítulo; campos em grade (até três colunas no computador) com
+a unidade dentro do campo; ajudas entre o rótulo e o campo; "Seu resultado" com "Atualizado" na
+mesma linha, fora do cartão escuro; no cartão escuro, o custo total na linha do rótulo, o
+preço sugerido em destaque e lucro e margem num bloco interno; "Para onde vai cada real?"
+e "Seu trabalho tem valor" em cartões próprios abaixo; troca de tema com os dois ícones.
 
 No celular, as seções vêm em uma coluna, com o resultado depois da precificação; em telas
 largas, formulário e resultado lado a lado (UX-004).
@@ -664,7 +687,7 @@ restaurar, que são obrigatórios (FR-013 a FR-016). Os valores da imagem são i
 
 ### Experiência e identidade (UX-001 a UX-007)
 
-- **UX-001 / UX-002**: página única em seções claras; campos essenciais visíveis; desgaste,
+- **UX-001 / UX-002**: calculadora numa página única, em seções claras; campos essenciais visíveis; desgaste,
   custos adicionais e taxas em áreas expansíveis; o cálculo básico não exige abri-las.
 - **UX-003**: custo total em destaque; preço sugerido e lucro em destaque quando houver;
   custo, preço e lucro diferenciados por rótulo e posição, não só por cor.

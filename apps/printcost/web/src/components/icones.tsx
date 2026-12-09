@@ -167,3 +167,45 @@ export function IconeAlerta(props: PropsIcone) {
     </Icone>
   );
 }
+
+/** circle-check */
+export function IconeCirculoConfirmado(props: PropsIcone) {
+  return (
+    <Icone {...props}>
+      <circle cx="12" cy="12" r="10" />
+      <path d="m9 12 2 2 4-4" />
+    </Icone>
+  );
+}
+
+/** tag */
+export function IconeEtiqueta(props: PropsIcone) {
+  return (
+    <Icone {...props}>
+      <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />
+      <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" />
+    </Icone>
+  );
+}
+
+/** lightbulb */
+export function IconeLampada(props: PropsIcone) {
+  return (
+    <Icone {...props}>
+      <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" />
+      <path d="M9 18h6" />
+      <path d="M10 22h4" />
+    </Icone>
+  );
+}
+
+/** info */
+export function IconeInfo(props: PropsIcone) {
+  return (
+    <Icone {...props}>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 16v-4" />
+      <path d="M12 8h.01" />
+    </Icone>
+  );
+}

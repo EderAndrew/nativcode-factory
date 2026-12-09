@@ -55,7 +55,7 @@ iOS, Lighthouse, usabilidade.
 `fetch` e `light-dark()` como melhoria progressiva com fallback), celular e computador;
 HTTPS.
 
-**Project Type**: aplicação web de página única, nível A.
+**Project Type**: aplicação web estática, nível A: a calculadora numa página e três páginas de texto (FR-021, Clarifications 2026-12-09).
 
 **Performance Goals**: resultado ≤ 100 ms após alteração (SC-006); JS inicial ≤ 200 KB
 gzip; Lighthouse ≥ 95; LCP ≤ 2,5 s, INP ≤ 200 ms, CLS ≤ 0,1.

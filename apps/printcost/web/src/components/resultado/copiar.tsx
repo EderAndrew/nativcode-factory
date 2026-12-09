@@ -72,7 +72,7 @@ export function Copiar({ texto }: { texto: string }) {
         : IconeCopiar;
 
   return (
-    <div className="mt-6 grid gap-3">
+    <div className="mt-4 grid gap-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <button
           type="button"

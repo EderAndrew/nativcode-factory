@@ -201,6 +201,22 @@ configurações lembradas (spec US6).
 
 ---
 
+## Phase 10b: Páginas de texto e aproximação da referência visual (pedido do responsável, 2026-12-09)
+
+**Purpose**: Clarifications 2026-12-09 (FR-021, NFR-006, "Estrutura da página e referência
+visual"). Vem antes das aprovações T051 e T054, que passam a valer para o resultado desta
+fase.
+
+- [x] T074 Páginas `apps/printcost/web/src/app/como-funciona/page.tsx`, `perguntas-frequentes/page.tsx` e `privacidade/page.tsx` com o texto de `conteudo.tsx` (componente de página de texto próprio, como o do OrçaPro, sem importar dele), metadados por rota, `sitemap.ts` com as quatro URLs; `conteudo.tsx` sai da página inicial
+- [x] T075 Rodapé com "Feito para quem transforma ideias em peças." e `<nav aria-label="Rodapé">` com os três links; "Pular para a calculadora" só na inicial
+- [x] T076 Unidade dentro do campo em `campo-numerico.tsx` ("R$" à esquerda em todos os monetários; as demais à direita), ajuda entre o rótulo e a caixa, grade com `subgrid` nas seções 01–04
+- [x] T077 Cartões das seções com selo do número e subtítulo; cabeçalho com o selo "Gratuito. Sem cadastro." com ícone e a troca de tema com os dois ícones (mesmo botão, `aria-pressed`)
+- [x] T078 "Seu resultado": título e "Atualizado" fora do cartão escuro; custo na linha do rótulo; lucro, margem e taxas num bloco interno; "Para onde vai cada real?" e "Seu trabalho tem valor." em cartões próprios
+- [x] T079 E2E: `paginas.spec.ts` (três páginas, metadados, canônica, sitemap, um `<h1>`, axe nos dois temas, termos da NFR-006 no conjunto das páginas), `csp.spec.ts` nas novas páginas, ajustes nos E2E afetados pela nova estrutura
+- [x] T080 Verificação: lint, typecheck, test, build, `test:e2e`; capturas 320/390/1440 nos dois temas; registrar em `validation.md`. Na Phase 11, conferir se a contagem de visitas (T057–T060) deve contar só `/` ou também as páginas de texto
+
+---
+
 ## Phase 11: Publicação (unidade `printcost`)
 
 **Purpose**: sexta unidade da spec 005, métricas sem IP, rollback (FR-023 a FR-027,

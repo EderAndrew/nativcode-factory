@@ -4,12 +4,19 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { verificarAcessibilidade } from "./helpers";
 
-// T052 — metadados, SEO e 404 (NFR-006, FR-021; research §20; contracts/ui.md;
-// contracts/publicacao.md, smoke test).
+// T052 e T079 — metadados, SEO, páginas de texto e 404 (NFR-006, FR-021; research §20;
+// contracts/ui.md; contracts/publicacao.md, smoke test).
 
 const URL_PUBLICA = "https://printcost.nativcode.com.br";
 const TITULO = "PrintCost — Calculadora de custo de impressão 3D";
 const NAO_EXISTE = "/nao-existe-printcost-teste/";
+
+/** Páginas de texto (FR-021; Clarifications 2026-12-09), na ordem do rodapé. */
+const PAGINAS = [
+  { rota: "/como-funciona/", titulo: "Como o cálculo funciona" },
+  { rota: "/perguntas-frequentes/", titulo: "Perguntas frequentes" },
+  { rota: "/privacidade/", titulo: "Privacidade" },
+] as const;
 
 /** Termos da NFR-006 que a página precisa cobrir. */
 const TERMOS = [
@@ -73,17 +80,19 @@ test("inicial: título, descrição, canônica, Open Graph e ícones", async ({
   await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
 });
 
-test("inicial: termos da NFR-006 no título, na descrição ou no conteúdo", async ({
+test("termos da NFR-006 na inicial e nas páginas de texto, juntas", async ({
   page,
 }) => {
-  await page.goto("/");
-  const texto = [
-    await page.title(),
-    await meta(page, 'meta[name="description"]'),
-    await page.locator("main").innerText(),
-  ]
-    .join(" ")
-    .toLowerCase();
+  const partes: string[] = [];
+  for (const rota of ["/", ...PAGINAS.map((p) => p.rota)]) {
+    await page.goto(rota);
+    partes.push(
+      await page.title(),
+      (await meta(page, 'meta[name="description"]')) ?? "",
+      await page.locator("main").innerText(),
+    );
+  }
+  const texto = partes.join(" ").toLowerCase();
   for (const termo of TERMOS) expect(texto).toContain(termo.toLowerCase());
 });
 
@@ -107,18 +116,55 @@ test("inicial: JSON-LD WebApplication", async ({ page }) => {
   });
 });
 
-test("conteúdo explicativo: seções com <h2> e perguntas com <h3>", async ({
+test("inicial: sem o conteúdo explicativo; rodapé com as páginas de texto", async ({
   page,
 }) => {
   await page.goto("/");
-  for (const titulo of [
-    "Como o cálculo funciona",
-    "Perguntas frequentes",
-    "Privacidade",
-  ])
+  for (const { titulo } of PAGINAS)
     await expect(
-      page.getByRole("heading", { level: 2, name: titulo, exact: true }),
+      page.getByRole("heading", { name: titulo, exact: true }),
+    ).toHaveCount(0);
+  const rodape = page.getByRole("navigation", { name: "Rodapé" });
+  for (const { rota, titulo } of PAGINAS)
+    await expect(
+      rodape.getByRole("link", { name: titulo, exact: true }),
+    ).toHaveAttribute("href", rota);
+});
+
+for (const { rota, titulo } of PAGINAS) {
+  test(`${rota}: um <h1>, metadados, canônica, volta à calculadora`, async ({
+    page,
+  }) => {
+    const resposta = await page.goto(rota);
+    expect(resposta?.status()).toBe(200);
+    await expect(page).toHaveTitle(`${titulo} — PrintCost`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await expect(
+      page.getByRole("heading", { level: 1, name: titulo }),
     ).toBeVisible();
+    expect(await meta(page, 'meta[name="description"]')).toBeTruthy();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      `${URL_PUBLICA}${rota}`,
+    );
+    expect(await meta(page, 'meta[property="og:url"]')).toBe(
+      `${URL_PUBLICA}${rota}`,
+    );
+    expect(await meta(page, 'meta[property="og:image"]')).toMatch(
+      /opengraph-image/,
+    );
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+    await expect(
+      page.getByRole("link", { name: "Voltar para a calculadora" }),
+    ).toHaveAttribute("href", "/");
+    await expect(
+      page.getByRole("navigation", { name: "Rodapé" }),
+    ).toBeVisible();
+  });
+}
+
+test("perguntas frequentes: as sete perguntas em <h2>", async ({ page }) => {
+  await page.goto("/perguntas-frequentes/");
   for (const pergunta of [
     "Como descobrir quanto filamento a peça usa?",
     "Qual potência usar para a minha impressora?",
@@ -129,7 +175,7 @@ test("conteúdo explicativo: seções com <h2> e perguntas com <h3>", async ({
     "O PrintCost guarda meus dados?",
   ])
     await expect(
-      page.getByRole("heading", { level: 3, name: pergunta, exact: true }),
+      page.getByRole("heading", { level: 2, name: pergunta, exact: true }),
     ).toBeVisible();
 });
 
@@ -161,7 +207,10 @@ test("robots.txt e sitemap.xml", async ({ request }) => {
   const locs = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(
     (m) => m[1],
   );
-  expect(locs).toEqual([`${URL_PUBLICA}/`]);
+  expect(locs).toEqual([
+    `${URL_PUBLICA}/`,
+    ...PAGINAS.map((p) => `${URL_PUBLICA}${p.rota}`),
+  ]);
 });
 
 test("imagens da marca: Open Graph 1200 × 630 e apple-icon 180 × 180", async () => {
@@ -175,7 +224,7 @@ test("imagens da marca: Open Graph 1200 × 630 e apple-icon 180 × 180", async (
   expect(dimensoesPng(apple)).toEqual({ largura: 180, altura: 180 });
 });
 
-for (const rota of ["/", NAO_EXISTE]) {
+for (const rota of ["/", ...PAGINAS.map((p) => p.rota), NAO_EXISTE]) {
   test(`axe nos dois temas: ${rota}`, async ({ page }) => {
     for (const tema of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: tema });

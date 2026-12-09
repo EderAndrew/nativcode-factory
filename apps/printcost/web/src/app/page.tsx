@@ -1,12 +1,11 @@
 import { Cabecalho } from "../components/cabecalho";
 import { Calculadora } from "../components/calculadora";
-import { Conteudo } from "../components/conteudo";
 import { Rodape } from "../components/rodape";
 import { JSON_LD } from "./metadados";
 
-// Página única (contracts/ui.md, "Estrutura e ordem de foco"). A calculadora e o botão de
-// tema são os componentes de cliente; abertura, conteúdo explicativo e rodapé são HTML
-// estático.
+// Página da calculadora (contracts/ui.md, "Estrutura e ordem de foco"). A calculadora e o
+// botão de tema são os componentes de cliente; abertura e rodapé são HTML estático. O
+// conteúdo explicativo fica nas páginas de texto, ligadas pelo rodapé (FR-021).
 export default function Inicio() {
   return (
     <>
@@ -33,7 +32,6 @@ export default function Inicio() {
           </p>
         </div>
         <Calculadora />
-        <Conteudo />
       </main>
       <Rodape />
     </>

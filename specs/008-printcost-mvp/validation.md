@@ -919,7 +919,9 @@ Testes escritos antes da implementação e **vistos falhando** contra o build da
   - Só o funcionamento real. Os termos da NFR-006 estão cobertos entre título, descrição
     e conteúdo (testado em `paginas.spec.ts`).
 - **T051** (responsável): **pendente**. Revisar os textos de `conteudo.tsx`, as ajudas
-  dos campos e os textos provisórios.
+  dos campos e os textos provisórios. Pré-verificação pelo agente em "T051:
+  pré-verificação pelo agente", abaixo da pré-verificação da T054; a aprovação continua
+  com o responsável.
 - **T052** metadados e arquivos:
   - `src/app/metadados.ts`: título, descrição com os termos da NFR-006 e JSON-LD
     `WebApplication`. O JSON-LD vai como texto filho, sem `dangerouslySetInnerHTML`.
@@ -942,6 +944,175 @@ Testes escritos antes da implementação e **vistos falhando** contra o build da
     custo total, seis teclas. Máximos: 4,9 ms (celular), 4,7 ms (celular-390), 4,3 ms
     (computador); meta 100 ms (SC-006).
 - **T054** (responsável): **pendente**. Revisão visual nos dois temas antes de publicar.
+  Pré-verificação pelo agente abaixo; a aprovação continua com o responsável.
+
+#### T054: pré-verificação pelo agente (2026-12-09)
+
+Alvo: build estático (`out/`, CSP aplicada) servido por `e2e/serve-static.mjs 4177`,
+Chrome pelo MCP `chrome-devtools`, contexto isolado. A imagem de referência não está no
+repositório: a comparação foi feita com a descrição de spec.md ("Estrutura da página e
+referência visual" e "Diferenças deliberadas"). As capturas de página inteira (1440
+claro, vazio e exemplo; 390 escuro, vazio) ficam em
+`apps/printcost/web/test-results/t054/` (ignorado pelo Git). Os demais estados foram
+vistos em capturas da área visível, que não foram guardadas.
+
+Estados vistos:
+
+| Largura | Claro                         | Escuro                                                      |
+| ------- | ----------------------------- | ----------------------------------------------------------- |
+| 1440 px | vazio, exemplo                | exemplo                                                     |
+| 390 px  | exemplo com erro (consumo −5) | vazio, exemplo                                              |
+| 320 px  | —                             | exemplo, copiado, energia não considerada (tema do sistema) |
+
+Conferido sem divergência:
+
+- Cabeçalho (marca, slogan, selo, botão de tema com `aria-pressed`), abertura, seções
+  numeradas 01–04, "Custos avançados" recolhida por padrão, margem visível, taxas em área
+  expansível, nota da margem sobre o preço, as quatro ações e a opção de lembrar.
+- Resultado: custo em destaque, preço sugerido maior, lucro e margem efetiva com duas
+  casas (30,01%), "Atualizado", "Para onde vai cada real?" com desgaste e custos
+  adicionais separados (49 + 5 + 15 + 31 = 100%), "Copiar resultado" (mostra "Resultado
+  copiado"), "Seu trabalho tem valor" e aviso de estimativa. Componente sem dados aparece
+  como "não considerada: falta a tarifa", e as porcentagens se redistribuem.
+- Todas as diferenças deliberadas estão presentes (desgaste por valor e vida útil, campo
+  único de mão de obra e acabamento, taxas expansíveis, margem com duas casas, composição
+  separada, copiar/exemplo/preferências/restaurar).
+- Layout: lado a lado em 1440 px, com o resultado fixo (`sticky`, 16 px) até o fim do
+  formulário; uma coluna em 390 e 320 px, com o resultado depois da precificação. Sem
+  rolagem horizontal em 320 px (`scrollWidth` = 320, nenhum elemento passa da borda).
+- Identidade (UX-006): verde-petróleo, painel de resultado escuro nos dois temas, fundo
+  claro no tema claro.
+- Console sem mensagens, inclusive de CSP. Rede: só o documento, a fonte Inter, o CSS, os
+  chunks JS e o ícone, todos do próprio site. O exemplo não envia o sinal, como manda
+  `deveEnviarSinal`.
+
+Achados para o responsável decidir (nenhum corrigido):
+
+1. **Painel de resultado mais alto que telas baixas**: com o exemplo, o painel tem 868 px.
+   Em 1440 × 900 ele cabe; em notebooks de 768 px de altura, a dica e o aviso de
+   estimativa ficam abaixo da dobra enquanto o painel está fixo, e só aparecem no fim do
+   formulário (estimativa a partir da altura medida, sem captura nessa altura).
+2. **Celular, "Ver um exemplo"**: o resultado fica cerca de 2.000 px abaixo do botão e
+   nada indica que ele foi preenchido. A ordem segue a spec (UX-004); fica a sugestão de
+   um atalho ou de um aviso "veja o resultado abaixo".
+3. **Estado de erro**: o painel diz só "Corrija os campos indicados.", sem dizer qual
+   campo. No celular o campo fica longe do painel. Sugestão: dizer o campo ou ligar a ele.
+4. **Alinhamento dos campos**: os campos com prefixo (R$) vão até a borda direita, e os
+   campos com sufixo (g, W, h, %, R$/kWh) terminam antes. A borda direita fica irregular
+   na mesma seção (visto em 1440 e 390 px).
+5. **Cabeçalho em 320 px**: ocupa três linhas (marca, selo e botão de tema), cerca de
+   180 px antes do título.
+6. **Durante o exemplo**, o botão "Ver um exemplo" continua visível ao lado de "Sair do
+   exemplo" no aviso. Não é um erro, mas é redundante.
+
+Não coberto por esta pré-verificação: comparação com a imagem original, Safari, Firefox,
+aparelho real e leitor de tela.
+
+#### T051: pré-verificação pelo agente (2026-12-09)
+
+Textos lidos no código: `conteudo.tsx`, `secoes/campos.ts`, `secoes/mensagens.ts`,
+`resultado/painel.tsx`, `resultado/composicao.tsx`, `resultado/copiar.tsx`, `acoes.tsx`,
+`aviso-exemplo.tsx`, `confirmar.tsx`, `cabecalho.tsx`, `rodape.tsx`, `app/not-found.tsx`,
+`app/metadados.ts` e `domain/resumo.ts`. Cada afirmação foi comparada com o código que
+ela descreve.
+
+Conferido sem divergência:
+
+- Rótulos, unidades, ajudas, nota da margem, resumos dos `<summary>` e ajuda de "Lembrar
+  configurações" iguais a contracts/ui.md ("Ações" e "Campos").
+- As sete perguntas de contracts/ui.md, na ordem, e as fórmulas de "Como o cálculo
+  funciona" batem com `domain/calcular.ts`: preço = custo ÷ (1 − margem − taxas) com
+  teto ao centavo (`tetoCentavos`), taxas = preço × taxas, lucro = preço − custo − taxas,
+  margem efetiva = lucro ÷ preço. Conta do exemplo da margem: 100 ÷ 0,8 = 125.
+- Privacidade e "O PrintCost guarda meus dados?": só `printcost-configuracoes` (os seis
+  campos de `CAMPOS_CONFIGURACAO` e a escolha do desgaste) e o tema. "Restaurar tudo" e
+  desmarcar a opção removem a chave. O único `fetch` é o sinal `/uso/calculo`, sem
+  corpo, consulta, cookie nem referer.
+- Nenhum texto promete o que a calculadora não faz (FR-021): sem preço de mercado, sem
+  valores padrão de potência ou tarifa, sem garantia de lucro.
+
+Achados para o responsável decidir (nenhum alterado):
+
+1. **Tarifa ("Onde encontro a tarifa de energia?")**: "divida o total pago pela
+   quantidade de kWh" inclui na conta cobranças que não dependem do consumo (iluminação
+   pública, multas, juros) e superestima o kWh. Sugestão:
+   "divida o valor da energia consumida, com impostos, pela quantidade de kWh do mês;
+   deixe de fora a contribuição de iluminação pública e outras cobranças".
+2. **Vida útil**: "não uma medição do desgaste físico das peças" pode ser lido como as
+   peças impressas. Sugestão: "das peças da impressora".
+3. **Desgaste desligado na composição**: a linha fica "Desgaste da impressora — não
+   considerado: não incluído", que repete a ideia. Sugestão: "não incluído" sozinho, ou
+   "não considerado: opção desligada". O texto copiado já diz só "não considerado".
+4. **Ajuda de "Outros custos"**: "Inclusive cobranças de valor fixo por venda." é uma
+   frase sem verbo. Sugestão: "Inclui tarifas fixas por venda, como a da plataforma."
+5. **Termos de busca no texto**: "calculadora de impressão 3D para a precificação de
+   peças 3D", "calculadora de custo de filamento" e "custo de energia da impressora 3D"
+   cumprem a NFR-006, mas soam repetitivos na leitura. Na descrição (`metadados.ts`),
+   "some filamento, custo de energia de impressora 3D e desgaste" também ficou truncada
+   ("some o filamento, a energia e o desgaste"). O responsável decide entre a leitura e
+   os termos; `paginas.spec.ts` confere a presença dos termos.
+6. **Subtítulo do preço**: "O valor para cobrir custos e crescer." é vago ("crescer"),
+   e o preço cobre também as taxas. Sugestão: "Cobre o custo, as taxas e a margem
+   escolhida."
+7. **Rodapé**: "PrintCost — Da primeira camada ao lucro." usa maiúscula depois do
+   travessão. É um detalhe de estilo e fica a critério do responsável.
+8. **Erro no painel**: "Corrija os campos indicados." não diz qual campo (o mesmo item 3
+   da T054).
+9. **Arredondamento do custo total**: a fórmula diz "material + energia + …", mas o
+   total é arredondado depois da soma exata (`calcular.ts`), então a soma dos componentes
+   exibidos pode diferir do total em R$ 0,01. Não é um erro do cálculo. Se acontecer com
+   frequência, cabe uma frase em "Como o cálculo funciona".
+
+Textos provisórios da referência visual mantidos ("Precisão em cada camada", "Imprima com
+precisão. Venda com lucro.", "Gratuito. Sem cadastro.", "Seu trabalho tem valor.",
+"Valores estimados…"): decisão do responsável. O texto de aviso implementado é mais longo
+que o da spec ("… não há garantia de lucro"), o que está de acordo com FR-021 e o rodapé.
+
+#### T051: correções dos achados (2026-12-09, a pedido do responsável)
+
+Os nove achados acima foram corrigidos. contracts/ui.md foi atualizado junto. A T051
+continua aberta até o responsável aprovar os textos finais.
+
+1. Tarifa: "some o que foi cobrado pelo consumo, com impostos, e divida pelos kWh do
+   mês. Deixe de fora a contribuição de iluminação pública, multas e juros, que não
+   dependem do consumo."
+2. Vida útil: "… do desgaste físico das peças da impressora."
+3. Desgaste desligado na composição: "não considerado: opção desligada". Manter "não
+   considerado" é exigência da SC-009, por isso não ficou só "não incluído".
+4. Ajuda de "Outros custos": "Inclui tarifas fixas por venda, como a da plataforma."
+5. Termos da NFR-006 com leitura mais natural: a abertura de "Como o cálculo funciona"
+   fica "O PrintCost é uma calculadora de impressão 3D: …". "Precificação de peças 3D"
+   passou para "Quanto cobrar por impressão 3D?" ("Na precificação de peças 3D, comece
+   pelo custo de impressão 3D da peça…"). A pergunta do filamento passou a dizer "A
+   calculadora de custo de filamento usa esse total…". A descrição ficou "… some o
+   filamento, o custo de energia de impressora 3D e o desgaste e descubra…".
+   `paginas.spec.ts` (termos) continua passando.
+6. Subtítulo do preço: "Cobre o custo, as taxas e a margem escolhida."
+7. Rodapé: "PrintCost — da primeira camada ao lucro."
+8. O painel diz quais campos corrigir, na ordem do formulário, no lugar do custo e no
+   lugar do preço (margem e taxas): "Corrija o campo “Material consumido”." ou "Corrija
+   os campos “A”, “B” e “C”.". "Horas" e "Minutos", inclusive 0 h 0 min com energia ou
+   desgaste em uso, aparecem como "Tempo de impressão". Campos do desgaste desligado não
+   entram. A frase genérica fica só como reserva. A mesma frase vai para o anúncio do
+   `role="status"`, que mantém a pausa de 1.000 ms. Funções `camposParaCorrigir` e
+   `orientacaoCorrigir` em `secoes/mensagens.ts`, com 6 testes novos. Modern Web Guidance
+   (`forms`): mensagem que diz como corrigir; nada de foco automático, porque não há
+   envio de formulário.
+9. "Como o cálculo funciona" ganhou: "Cada componente aparece arredondado ao centavo, e o
+   custo total vem da soma exata: por isso a soma dos componentes exibidos pode diferir
+   do total em R$ 0,01."
+
+E2E ajustados aos textos novos: `us1-custo` (campo e tempo zero; desgaste "opção
+desligada"), `us2-preco` (margem; subtítulo) e `us3-avancados` (vida útil).
+
+Verificação (Node 24.23.0):
+
+```text
+pnpm exec turbo run lint typecheck test build --filter=@nativcode/printcost-web
+  Test Files 9 passed (9) · Tests 177 passed (177) · Tasks: 4 successful, 4 total
+pnpm exec turbo run test:e2e --filter=@nativcode/printcost-web --force
+  351 passed (43.9s) · 3 skipped      # os mesmos test.skip por projeto de antes
+```
 
 Modern Web Guidance (versão `2026_11_26-0b45137d`):
 
@@ -994,3 +1165,76 @@ Chromium do Playwright), três rodadas contra o build local:
   hoje isso depende do `nginx.conf` global do servidor, que não foi verificado. É preciso
   conferir no domínio (`Content-Encoding` nos `/_next/static/*.js`) ou ligar o `gzip`
   no arquivo do PrintCost (T060), antes da medição final.
+
+## Phase 10b: Páginas de texto e aproximação da referência visual (2026-12-09)
+
+Pedido do responsável (Clarifications 2026-12-09): o conteúdo explicativo vira três
+páginas, os campos monetários passam a ter o "R$" dentro do campo e a página se aproxima
+de [`referencia-visual.png`](referencia-visual.png), mantendo as "Diferenças deliberadas".
+A spec, o plano, contracts/ui.md e tasks.md (T074–T080) foram atualizados antes do
+código. Skills `gemini-frontend-design` e `modern-web-guidance` consultadas. Onde a
+primeira recomenda o contrário de uma decisão registrada (seções numeradas, selo "Gratuito.
+Sem cadastro.", chamada "Precisão em cada camada"), a decisão da spec foi seguida.
+
+- **T074 / T075**: `/como-funciona/`, `/perguntas-frequentes/` e `/privacidade/` com o
+  texto que estava em `conteudo.tsx`. `PaginaDeTexto` é próprio, no desenho do OrçaPro,
+  sem importar dele. Cada página tem título "{página} — PrintCost", descrição, canônica,
+  Open Graph com a imagem herdada do layout e entrada no `sitemap.xml`. O rodapé tem as
+  duas frases da referência, `<nav aria-label="Rodapé">` com os três links, a
+  identificação da NativCode e o aviso de estimativa. "Pular para a calculadora" só
+  aparece na inicial. A CSP cobre 7 páginas (8 hashes).
+- **T076**: a unidade fica dentro da borda do campo: "R$" à esquerda em todos os
+  monetários; g, h, min, W, R$/kWh e % à direita. O texto continua no `aria-describedby`.
+  As seções usam uma grade de até três colunas com `subgrid` (rótulo, ajuda, caixa e
+  erro), e as caixas da mesma linha ficam alinhadas. Medido em 1440 px: horas, minutos,
+  potência e tarifa terminam no mesmo y, assim como os três adicionais. A ajuda ficou
+  entre o rótulo e a caixa, e não abaixo dela, para o teclado do celular não a cobrir
+  (decisão anterior, mantida). O tempo passou de `<fieldset>` para
+  `role="group"` com nome visível: a `<legend>` não entra no `subgrid`.
+- **T077**: selo com o número, título e subtítulo em cada seção. Em 03, a seta fica à
+  direita e o resumo fica sob o subtítulo. O cabeçalho mostra o ícone de confirmação com
+  "Gratuito. Sem cadastro." e a troca de tema com sol e lua lado a lado, com o tema em uso
+  realçado pelo CSS. O botão é o mesmo, com nome "Tema escuro" e `aria-pressed`.
+- **T078**: "Seu resultado" e "Atualizado" ficam fora do cartão escuro. No cartão, o custo
+  aparece na linha do rótulo, o preço sugerido com ícone de etiqueta e lucro, margem e
+  taxas num bloco interno, que vira uma coluna abaixo de cerca de 360 px. O cartão também
+  tem "Copiar resultado". Depois vêm os cartões "Para onde vai cada real?" (cores dos
+  segmentos pelo tema) e "Seu trabalho tem valor." e o aviso de estimativa. Números muito
+  longos quebram dentro do cartão (`overflow-wrap: anywhere`) em vez de alargar a página.
+  A coluna foi compactada para caber numa janela de 900 px de altura (862 px no cenário
+  completo); abaixo disso, ela rola por conta própria e entra na ordem de foco (research
+  §16, mantido).
+- **T079**: `paginas.spec.ts` cobre as três páginas (um `<h1>`, título, descrição,
+  canônica, `og:url`, `og:image`, sem `noindex`, "Voltar para a calculadora", rodapé), a
+  inicial sem o conteúdo explicativo e com os links, as sete perguntas em `<h2>`, o
+  sitemap com quatro URLs, os termos da NFR-006 no conjunto das páginas e o axe nos dois
+  temas em todas as páginas. `csp.spec.ts` cobre as novas páginas.
+
+Pré-verificação visual pelo agente (Chrome pelo MCP, build estático): 1440 px nos dois
+temas, 390 px nos dois temas, 320 px no claro com valores longos e
+`/perguntas-frequentes/` em 390 px no escuro. Sem rolagem horizontal, sem mensagens no
+console. A aprovação continua com o responsável (T051 e T054 seguem abertas e passam a
+valer para esta versão).
+
+Pontos para o responsável:
+
+- As ajudas longas, principalmente a da potência, ocupam várias linhas nas colunas de
+  ~190 px do computador. A referência não mostra ajudas, mas FR-019 as exige. As caixas
+  continuam alinhadas, mas a linha fica alta.
+- A barra de ações (Nova impressão, Ver um exemplo, Restaurar tudo, Lembrar) continua
+  abaixo de "Sua impressão". A referência mostra só "Limpar", e as ações são diferenças
+  deliberadas (FR-013 a FR-016).
+- Na fase 11, decidir se a contagem de visitas conta só `/` ou também as páginas de texto
+  (anotado em T080).
+
+Verificação (Node 24.23.0):
+
+```text
+pnpm exec turbo run lint typecheck test build --filter=@nativcode/printcost-web --force
+  Test Files 9 passed (9) · Tests 177 passed (177) · csp-estatica: 7 páginas, 8 hashes
+  Tasks: 4 successful, 4 total
+node scripts/check-boundaries.mjs
+  9 pacote(s) verificado(s), nenhuma violação.
+pnpm exec turbo run test:e2e --filter=@nativcode/printcost-web --force
+  381 passed (47.3s) · 3 skipped      # os mesmos test.skip por projeto de antes
+```

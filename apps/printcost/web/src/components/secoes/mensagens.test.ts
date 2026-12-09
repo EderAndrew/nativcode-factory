@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { interpretar, REGRAS } from "../../domain/entrada";
+import { calcular, interpretarEntradas } from "../../domain/calcular";
+import { CAMPOS, interpretar, REGRAS } from "../../domain/entrada";
 import type { CampoId } from "../../domain/tipos";
-import { mensagemCampo } from "./mensagens";
+import {
+  camposParaCorrigir,
+  mensagemCampo,
+  orientacaoCorrigir,
+} from "./mensagens";
 
 const msg = (campo: CampoId, texto: string) =>
   mensagemCampo(campo, interpretar(texto, REGRAS[campo]));
@@ -47,5 +52,77 @@ describe("mensagemCampo (contracts/ui.md, Mensagens de campo)", () => {
     ["margem", "100", "O máximo é 99,99."],
   ] as const)("%s %j → %s", (campo, texto, esperado) => {
     expect(msg(campo, texto)).toBe(esperado);
+  });
+});
+
+describe("camposParaCorrigir e orientacaoCorrigir (painel com campo inválido)", () => {
+  const MATERIAL = { precoRolo: "100", pesoRolo: "1000", consumo: "80" };
+
+  function corrigir(
+    textos: Partial<Record<CampoId, string>>,
+    alvo: "custo" | "preco",
+    desgasteAtivo = false,
+  ) {
+    const todos = Object.fromEntries(
+      CAMPOS.map((c) => [c, textos[c] ?? ""]),
+    ) as Record<CampoId, string>;
+    const entradas = { campos: interpretarEntradas(todos), desgasteAtivo };
+    return camposParaCorrigir(calcular(entradas), entradas, alvo);
+  }
+
+  it("um campo do material", () => {
+    expect(corrigir({ ...MATERIAL, consumo: "8,0,0" }, "custo")).toEqual([
+      "Material consumido",
+    ]);
+  });
+
+  it("vários campos, na ordem do formulário", () => {
+    expect(
+      corrigir(
+        {
+          ...MATERIAL,
+          precoRolo: "-1",
+          tarifa: "x",
+          potencia: "150",
+          embalagem: "-2",
+        },
+        "custo",
+      ),
+    ).toEqual(["Preço do rolo", "Tarifa de energia", "Embalagem"]);
+  });
+
+  it("tempo zero com energia em uso vira o nome do grupo, uma vez", () => {
+    expect(
+      corrigir(
+        { ...MATERIAL, horas: "0", minutos: "0", potencia: "150", tarifa: "1" },
+        "custo",
+        true,
+      ),
+    ).toEqual(["Tempo de impressão"]);
+  });
+
+  it("campos do desgaste desligado não entram", () => {
+    expect(
+      corrigir({ ...MATERIAL, vidaUtil: "0", maoDeObra: "-1" }, "custo"),
+    ).toEqual(["Mão de obra e acabamento"]);
+  });
+
+  it("preço: margem e taxas", () => {
+    expect(
+      corrigir({ ...MATERIAL, margem: "30,5,1", taxas: "-1" }, "preco"),
+    ).toEqual(["Margem de lucro desejada", "Taxas comerciais"]);
+  });
+
+  it("frase com um, dois ou três nomes, e a genérica sem nomes", () => {
+    expect(orientacaoCorrigir(["Embalagem"])).toBe(
+      "Corrija o campo “Embalagem”.",
+    );
+    expect(orientacaoCorrigir(["Horas", "Embalagem"])).toBe(
+      "Corrija os campos “Horas” e “Embalagem”.",
+    );
+    expect(orientacaoCorrigir(["A", "B", "C"])).toBe(
+      "Corrija os campos “A”, “B” e “C”.",
+    );
+    expect(orientacaoCorrigir([])).toBe("Corrija os campos indicados.");
   });
 });

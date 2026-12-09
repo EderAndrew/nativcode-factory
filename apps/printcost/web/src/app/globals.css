@@ -238,29 +238,30 @@ output,
   color: var(--marca-texto);
 }
 
-/* Botão de tema (research §13; guia `dark-mode-toggle`): o ícone do tema exibido vem do
-   CSS, pela escolha salva ou pelo sistema, certo desde a primeira pintura e mesmo sem
-   JavaScript. Os ícones são decorativos; o nome do botão é sempre "Tema escuro". */
-.alternar-tema .tema-escuro {
-  display: none;
+/* Botão de tema (research §13; guia `dark-mode-toggle`; referência visual: sol e lua
+   lado a lado). O realce do ícone do tema exibido vem do CSS, pela escolha salva ou pelo
+   sistema, certo desde a primeira pintura e mesmo sem JavaScript. Os ícones são
+   decorativos; o nome do botão é sempre "Tema escuro", com `aria-pressed`. */
+.alternar-tema .tema-claro,
+:root[data-color-scheme="dark"] .alternar-tema .tema-escuro {
+  background-color: var(--dica-fundo);
+  color: var(--dica-texto);
 }
 
-:root[data-color-scheme="dark"] .alternar-tema {
-  .tema-claro {
-    display: none;
-  }
-  .tema-escuro {
-    display: block;
-  }
+:root[data-color-scheme="dark"] .alternar-tema .tema-claro {
+  background-color: transparent;
+  color: inherit;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-color-scheme]) .alternar-tema {
     .tema-claro {
-      display: none;
+      background-color: transparent;
+      color: inherit;
     }
     .tema-escuro {
-      display: block;
+      background-color: var(--dica-fundo);
+      color: var(--dica-texto);
     }
   }
 }

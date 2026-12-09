@@ -204,7 +204,9 @@ test("cenário 6: vida útil 0 é inválida e o custo total some", async ({
   );
   await expect(vida).toHaveAccessibleDescription(/maior que zero/);
   await expect(valor(page, "Custo total de produção")).toHaveCount(0);
-  await expect(painel(page)).toContainText("Corrija os campos indicados.");
+  await expect(painel(page)).toContainText(
+    "Corrija o campo “Vida útil estimada”.",
+  );
 });
 
 test("erro dentro da seção fechada abre a seção e o resumo pede revisão", async ({

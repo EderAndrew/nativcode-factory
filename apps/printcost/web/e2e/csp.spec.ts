@@ -48,7 +48,13 @@ async function conferirMeta(page: Page) {
   expect(politica).toContain("form-action 'none'");
 }
 
-for (const rota of ["/", "/nao-existe-csp/"]) {
+for (const rota of [
+  "/",
+  "/como-funciona/",
+  "/perguntas-frequentes/",
+  "/privacidade/",
+  "/nao-existe-csp/",
+]) {
   test(`${rota}: <meta> de CSP e nenhuma violação ao abrir`, async ({
     page,
   }) => {

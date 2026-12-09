@@ -116,7 +116,9 @@ test("cenário 6: cada componente aparece, e os não considerados como tal", asy
   await preencher(page, MATERIAL);
   await expect(componente(page, "Material")).toContainText("R$ 8,00");
   await expect(componente(page, "Energia")).toContainText("não considerada");
-  await expect(componente(page, "Desgaste")).toContainText("não considerado");
+  await expect(componente(page, "Desgaste")).toContainText(
+    "não considerado: opção desligada",
+  );
   await expect(componente(page, "Custos adicionais")).toContainText("R$ 0,00");
   await expect(custoTotal(page)).toHaveText("R$ 8,00");
 });
@@ -170,7 +172,9 @@ test("campo inválido: o resultado pede correção antes da mensagem do campo", 
   await preencher(page, MATERIAL);
   const consumo = page.getByLabel("Material consumido");
   await consumo.fill("8,0,0");
-  await expect(painel(page)).toContainText("Corrija os campos indicados.");
+  await expect(painel(page)).toContainText(
+    "Corrija o campo “Material consumido”.",
+  );
   await expect(custoTotal(page)).toHaveCount(0);
   // Ainda digitando: sem mensagem e sem aria-invalid.
   await expect(consumo).toHaveAttribute("aria-invalid", "false");
@@ -227,7 +231,9 @@ test("tempo zero com energia em uso: mensagem no grupo de tempo", async ({
     "Tarifa de energia": "1",
   });
   await page.getByLabel("Minutos").blur();
-  await expect(painel(page)).toContainText("Corrija os campos indicados.");
+  await expect(painel(page)).toContainText(
+    "Corrija o campo “Tempo de impressão”.",
+  );
   const mensagem =
     "Informe um tempo maior que zero para calcular energia e desgaste.";
   await expect(page.getByText(mensagem)).toBeVisible();
