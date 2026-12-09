@@ -65,7 +65,7 @@ jobs:
           fi
       - name: Levantamento do servidor (shellcheck)
         run: shellcheck infra/servidor/levantamento.sh
-      - name: Visitas do ReciboJá e do OrçaPro (shellcheck)
+      - name: Visitas sem IP (shellcheck)
         run: shellcheck infra/servidor/visitas.sh
       - run: pnpm install --frozen-lockfile
       - name: Vulnerabilidades (sem alta nem crítica)
@@ -195,6 +195,9 @@ jobs:
             StrictHostKeyChecking yes
             BatchMode yes
             ConnectTimeout 20
+            # A rede até o VPS perde a conexão de vez em quando antes de ela chegar ao servidor
+            # (um job em 2026-12-09); a nova tentativa só refaz a conexão TCP, nunca um comando.
+            ConnectionAttempts 3
             LogLevel ERROR
           EOF
           chmod 600 "$S/config"
