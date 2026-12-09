@@ -225,3 +225,10 @@ test("verificar: desempenho do PrintCost fora do E2E paralelo, num passo própri
   );
   assert.ok(verificar.indexOf("name: E2E") < verificar.indexOf("name: Desempenho do PrintCost"));
 });
+
+test("ssh da publicação tenta a conexão até 3 vezes (perda intermitente na rede até o VPS)", () => {
+  const configuracao = texto.slice(texto.indexOf("Host producao"), texto.indexOf("EOF", texto.indexOf("Host producao")));
+  assert.match(configuracao, /^ +ConnectTimeout 20$/m);
+  assert.match(configuracao, /^ +ConnectionAttempts 3$/m);
+  assert.match(configuracao, /^ +BatchMode yes$/m);
+});

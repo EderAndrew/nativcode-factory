@@ -278,3 +278,22 @@ As metas são as da spec ou do plano do produto (ex.: spec 008: LCP ≤ 2,5 s, I
 CLS ≤ 0,1, atualização ≤ 100 ms com CPU 4×). Um perfil acima da meta vira achado no
 `validation.md`, não correção silenciosa. O que o Chrome não cobre (leitor de tela, Safari,
 Firefox, iOS, aparelho real, usabilidade com pessoas) fica com o responsável.
+
+## Infraestrutura na Hostinger (MCP `hostinger`)
+
+O MCP `hostinger` (`https://mcp.hostinger.com`, escopo local) é o caminho para o que a
+API da Hostinger cobre. A conta tem um só VPS (KVM 2, Ubuntu 24.04) para todas as
+unidades e para o outro sistema; não há plano de hospedagem web.
+
+- **Publicação: continua pela CI** (ADR 0008, `infra/README.md`). Não publique pelo MCP
+  (`hosting_deploy`, `vps_docker_create` etc.): o VPS não usa Docker nem hospedagem web,
+  e o deploy pelo MCP pularia `verificar`, smoke test e rollback. Mudar isso exige ADR.
+- **Pelo MCP**: DNS (registros `A` dos subdomínios novos, sempre sem `AAAA`), consultas ao
+  VPS (estado, ações, firewall, chaves), e snapshot do VPS antes de um passo do
+  responsável que mexa no servidor (ex.: Nginx), como apoio ao **Desfazer**.
+- Leitura (`execute-read`) pode ser usada para conferir passos e registrar evidência no
+  `validation.md`, sem IP. Escrita ou operação destrutiva (DNS, snapshot, firewall) só
+  com autorização explícita do responsável para aquela ação. O MCP não roda comandos
+  dentro do VPS: os passos no servidor (Nginx, certbot, pastas, `publicar.mjs`) são feitos
+  por SSH de administrador, pelo responsável ou pelo agente quando ele liberar o acesso
+  (como na T082 da spec 007).

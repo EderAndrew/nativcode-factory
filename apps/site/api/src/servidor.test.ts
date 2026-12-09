@@ -141,8 +141,9 @@ describe("servidor HTTP", () => {
       (await fetch(`${s.base}/api/contato/saude`, { method: "POST" })).status,
     ).toBe(405);
 
+    // O log é escrito em paralelo à resposta: espera a linha chegar antes de conferir.
+    await expect.poll(() => s.saida()).toContain('"evento":"enviado"');
     semDadosDoVisitante(s.saida());
-    expect(s.saida()).toContain('"evento":"enviado"');
   });
 
   test("corpo acima de 16 KiB: 413 sem ler tudo", async () => {
@@ -158,7 +159,7 @@ describe("servidor HTTP", () => {
       body: `mensagem=${"a".repeat(64 * 1024)}`,
     });
     expect(resposta.status).toBe(413);
-    expect(s.saida()).toContain('"evento":"tamanho"');
+    await expect.poll(() => s.saida()).toContain('"evento":"tamanho"');
   });
 
   test("SMTP indisponível: falha visível, sem arquivos criados e sem dados nos logs; memória medida", async () => {
@@ -192,8 +193,8 @@ describe("servidor HTTP", () => {
     expect(depois).toBeLessThan(160);
 
     expect(await readdir(s.pasta)).toEqual([]);
+    await expect.poll(() => s.saida()).toContain('"evento":"falha-envio"');
     semDadosDoVisitante(s.saida());
-    expect(s.saida()).toContain('"evento":"falha-envio"');
   }, 60_000);
 
   test("configuração inválida: não sobe e cita só o nome da variável", async () => {
