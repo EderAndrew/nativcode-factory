@@ -69,7 +69,7 @@ test.describe("<head> de /", () => {
     expect(bytes.readUInt32BE(20)).toBe(630);
   });
 
-  test("JSON-LD válido, sem email, com o Precifica, o ReciboJá e o OrçaPro em makesOffer", async ({
+  test("JSON-LD válido, sem email, com o Precifica, o ReciboJá, o OrçaPro e o PrintCost em makesOffer", async ({
     page,
   }) => {
     const scripts = page.locator('script[type="application/ld+json"]');
@@ -119,6 +119,19 @@ test.describe("<head> de /", () => {
             applicationCategory: "BusinessApplication",
             description:
               "Crie orçamentos profissionais em PDF gratuitamente, sem cadastro, e salve para editar depois.",
+          },
+        },
+        {
+          "@type": "Offer",
+          price: "0",
+          priceCurrency: "BRL",
+          itemOffered: {
+            "@type": "WebApplication",
+            name: "PrintCost",
+            url: "https://printcost.nativcode.com.br",
+            applicationCategory: "BusinessApplication",
+            description:
+              "Calcule o custo de uma peça impressa em 3D e descubra por quanto vender, de graça e sem cadastro.",
           },
         },
       ],

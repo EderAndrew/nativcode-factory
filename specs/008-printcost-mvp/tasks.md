@@ -227,19 +227,19 @@ FR-029).
 
 ### Testes primeiro
 
-- [X] T056 [P] Acrescentar casos da unidade `printcost` em `infra/ci/precisa-publicar.test.mjs`, `infra/ci/empacotar.test.mjs`, `infra/ci/smoke.test.mjs` (inclui `/uso/calculo` 204 e `POST` 405), `infra/ci/workflow.test.mjs` e `infra/servidor/publicar.test.mjs` (contracts/publicacao.md)
-- [X] T057 [P] Acrescentar em `infra/servidor/visitas.test.mjs` os casos de `printcost` (três colunas, `GET /uso/calculo 204` contado, robôs fora, saída de `reciboja` e `orcapro` inalterada); teste estático de `infra/nginx/printcost.nativcode.com.br.conf` (formato de log sem `$remote_addr`, `$http_referer`, `$args` nem user agent fora do `map`; `location = /uso/calculo` sem `deny` nem `limit_req`)
+- [x] T056 [P] Acrescentar casos da unidade `printcost` em `infra/ci/precisa-publicar.test.mjs`, `infra/ci/empacotar.test.mjs`, `infra/ci/smoke.test.mjs` (inclui `/uso/calculo` 204 e `POST` 405), `infra/ci/workflow.test.mjs` e `infra/servidor/publicar.test.mjs` (contracts/publicacao.md)
+- [x] T057 [P] Acrescentar em `infra/servidor/visitas.test.mjs` os casos de `printcost` (três colunas, `GET /uso/calculo 204` contado, robôs fora, saída de `reciboja` e `orcapro` inalterada); teste estático de `infra/nginx/printcost.nativcode.com.br.conf` (formato de log sem `$remote_addr`, `$http_referer`, `$args` nem user agent fora do `map`; `location = /uso/calculo` sem `deny` nem `limit_req`)
 
 ### Implementação
 
-- [X] T058 Acrescentar `printcost` em `infra/ci/precisa-publicar.mjs`, `infra/ci/empacotar.mjs`, `infra/ci/smoke.mjs` (verificações de contracts/publicacao.md) e `infra/servidor/publicar.mjs` até T056 passar
-- [X] T059 Acrescentar `printcost` em `infra/servidor/visitas.sh` (lista fechada; três colunas só para ela) até T057 passar; `shellcheck` sem avisos
-- [X] T060 [P] Criar `infra/nginx/printcost.nativcode.com.br.conf` (cópia autocontida do arquivo do OrçaPro, sem a regra das fontes do PDF, com o `location = /uso/calculo` de contracts/publicacao.md) e `infra/servidor/logrotate-printcost`
-- [X] T061 Atualizar `.github/workflows/principal.yml` (E2E do PrintCost no `verificar`, pacote e artefato `pacote-printcost`, job `publicar-printcost` com grupo `producao-printcost`, opções no `workflow_dispatch` e no `reverter`) com as actions fixadas pelo SHA (ADR 0003); `node --test "infra/**/*.test.mjs"` verde
-- [X] T062 Atualizar `infra/README.md` (seção do PrintCost com os passos 1–12 de contracts/publicacao.md, cada um com fazer, conferir e desfazer; `visitas.sh printcost`); registrar em `validation.md`
-- [X] T063 **(responsável)** Preparar o servidor: passos 1–9 de contracts/publicacao.md (levantamento, DNS, pasta, `publicar.mjs` novo com SHA-256, certificado, pasta de registros, Nginx com `nginx -t`, logrotate, `visitas.sh` atualizado); colar as saídas e registrá-las em `validation.md`
-- [X] T064 **(responsável)** Abrir o PR, conferir o `verificar` verde, fazer o merge e a primeira publicação (`workflow_dispatch` com `printcost`); conferir `/uso/calculo` → 204 e a linha no registro sem IP; registrar o resultado do job e do smoke em `validation.md`
-- [ ] T065 **(responsável)** Rollback de verificação (`reverter printcost`, depois `publicar printcost`), confirmando que as outras unidades não mudaram; `sudo bash visitas.sh printcost 7` e conferência de que o registro não tem IP nem valores; levantamento depois; registrar em `validation.md` (SC-016, SC-017)
+- [x] T058 Acrescentar `printcost` em `infra/ci/precisa-publicar.mjs`, `infra/ci/empacotar.mjs`, `infra/ci/smoke.mjs` (verificações de contracts/publicacao.md) e `infra/servidor/publicar.mjs` até T056 passar
+- [x] T059 Acrescentar `printcost` em `infra/servidor/visitas.sh` (lista fechada; três colunas só para ela) até T057 passar; `shellcheck` sem avisos
+- [x] T060 [P] Criar `infra/nginx/printcost.nativcode.com.br.conf` (cópia autocontida do arquivo do OrçaPro, sem a regra das fontes do PDF, com o `location = /uso/calculo` de contracts/publicacao.md) e `infra/servidor/logrotate-printcost`
+- [x] T061 Atualizar `.github/workflows/principal.yml` (E2E do PrintCost no `verificar`, pacote e artefato `pacote-printcost`, job `publicar-printcost` com grupo `producao-printcost`, opções no `workflow_dispatch` e no `reverter`) com as actions fixadas pelo SHA (ADR 0003); `node --test "infra/**/*.test.mjs"` verde
+- [x] T062 Atualizar `infra/README.md` (seção do PrintCost com os passos 1–12 de contracts/publicacao.md, cada um com fazer, conferir e desfazer; `visitas.sh printcost`); registrar em `validation.md`
+- [x] T063 **(responsável)** Preparar o servidor: passos 1–9 de contracts/publicacao.md (levantamento, DNS, pasta, `publicar.mjs` novo com SHA-256, certificado, pasta de registros, Nginx com `nginx -t`, logrotate, `visitas.sh` atualizado); colar as saídas e registrá-las em `validation.md`
+- [x] T064 **(responsável)** Abrir o PR, conferir o `verificar` verde, fazer o merge e a primeira publicação (`workflow_dispatch` com `printcost`); conferir `/uso/calculo` → 204 e a linha no registro sem IP; registrar o resultado do job e do smoke em `validation.md`
+- [x] T065 **(responsável)** Rollback de verificação (`reverter printcost`, depois `publicar printcost`), confirmando que as outras unidades não mudaram; `sudo bash visitas.sh printcost 7` e conferência de que o registro não tem IP nem valores; levantamento depois; registrar em `validation.md` (SC-016, SC-017)
 
 ---
 
@@ -247,18 +247,19 @@ FR-029).
 
 **Purpose**: o PrintCost no portfólio, só depois da verificação em produção (FR-028).
 
-- [ ] T066 Depois de T064 e T065 registrados: acrescentar a entrada `printcost` em `apps/site/web/src/content/produtos.ts` (research §23), o ícone `"impressora-3d"` no tipo `IconeProduto` e no componente de ícones do site, e atualizar os testes do site para quatro produtos; rodar lint, typecheck, test, build e `test:e2e` do site; registrar em `validation.md`
+- [x] T066 Depois de T064 e T065 registrados: acrescentar a entrada `printcost` em `apps/site/web/src/content/produtos.ts` (research §23), o ícone `"impressora-3d"` no tipo `IconeProduto` e no componente de ícones do site, e atualizar os testes do site para quatro produtos; rodar lint, typecheck, test, build e `test:e2e` do site; registrar em `validation.md`
+- [x] T066a Emenda de 2026-12-09 (research §23; spec 003 `contracts/ui.md`, "Produtos"): seção de produtos do site em carrossel, 3 cards por vez no computador, com botões anterior/próximo, marcadores por página e status; testes unitários e E2E do carrossel; rodar lint, typecheck, test, build e `test:e2e` do site; registrar em `validation.md`
 - [ ] T067 **(responsável)** Aprovar descrição e benefício do card; fazer o merge; conferir a publicação do `site` (smoke ok, demais unidades "sem mudança") e o link do card funcionando em produção; registrar em `validation.md` (SC-018)
 
 ---
 
 ## Final Phase: Polish & Cross-Cutting Concerns
 
-- [ ] T068 [P] Atualizar `README.md` da raiz (tabela de aplicações, estrutura com `apps/printcost/web`, sexta unidade), `CLAUDE.md` (estrutura, comandos do PrintCost, porta 4177, `visitas.sh printcost`) e `apps/printcost/web/README.md` (comandos, um teste isolado, limitações)
-- [ ] T069 [P] Acrescentar evidências da implementação no fim de `docs/adr/0011-printcost-architecture.md`
-- [ ] T070 Rodar a verificação completa `pnpm lint && pnpm typecheck && pnpm test && pnpm build`, `pnpm format:check`, os E2E dos cinco apps e `pnpm audit --prod --audit-level high`; registrar também a saída de `pnpm exec turbo run build --filter=@nativcode/printcost-web` mostrando só o pacote e suas dependências `workspace:` (SC-013); registrar em `validation.md`
+- [x] T068 [P] Atualizar `README.md` da raiz (tabela de aplicações, estrutura com `apps/printcost/web`, sexta unidade), `CLAUDE.md` (estrutura, comandos do PrintCost, porta 4177, `visitas.sh printcost`) e `apps/printcost/web/README.md` (comandos, um teste isolado, limitações)
+- [x] T069 [P] Acrescentar evidências da implementação no fim de `docs/adr/0011-printcost-architecture.md`
+- [x] T070 Rodar a verificação completa `pnpm lint && pnpm typecheck && pnpm test && pnpm build`, `pnpm format:check`, os E2E dos cinco apps e `pnpm audit --prod --audit-level high`; registrar também a saída de `pnpm exec turbo run build --filter=@nativcode/printcost-web` mostrando só o pacote e suas dependências `workspace:` (SC-013); registrar em `validation.md`
 - [ ] T071 **(responsável)** Verificações manuais do quickstart §6: leitor de tela, Safari e Firefox, Android e iOS (teclado decimal, copiar, lembrar, tema; limitações registradas), Lighthouse e INP em timespan, atualização ≤ 100 ms no celular de referência, usabilidade com ≥ 5 pessoas (SC-001, SC-008); registrar em `validation.md`
-- [ ] T072 Revisar a cobertura da spec em `specs/008-printcost-mvp/validation.md`: cada FR, NFR, RN, UX e SC com teste ou evidência, ou marcado como pendente com o motivo; conferir item a item a lista "Fora do escopo" da spec contra a página e o código, sem nenhuma funcionalidade a mais (SC-014)
+- [x] T072 Revisar a cobertura da spec em `specs/008-printcost-mvp/validation.md`: cada FR, NFR, RN, UX e SC com teste ou evidência, ou marcado como pendente com o motivo; conferir item a item a lista "Fora do escopo" da spec contra a página e o código, sem nenhuma funcionalidade a mais (SC-014)
 - [ ] T073 **(responsável)** Conferir a Definition of Done da Constitution e registrar o resultado em `specs/008-printcost-mvp/validation.md`
 
 ---

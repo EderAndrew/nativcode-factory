@@ -43,9 +43,18 @@ Celular: texto e chamada primeiro, vitrine abaixo. Computador: duas colunas.
 
 - `<h2>`: "Nossos produtos" **(proposta)**; apoio: "Ferramentas simples para resolver
   tarefas do dia a dia." **(proposta)**.
-- Estado `lista` (há produto `disponivel`): um card por produto, em grade que se ajusta à
-  largura (1 coluna no celular; com um produto só, o card ocupa uma largura confortável,
-  sem colunas vazias). Card: ícone na cor do produto (`aria-hidden`), `<h3>` com o nome,
+- Estado `lista` (há produto `disponivel`): um card por produto, ~~em grade que se ajusta
+  à largura (1 coluna no celular; com um produto só, o card ocupa uma largura confortável,
+  sem colunas vazias)~~. **Alterado pela spec 008** (decisão do responsável, 2026-12-09,
+  ao entrar o quarto produto): os cards ficam num carrossel de rolagem horizontal nativa
+  com scroll snap (guia `carousel`), com 3 cards por vez no computador (`lg`), 2 no tablet
+  (`sm`) e 1 no celular, mostrando a borda do próximo. Antes da faixa, os botões
+  "Produtos anteriores" e "Próximos produtos" (avançam uma página; desativados nas pontas,
+  sem volta ao início; o foco passa para o outro botão quando o seu é desativado); depois
+  dela, um marcador por página ("Página N de M", ativo com `aria-current` e mais largo, não
+  só pela cor) e um status educado que anuncia os produtos visíveis quando a rolagem
+  termina. Cada card fica num grupo "slide" com rótulo "N de M". Controles e marcadores
+  só aparecem quando há o que rolar. Card: ícone na cor do produto (`aria-hidden`), `<h3>` com o nome,
   categoria, selo "Gratuito" quando aplicável, descrição, benefício e o link "Acessar
   {nome}" com nome acessível "Acessar {nome}, site externo" e seta `aria-hidden`; destino
   `url`, mesma aba.

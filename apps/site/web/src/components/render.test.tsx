@@ -29,6 +29,12 @@ function texto(html: string): string {
 describe("Products com o Precifica disponível (US2)", () => {
   const html = renderToStaticMarkup(<Products registro={[precifica]} />);
 
+  it("um produto só: carrossel sem botões nem marcadores", () => {
+    expect(html).not.toContain("Próximos produtos");
+    expect(html).not.toContain("Páginas de produtos");
+    expect(html).toContain('aria-label="1 de 1"');
+  });
+
   it("mostra o card completo (contracts/ui.md, Produtos)", () => {
     expect(html).toContain('id="produtos"');
     expect(html).toMatch(/<h3[^>]*>Precifica<\/h3>/);
@@ -58,13 +64,13 @@ describe("Products com o Precifica disponível (US2)", () => {
   });
 });
 
-describe("Products com o registro real (spec 005 FR-027; spec 006 FR-094; spec 007 FR-069)", () => {
+describe("Products com o registro real (spec 005 FR-027; spec 006 FR-094; spec 007 FR-069; spec 008 FR-028)", () => {
   const html = renderToStaticMarkup(<Products registro={produtos} />);
 
-  it("lista o Precifica, o ReciboJá e o OrçaPro, nessa ordem, sem o estado vazio", () => {
+  it("lista o Precifica, o ReciboJá, o OrçaPro e o PrintCost, nessa ordem, sem o estado vazio", () => {
     expect(
       [...html.matchAll(/<h3[^>]*>([^<]*)<\/h3>/g)].map((m) => m[1]),
-    ).toEqual(["Precifica", "ReciboJá", "OrçaPro"]);
+    ).toEqual(["Precifica", "ReciboJá", "OrçaPro", "PrintCost"]);
     expect(html).toContain('href="https://precifica.nativcode.com.br"');
     expect(texto(html)).not.toContain(
       "Nosso primeiro produto está quase pronto.",
@@ -115,6 +121,48 @@ describe("Products com o registro real (spec 005 FR-027; spec 006 FR-094; spec 0
     );
     expect(t).toContain("Acessar OrçaPro");
     expect(conteudo).not.toContain("target=");
+  });
+
+  it("card do PrintCost completo, com o próprio ícone e o link de acesso", () => {
+    const card = html.match(/<article[^>]*id="printcost"[\s\S]*?<\/article>/);
+    expect(card).not.toBeNull();
+    const [conteudo = ""] = card ?? [];
+    const t = texto(conteudo);
+    expect(t).toContain("PrintCost");
+    expect(t).toContain("Impressão 3D");
+    expect(t).toContain("Gratuito");
+    expect(t).toContain(
+      "Calcule o custo de uma peça impressa em 3D e descubra por quanto vender, de graça e sem cadastro.",
+    );
+    expect(t).toContain(
+      "Material, energia, desgaste e taxas na conta, com o lucro à vista.",
+    );
+    expect(conteudo).toContain("background-color:#0f766e");
+    expect(conteudo).toContain('data-icone="impressora-3d"');
+    expect(conteudo).toMatch(
+      /<a[^>]*href="https:\/\/printcost\.nativcode\.com\.br"[^>]*aria-label="Acessar PrintCost, site externo"[^>]*>/,
+    );
+    expect(t).toContain("Acessar PrintCost");
+    expect(conteudo).not.toContain("target=");
+  });
+
+  it("carrossel: um slide por produto com a posição, botões antes da faixa e status", () => {
+    expect(html).toMatch(/<section[^>]*aria-roledescription="carrossel"/);
+    const slides = [
+      ...html.matchAll(
+        /<div role="group" aria-roledescription="slide" aria-label="([^"]+)"/g,
+      ),
+    ].map((m) => m[1]);
+    expect(slides).toEqual(["1 de 4", "2 de 4", "3 de 4", "4 de 4"]);
+    const t = texto(html);
+    expect(t.indexOf("Produtos anteriores")).toBeGreaterThan(-1);
+    expect(t.indexOf("Próximos produtos")).toBeLessThan(t.indexOf("Precifica"));
+    // No início, só o "anterior" fica desativado.
+    expect(html).toMatch(
+      /<button[^>]*disabled=""[^>]*>[\s\S]*?Produtos anteriores/,
+    );
+    expect(html).toMatch(/<p role="status"/);
+    expect(html).toContain('aria-label="Páginas de produtos"');
   });
 });
 
