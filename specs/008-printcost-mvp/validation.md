@@ -1588,10 +1588,53 @@ Merge autorizado pelo responsável depois do `verificar` verde.
 
   O `/uso/calculo` → 204 e a linha sem IP no registro já foram vistos no passo 7 (T063).
 
-### T065 — Rollback de verificação (responsável)
+### T065 — Rollback de verificação e levantamento "depois" (2026-12-09)
 
-Aberta. Roteiro em `infra/README.md`, seção "PrintCost", passos 11–12. Precisa de uma
-segunda versão do `printcost` no servidor.
+Feito pelo agente com autorização do responsável (workflow pelo `gh`, conferências por
+SSH de administrador).
+
+- **Segunda versão**: o merge do PR #31 (`fa6238d`, run `48376454341`) mudou
+  `apps/printcost/web/README.md` e publicou `fa6238d` (`sim: … README.md mudou`,
+  `smoke printcost: ok`); as outras unidades responderam `não: sem mudança`. Achado no
+  mesmo run: o `publicar-precifica` falhou em "Versão no ar" com `Connection timed out`,
+  antes de decidir e sem tocar o servidor. A conexão não chegou ao VPS: o log do sshd tem
+  os 7 logins dos outros jobs daquele minuto e nenhum dele; `ufw` libera a 22 sem limite
+  (0 pacotes na regra de limite, 0 bloqueios na 22 hoje), fail2ban inativo, `MaxStartups`
+  sem descarte. Correção proposta no PR #32 (`ConnectionAttempts 3`).
+- **`reverter printcost`**, sem versão (run `48378791905`): só o job `reverter`, com
+  `no_ar` `fa6238d` → `de9cb86` e `smoke printcost: ok`.
+- **`publicar printcost`** (run `48379009446`): a primeira tentativa parou no
+  `verificar` (teste do Popover do site, achado abaixo), sem publicar nada; com a nova
+  execução dos jobs que falharam, `verificar` e `publicar-printcost` com `success`, os
+  outros `publicar-*` pulados; `sim: printcost: pedido manual`, `ativar: no ar`,
+  `smoke printcost: ok`.
+- **Estado depois** (`publicar.mjs estado`): `printcost=fa6238d` (anterior `de9cb86`); as
+  outras cinco unidades em `de9cb86` (a versão do merge do PR #30), sem mudança pelo
+  rollback. Histórico do `printcost`:
+
+  ```text
+  2026-12-09T18:49:48Z ativar printcost fa6238d anterior=de9cb86 ok
+  2026-12-09T18:51:27Z reverter printcost de9cb86 anterior=fa6238d ok
+  2026-12-09T19:26:14Z receber printcost fa6238d ok
+  2026-12-09T19:26:16Z ativar printcost fa6238d anterior=de9cb86 ok
+  ```
+
+- **Visitas e registro sem IP**: `visitas.sh printcost 7` mostra o cabeçalho e
+  `# data visitas calculos`, ainda sem linhas (até aqui só robôs e o smoke). Registro: 65
+  linhas, todas com 5 campos; 0 IPv4 e 0 `?` (sem consulta nem valores).
+- **Levantamento "depois"** (passo 12), comparado com o "antes": mudaram a data, o hash do
+  `nginx -T`, o `server_name` `printcost.nativcode.com.br`, o certificado novo, a
+  memória, a contagem de dias de um certificado existente (41 → 40, mesma data de
+  vencimento) e os reinícios do `nativcode-site-api` no pm2 (8 → 9: o merge do PR #30
+  republicou o `site-api`). Nenhuma outra diferença.
+
+SC-016 atendido: a unidade foi publicada e revertida sem republicar nem afetar as outras,
+com smoke test em produção. SC-017: registro sem IP.
+
+Achado (fora do PrintCost): o teste `us4-celular.spec.ts` › "polyfill do Popover › é
+baixado…" do site falhou de vez em quando no CI (PR #30 e run `48379009446`). Ele espera
+o `networkidle`, e o polyfill só é baixado depois que o JavaScript roda; com a CPU
+disputada, o download começa tarde. Correção proposta à parte (branch `chore/`).
 
 **Passo 2 (DNS) — criado pelo responsável; conferido pelo agente (2026-12-09)**. Zona
 pela API da Hostinger (MCP, só leitura, `dns_records_list`) e resolução pública com
