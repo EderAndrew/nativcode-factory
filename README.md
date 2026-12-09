@@ -323,18 +323,21 @@ Critério para criar uma nova biblioteca em `packages/shared/<nome>`:
 Spec [005](specs/005-production-deploy/spec.md) e
 [ADR 0008](docs/adr/0008-production-deploy.md), com a unidade `reciboja` acrescentada pela spec
 [006](specs/006-reciboja-mvp/spec.md) ([ADR 0009](docs/adr/0009-reciboja-architecture.md)) e a
-`orcapro` pela spec [007](specs/007-orcapro-mvp/spec.md) ([ADR 0010](docs/adr/0010-orcapro-architecture.md)).
+`orcapro` pela spec [007](specs/007-orcapro-mvp/spec.md) ([ADR 0010](docs/adr/0010-orcapro-architecture.md)) e a
+`printcost` pela spec [008](specs/008-printcost-mvp/spec.md) ([ADR 0011](docs/adr/0011-printcost-architecture.md)).
 O passo a passo do servidor (preparação
 única, publicação manual, levantamento e rollback) está em
 [`infra/README.md`](infra/README.md).
 
 - **Unidades**: `site` (estático, `nativcode.com.br`), `site-api` (serviço Node com pm2,
   atrás do site), `precifica` (estático, `precifica.nativcode.com.br`), `reciboja`
-  (estático, `reciboja.nativcode.com.br`) e `orcapro` (estático,
-  `orcapro.nativcode.com.br`). Cada uma é publicada e revertida sozinha.
-- **Visitas do ReciboJá e do OrçaPro**: o Nginx grava, para cada um, um registro próprio
-  sem IP, referer, query string nem user agent. O script só de leitura
-  `infra/servidor/visitas.sh <reciboja|orcapro> [dias]` conta as visitas por dia.
+  (estático, `reciboja.nativcode.com.br`), `orcapro` (estático,
+  `orcapro.nativcode.com.br`) e `printcost` (estático, `printcost.nativcode.com.br`). Cada
+  uma é publicada e revertida sozinha.
+- **Visitas do ReciboJá, do OrçaPro e do PrintCost**: o Nginx grava, para cada um, um
+  registro próprio sem IP, referer, query string nem user agent. O script só de leitura
+  `infra/servidor/visitas.sh <reciboja|orcapro|printcost> [dias]` conta as visitas por
+  dia; no PrintCost, também os cálculos (o sinal `GET /uso/calculo`, uma vez por sessão).
 - **Pull request para `main`**: roda só o job `verificar` (lint, typecheck, testes,
   build, E2E, `pnpm audit`, `shellcheck` e busca de chaves privadas), que nunca lê
   segredos.

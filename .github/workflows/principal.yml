@@ -28,7 +28,7 @@ on:
       unidade:
         description: unidade publicável
         type: choice
-        options: [todas, site, site-api, precifica, reciboja, orcapro]
+        options: [todas, site, site-api, precifica, reciboja, orcapro, printcost]
         default: todas
       versao:
         description: commit de 40 caracteres (só para reverter; vazio = versão anterior)
@@ -78,7 +78,13 @@ jobs:
         run: pnpm --filter @nativcode/precifica-web exec playwright install --with-deps chromium
       - name: E2E
         # Uma falha num app não interrompe o E2E dos outros; o passo falha do mesmo jeito.
-        run: pnpm exec turbo run test:e2e --continue=dependencies-successful --filter=@nativcode/site-web --filter=@nativcode/precifica-web --filter=@nativcode/reciboja-web --filter=@nativcode/orcapro-web
+        # O teste de desempenho do PrintCost fica de fora: roda sozinho no passo seguinte.
+        env:
+          E2E_SEM_DESEMPENHO: "1"
+        run: pnpm exec turbo run test:e2e --continue=dependencies-successful --filter=@nativcode/site-web --filter=@nativcode/precifica-web --filter=@nativcode/reciboja-web --filter=@nativcode/orcapro-web --filter=@nativcode/printcost-web
+      - name: Desempenho do PrintCost
+        # Sozinho, sem os E2E dos outros apps disputando a CPU (SC-006: até 100 ms com CPU 4×).
+        run: pnpm --filter @nativcode/printcost-web exec playwright test e2e/desempenho.spec.ts --workers=1
       - name: Pacotes
         run: |
           P="$RUNNER_TEMP/pacotes"
@@ -89,6 +95,7 @@ jobs:
           node infra/ci/empacotar.mjs precifica apps/precifica/web/out "$P/precifica/precifica.tar.gz"
           node infra/ci/empacotar.mjs reciboja apps/reciboja/web/out "$P/reciboja/reciboja.tar.gz"
           node infra/ci/empacotar.mjs orcapro apps/orcapro/web/out "$P/orcapro/orcapro.tar.gz"
+          node infra/ci/empacotar.mjs printcost apps/printcost/web/out "$P/printcost/printcost.tar.gz"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pacote-site-api
@@ -117,6 +124,12 @@ jobs:
         with:
           name: pacote-orcapro
           path: ${{ runner.temp }}/pacotes/orcapro/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pacote-printcost
+          path: ${{ runner.temp }}/pacotes/printcost/
           if-no-files-found: error
           retention-days: 7
 
@@ -338,6 +351,24 @@ jobs:
       UNIDADE: orcapro
     steps: *passos-de-publicacao
 
+  # spec 008 (contracts/publicacao.md): estático, igual ao OrçaPro.
+  publicar-printcost:
+    needs: verificar
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' ||
+       (github.event_name == 'workflow_dispatch' && inputs.acao == 'publicar' &&
+        (inputs.unidade == 'todas' || inputs.unidade == 'printcost')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    concurrency:
+      group: producao-printcost
+      cancel-in-progress: false
+    env:
+      UNIDADE: printcost
+    steps: *passos-de-publicacao
+
   # Rollback manual: um app por vez, sem verificar nem empacotar (contracts/workflow.md).
   reverter:
     if: github.event_name == 'workflow_dispatch' && inputs.acao == 'reverter' && github.ref == 'refs/heads/main'
@@ -354,8 +385,8 @@ jobs:
       - name: Pedido
         run: |
           case "$UNIDADE" in
-            site | site-api | precifica | reciboja | orcapro) ;;
-            *) echo "::error::reverter um app por vez: escolha site, site-api, precifica, reciboja ou orcapro"; exit 1 ;;
+            site | site-api | precifica | reciboja | orcapro | printcost) ;;
+            *) echo "::error::reverter um app por vez: escolha site, site-api, precifica, reciboja, orcapro ou printcost"; exit 1 ;;
           esac
           if [ -n "$VERSAO" ] && ! [[ "$VERSAO" =~ ^[0-9a-f]{40}$ ]]; then
             echo "::error::versao: commit de 40 caracteres hexadecimais minúsculos, ou vazio"

@@ -33,6 +33,8 @@ const CONTEUDO_MINIMO = {
   reciboja: ["index.html", "privacidade/index.html", "termos/index.html", "404.html"],
   // spec 007: o mesmo conteúdo mínimo do ReciboJá.
   orcapro: ["index.html", "privacidade/index.html", "termos/index.html", "404.html"],
+  // spec 008, contracts/publicacao.md: sem páginas legais próprias; a 404 do app.
+  printcost: ["index.html", "404.html"],
   "site-api": ["package.json", "src/servidor.ts", "node_modules"],
 };
 

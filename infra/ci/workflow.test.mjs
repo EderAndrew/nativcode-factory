@@ -47,6 +47,7 @@ test("o workflow tem os jobs esperados", () => {
   assert.deepEqual(Object.keys(jobs()).sort(), [
     "publicar-orcapro",
     "publicar-precifica",
+    "publicar-printcost",
     "publicar-reciboja",
     "publicar-site",
     "publicar-site-api",
@@ -140,10 +141,10 @@ test("publicar-reciboja: igual ao publicar-precifica, no ambiente production e g
   assert.match(job, /inputs\.unidade == 'todas' \|\| inputs\.unidade == 'reciboja'/);
 });
 
-test("workflow_dispatch e reverter aceitam reciboja e orcapro", () => {
-  assert.match(texto, /^ {8}options: \[todas, site, site-api, precifica, reciboja, orcapro\]$/m);
+test("workflow_dispatch e reverter aceitam reciboja, orcapro e printcost", () => {
+  assert.match(texto, /^ {8}options: \[todas, site, site-api, precifica, reciboja, orcapro, printcost\]$/m);
   const pedido = passoCom(jobs().reverter, "name: Pedido");
-  assert.match(pedido, /site \| site-api \| precifica \| reciboja \| orcapro\) ;;/);
+  assert.match(pedido, /site \| site-api \| precifica \| reciboja \| orcapro \| printcost\) ;;/);
 });
 
 test("verificar: E2E, shellcheck, pacote e artefato do reciboja", () => {
@@ -185,4 +186,42 @@ test("verificar: E2E, pacote e artefato do orcapro; o script antigo de visitas s
   );
   assert.match(verificar, /name: pacote-orcapro\n {10}path: \$\{\{ runner\.temp \}\}\/pacotes\/orcapro\//);
   assert.doesNotMatch(texto, /visitas-reciboja/);
+});
+
+// ------------------------------------------------------ PrintCost (spec 008, T056) ---
+
+test("publicar-printcost: igual ao publicar-orcapro, no ambiente production e grupo próprio", () => {
+  const job = jobs()["publicar-printcost"];
+  assert.ok(job, "job publicar-printcost ausente");
+  assert.match(job, /^ {4}needs: verificar$/m);
+  assert.match(job, /^ {4}environment: production$/m);
+  assert.match(job, /^ {6}group: producao-printcost$/m);
+  assert.match(job, /^ {6}cancel-in-progress: false$/m);
+  assert.match(job, /^ {6}UNIDADE: printcost$/m);
+  assert.match(job, /^ {4}steps: \*passos-de-publicacao$/m);
+  assert.match(job, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(job, /inputs\.unidade == 'todas' \|\| inputs\.unidade == 'printcost'/);
+});
+
+test("verificar: E2E, pacote e artefato do printcost", () => {
+  const verificar = jobs().verificar;
+  const e2e = passoCom(verificar, "name: E2E");
+  assert.match(e2e, /--filter=@nativcode\/printcost-web\b/);
+  assert.match(
+    verificar,
+    /node infra\/ci\/empacotar\.mjs printcost apps\/printcost\/web\/out "\$P\/printcost\/printcost\.tar\.gz"/,
+  );
+  assert.match(verificar, /name: pacote-printcost\n {10}path: \$\{\{ runner\.temp \}\}\/pacotes\/printcost\//);
+});
+
+test("verificar: desempenho do PrintCost fora do E2E paralelo, num passo próprio depois dele", () => {
+  const verificar = jobs().verificar;
+  const e2e = passoCom(verificar, "name: E2E");
+  assert.match(e2e, /^ {10}E2E_SEM_DESEMPENHO: "1"$/m);
+  const desempenho = passoCom(verificar, "name: Desempenho do PrintCost");
+  assert.match(
+    desempenho,
+    /run: pnpm --filter @nativcode\/printcost-web exec playwright test e2e\/desempenho\.spec\.ts --workers=1$/m,
+  );
+  assert.ok(verificar.indexOf("name: E2E") < verificar.indexOf("name: Desempenho do PrintCost"));
 });

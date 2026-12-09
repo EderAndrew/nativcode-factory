@@ -83,7 +83,7 @@ const HTTP_DE = new Map();
 /**
  * Sobe o servidor HTTPS local (e um HTTP que só redireciona, no papel da porta 80).
  * `rotas` mapeia caminho → resposta (ou função que recebe o número do pedido àquele
- * caminho); caminhos /nao-existe-* usam `rotas["404"]`; /_next/static/* é um arquivo
+ * caminho e o método); caminhos /nao-existe-* usam `rotas["404"]`; /_next/static/* é um arquivo
  * imutável; /smoke-* (endereço www ou http) responde 301 para a base HTTPS.
  * `opcoes.cabecalhos` muda os cabeçalhos de toda resposta HTTPS (valor null tira);
  * `opcoes.estatico` e `opcoes.redirecionar` trocam essas respostas.
@@ -106,7 +106,8 @@ async function servidor(t, rotas, opcoes = {}) {
     { key: fs.readFileSync(chave), cert: fs.readFileSync(certificado) },
     (req, res) => {
       const caminho = req.url.split("?")[0];
-      pedidos.push(caminho);
+      // GET fica só com o caminho; outros métodos levam o nome na frente ("POST /uso/calculo").
+      pedidos.push(req.method === "GET" ? caminho : `${req.method} ${caminho}`);
       agentes.push(req.headers["user-agent"] ?? "");
       if (caminho.startsWith("/smoke-")) return redirecionar(req, res);
       if (caminho.startsWith("/_next/static/")) {
@@ -116,9 +117,10 @@ async function servidor(t, rotas, opcoes = {}) {
       }
       const chaveRota = caminho.startsWith("/nao-existe-") ? "404" : caminho;
       let resposta = rotas[chaveRota];
-      if (typeof resposta === "function") resposta = resposta(pedidos.filter((p) => p === caminho).length);
+      if (typeof resposta === "function") resposta = resposta(pedidos.filter((p) => p === caminho).length, req.method);
       resposta ??= { status: 404, tipo: "text/html", corpo: "<center>nginx</center>" };
-      res.writeHead(resposta.status, { "Content-Type": resposta.tipo, ...cabecalhos(resposta.cabecalhos, "no-cache") });
+      const tipo = resposta.tipo ? { "Content-Type": resposta.tipo } : {};
+      res.writeHead(resposta.status, { ...tipo, ...cabecalhos(resposta.cabecalhos, "no-cache") });
       res.end(resposta.corpo);
     },
   );
@@ -148,11 +150,13 @@ function smoke(unidade, base, env = {}) {
         SMOKE_BASE_PRECIFICA: base,
         SMOKE_BASE_RECIBOJA: base,
         SMOKE_BASE_ORCAPRO: base,
+        SMOKE_BASE_PRINTCOST: base,
         SMOKE_BASE_HTTP_SITE: baseHttp,
         SMOKE_BASE_HTTP_WWW: baseHttp,
         SMOKE_BASE_HTTP_PRECIFICA: baseHttp,
         SMOKE_BASE_HTTP_RECIBOJA: baseHttp,
         SMOKE_BASE_HTTP_ORCAPRO: baseHttp,
+        SMOKE_BASE_HTTP_PRINTCOST: baseHttp,
         SMOKE_INTERVALO_MS: "10",
         ...env,
       },
@@ -454,12 +458,88 @@ test("orcapro: http:// sem 301 para o mesmo caminho e consulta em https:// → f
   assert.match(r.saida, /redireciona/);
 });
 
+/** Respostas do PrintCost que passam no smoke (spec 008, contracts/publicacao.md). */
+const CANONICA_PRINTCOST = '<link rel="canonical" href="https://printcost.nativcode.com.br/"/>';
+const sinal = (metodo) =>
+  metodo === "GET"
+    ? { status: 204, cabecalhos: { "Cache-Control": "no-store" } }
+    : { status: 405, tipo: "text/html", corpo: "<center>405 Not Allowed</center>" };
+const printcost = () => ({
+  "/": html(`<title>PrintCost</title>${CANONICA_PRINTCOST}<h1>Quanto custa sua impressão 3D?</h1>`),
+  "/uso/calculo": (_n, metodo) => sinal(metodo),
+  404: naoEncontrada("<title>Página não encontrada — PrintCost</title>"),
+});
+
+test("printcost: página inicial, canônica, 404 do app, sinal (204 e POST 405), estático, 301 e certificado → 0", async (t) => {
+  const { base, pedidos } = await servidor(t, printcost());
+  const r = await smoke("printcost", base);
+  assert.equal(r.status, 0, r.saida);
+  for (const caminho of ["/", "/uso/calculo", "POST /uso/calculo"]) assert.ok(pedidos.includes(caminho), caminho);
+  assert.ok(pedidos.some((p) => p.startsWith("/nao-existe-")));
+  assert.ok(pedidos.some((p) => p.startsWith("/_next/static/")));
+  // Sem páginas legais próprias nem fonte de PDF (contracts/publicacao.md).
+  assert.ok(!pedidos.includes("/privacidade/") && !pedidos.includes("/fontes/Inter-Regular.ttf"));
+  // Só http:// → https:// (sem www).
+  assert.equal(pedidos.filter((p) => p.startsWith("http:/smoke-")).length, 1);
+  assert.equal(pedidos.filter((p) => p.startsWith("/smoke-")).length, 0);
+  assert.match(r.saida, /uso\/calculo 204/);
+  assert.match(r.saida, /certificado/);
+  assert.match(r.saida, /smoke printcost: ok/);
+});
+
+for (const [descricao, mudar, esperado] of [
+  ["sem o texto da página inicial", (r) => (r["/"] = html(`<title>PrintCost</title>${CANONICA_PRINTCOST}`)), /Quanto custa sua impressão 3D\?/],
+  ["sem a canônica", (r) => (r["/"] = html("<h1>Quanto custa sua impressão 3D?</h1>")), /canonical/],
+  ["404 genérico do Nginx", (r) => delete r["404"], /nao-existe-/],
+  ["404 do OrçaPro", (r) => (r["404"] = naoEncontrada("<title>Página não encontrada — OrçaPro</title>")), /PrintCost/],
+  ["sem /uso/calculo (404 do app)", (r) => delete r["/uso/calculo"], /uso\/calculo: status 404, esperado 204/],
+  ["/uso/calculo com 200 e corpo", (r) => (r["/uso/calculo"] = html("x")), /uso\/calculo: status 200, esperado 204/],
+  [
+    "/uso/calculo sem no-store",
+    (r) => (r["/uso/calculo"] = (_n, m) => (m === "GET" ? { status: 204 } : sinal(m))),
+    /uso\/calculo: Cache-Control "no-cache", esperado "no-store"/,
+  ],
+  [
+    "/uso/calculo sem os cabeçalhos de segurança",
+    (r) => (r["/uso/calculo"] = (_n, m) => (m === "GET" ? { status: 204, cabecalhos: { "Cache-Control": "no-store", "X-Frame-Options": null } } : sinal(m))),
+    /uso\/calculo: cabeçalho x-frame-options ausente/,
+  ],
+  ["POST /uso/calculo aceito", (r) => (r["/uso/calculo"] = () => sinal("GET")), /POST .*uso\/calculo: status 204, esperado 405/],
+]) {
+  test(`printcost: ${descricao} → falha`, async (t) => {
+    const rotas = printcost();
+    mudar(rotas);
+    const { base } = await servidor(t, rotas);
+    const r = await smoke("printcost", base, { SMOKE_TENTATIVAS: "1" });
+    assert.equal(r.status, 1, r.saida);
+    assert.match(r.saida, esperado);
+  });
+}
+
+test("printcost: http:// sem 301 para o mesmo caminho e consulta em https:// → falha", async (t) => {
+  const { base } = await servidor(t, printcost(), { redirecionar: () => ({ status: 301, location: "https://localhost/" }) });
+  const r = await smoke("printcost", base, { SMOKE_TENTATIVAS: "1" });
+  assert.equal(r.status, 1, r.saida);
+  assert.match(r.saida, /redireciona/);
+});
+
+test("SMOKE_FALHAR=printcost: falha só o printcost", async (t) => {
+  const { base } = await servidor(t, { ...producao(), ...printcost() });
+  const env = { SMOKE_FALHAR: "printcost", SMOKE_TENTATIVAS: "1" };
+  const falha = await smoke("printcost", base, env);
+  assert.equal(falha.status, 1, falha.saida);
+  assert.match(falha.saida, /SMOKE_FALHAR/);
+  const outra = await smoke("site-api", base, env);
+  assert.equal(outra.status, 0, outra.saida);
+});
+
 test("User-Agent nativcode-smoke/1 em todas as requisições, de todas as unidades", async (t) => {
   for (const [unidade, rotas] of [
     ["site", site()],
     ["site-api", producao()],
     ["reciboja", reciboja()],
     ["orcapro", orcapro()],
+    ["printcost", printcost()],
   ]) {
     const { base, agentes } = await servidor(t, rotas);
     const r = await smoke(unidade, base);

@@ -11,7 +11,7 @@ import os from "node:os";
 import path from "node:path";
 
 const SCRIPT = path.join(import.meta.dirname, "precisa-publicar.mjs");
-const UNIDADES = ["site", "site-api", "precifica", "reciboja", "orcapro"];
+const UNIDADES = ["site", "site-api", "precifica", "reciboja", "orcapro", "printcost"];
 
 const pacote = (name, devDependencies = {}, dependencies = {}) =>
   `${JSON.stringify({ name, private: true, dependencies, devDependencies }, null, 2)}\n`;
@@ -56,6 +56,13 @@ const ESTRUTURA = {
     "@nativcode/typescript-config": "workspace:*",
   }),
   "apps/orcapro/web/src/page.tsx": "orcapro\n",
+  // As mesmas dependências workspace: do apps/printcost/web/package.json (spec 008).
+  "apps/printcost/web/package.json": pacote("@nativcode/printcost-web", {
+    "@nativcode/eslint-config": "workspace:*",
+    "@nativcode/shared-csp-estatica": "workspace:*",
+    "@nativcode/typescript-config": "workspace:*",
+  }),
+  "apps/printcost/web/src/page.tsx": "printcost\n",
   "packages/shared/eslint-config/package.json": pacote("@nativcode/eslint-config"),
   "packages/shared/eslint-config/index.js": "export default [];\n",
   "packages/shared/typescript-config/package.json": pacote("@nativcode/typescript-config"),
@@ -122,8 +129,8 @@ function decisoes(t, arquivos) {
   return resultado;
 }
 
-const todas = { site: "sim", "site-api": "sim", precifica: "sim", reciboja: "sim", orcapro: "sim" };
-const nenhuma = { site: "não", "site-api": "não", precifica: "não", reciboja: "não", orcapro: "não" };
+const todas = { site: "sim", "site-api": "sim", precifica: "sim", reciboja: "sim", orcapro: "sim", printcost: "sim" };
+const nenhuma = { site: "não", "site-api": "não", precifica: "não", reciboja: "não", orcapro: "não", printcost: "não" };
 
 test("sem commit no ar (primeira publicação) → publica", (t) => {
   const { repo, base } = repositorio(t);
@@ -170,6 +177,7 @@ test("mudança só em apps/precifica/web → só precifica", (t) => {
     precifica: "sim",
     reciboja: "não",
     orcapro: "não",
+    printcost: "não",
   });
 });
 
@@ -180,6 +188,7 @@ test("mudança só em apps/site/api → só site-api (o site não, apesar do dev
     precifica: "não",
     reciboja: "não",
     orcapro: "não",
+    printcost: "não",
   });
 });
 
@@ -190,6 +199,7 @@ test("mudança só em apps/site/web → só site", (t) => {
     precifica: "não",
     reciboja: "não",
     orcapro: "não",
+    printcost: "não",
   });
 });
 
@@ -200,6 +210,7 @@ test("mudança só em apps/reciboja/web → só reciboja", (t) => {
     precifica: "não",
     reciboja: "sim",
     orcapro: "não",
+    printcost: "não",
   });
 });
 
@@ -210,17 +221,30 @@ test("mudança só em apps/orcapro/web → só orcapro", (t) => {
     precifica: "não",
     reciboja: "não",
     orcapro: "sim",
+    printcost: "não",
+  });
+});
+
+test("mudança só em apps/printcost/web → só printcost", (t) => {
+  assert.deepEqual(decisoes(t, { "apps/printcost/web/src/page.tsx": "v2\n" }), {
+    site: "não",
+    "site-api": "não",
+    precifica: "não",
+    reciboja: "não",
+    orcapro: "não",
+    printcost: "sim",
   });
 });
 
 test("mudança em packages/shared/* → as unidades que declaram a dependência workspace:", (t) => {
-  // typescript-config: declarado pelo site, pelo site-api, pelo reciboja e pelo orcapro.
+  // typescript-config: declarado pelo site, pelo site-api, pelo reciboja, pelo orcapro e pelo printcost.
   assert.deepEqual(decisoes(t, { "packages/shared/typescript-config/base.json": '{"a":1}\n' }), {
     site: "sim",
     "site-api": "sim",
     precifica: "não",
     reciboja: "sim",
     orcapro: "sim",
+    printcost: "sim",
   });
 });
 
@@ -231,6 +255,7 @@ test("dependência workspace: (csp-estatica, produção ou desenvolvimento) → 
     precifica: "sim",
     reciboja: "sim",
     orcapro: "sim",
+    printcost: "sim",
   });
 });
 
@@ -275,6 +300,14 @@ test("orcapro sem mudança desde o commit no ar → não publica", (t) => {
   const r = perguntar(repo, ["orcapro", base, commit]);
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /^não: orcapro: sem mudança/);
+});
+
+test("printcost sem mudança desde o commit no ar → não publica", (t) => {
+  const { repo, base } = repositorio(t);
+  const commit = commitar(repo, { "apps/orcapro/web/src/page.tsx": "v2\n", "specs/008/spec.md": "# v3\n" }, "outra");
+  const r = perguntar(repo, ["printcost", base, commit]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^não: printcost: sem mudança/);
 });
 
 test("--forcar (dispatch acao=publicar) → publica mesmo sem mudança", (t) => {

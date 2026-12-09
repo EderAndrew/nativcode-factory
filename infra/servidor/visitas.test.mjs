@@ -1,7 +1,7 @@
-// Métrica de visitas sem IP do ReciboJá e do OrçaPro (spec 006, T061; spec 007, T076;
-// research §17; contracts/publicacao.md).
+// Métrica de visitas sem IP do ReciboJá, do OrçaPro e do PrintCost (spec 006, T061; spec 007,
+// T076; spec 008, T057; research §17; contracts/publicacao.md).
 //
-// Um script de contagem para as duas unidades (só leitura, como o levantamento, com a
+// Um script de contagem para as três unidades (só leitura, como o levantamento, com a
 // unidade de uma lista fechada) e, por unidade, o arquivo do Nginx (o formato de log nunca
 // grava IP, user agent, referer nem consulta) e o logrotate. A contagem roda de verdade
 // sobre logs de exemplo (inclusive rotacionados em .gz), apontando o script para uma
@@ -16,10 +16,15 @@ import { gzipSync } from "node:zlib";
 
 const SCRIPT = path.join(import.meta.dirname, "visitas.sh");
 
-/** Lista fechada de unidades com registro de visitas, com o nome do cabeçalho. */
+/**
+ * Lista fechada de unidades com registro de visitas, com o nome do cabeçalho. `pdf`: o
+ * app carrega a fonte do PDF (cache de `ttf`). `calculos`: o app manda o sinal
+ * `GET /uso/calculo` (spec 008) e a contagem ganha a terceira coluna.
+ */
 const UNIDADES = [
-  { unidade: "reciboja", nome: "ReciboJá" },
-  { unidade: "orcapro", nome: "OrçaPro" },
+  { unidade: "reciboja", nome: "ReciboJá", pdf: true, calculos: false },
+  { unidade: "orcapro", nome: "OrçaPro", pdf: true, calculos: false },
+  { unidade: "printcost", nome: "PrintCost", pdf: false, calculos: true },
 ];
 
 const nginxDe = (unidade) => path.join(import.meta.dirname, "..", "nginx", `${unidade}.nativcode.com.br.conf`);
@@ -70,6 +75,7 @@ const linha = (data, metodo, uri, status, robo, hora = "12:00:00") => `${data}T$
 function pastaDeLogs(t) {
   const pasta = fs.mkdtempSync(path.join(os.tmpdir(), "visitas-"));
   t.after(() => fs.rmSync(pasta, { recursive: true, force: true }));
+  const d3 = diaAtras(3);
   const d2 = diaAtras(2);
   const d1 = diaAtras(1);
   const d0 = diaAtras(0);
@@ -82,6 +88,8 @@ function pastaDeLogs(t) {
         linha(d2, "GET", "/", 200, 0, "23:59:59"),
         linha(d2, "GET", "/", 200, 1), // robô
         linha(d2, "HEAD", "/", 200, 0), // não é GET
+        linha(d2, "GET", "/uso/calculo", 204, 0), // cálculo
+        linha(d3, "GET", "/uso/calculo", 204, 0), // dia só com cálculo
       ].join("\n")}\n`,
     ),
   );
@@ -93,6 +101,8 @@ function pastaDeLogs(t) {
       linha(d1, "GET", "/", 304, 0), // não é 200
       linha(d1, "GET", "/privacidade/", 200, 0), // outra página
       linha(d1, "GET", "/_next/static/a.js", 200, 0),
+      linha(d1, "GET", "/uso/calculo", 204, 1), // cálculo de robô
+      linha(d1, "GET", "/uso/calculo", 404, 0), // não é 204
     ].join("\n")}\n`,
   );
   // Atual.
@@ -105,6 +115,10 @@ function pastaDeLogs(t) {
       linha(d0, "GET", "/", 200, 0),
       linha(d0, "GET", "/", 404, 0),
       linha(d0, "POST", "/", 200, 0),
+      linha(d0, "GET", "/uso/calculo", 204, 0),
+      linha(d0, "GET", "/uso/calculo", 204, 0, "23:30:00"),
+      linha(d0, "POST", "/uso/calculo", 405, 0), // não é GET
+      linha(d0, "HEAD", "/uso/calculo", 204, 0), // não é GET
       "", // linha vazia
     ].join("\n")}\n`,
   );
@@ -112,7 +126,7 @@ function pastaDeLogs(t) {
   fs.writeFileSync(path.join(pasta, "access.log"), `${linha(d0, "GET", "/", 200, 0)}\n`);
   // O nome antigo do ReciboJá (antes da subpasta): ignorado.
   fs.writeFileSync(path.join(pasta, "reciboja-visitas.log"), `${linha(d0, "GET", "/", 200, 0)}\n`);
-  return { pasta, d2, d1, d0 };
+  return { pasta, d3, d2, d1, d0 };
 }
 
 function contar(pasta, ...args) {
@@ -131,37 +145,46 @@ test("o script antigo, só do ReciboJá, saiu (substituído por visitas.sh)", ()
 
 test("unidade ausente ou fora da lista fechada → código 2 com o uso, nada contado", (t) => {
   const { pasta } = pastaDeLogs(t);
-  for (const args of [[], [""], ["site"], ["precifica"], ["Reciboja"], ["../reciboja"], ["orcapro;id"], ["7"], ["7", "orcapro"]]) {
+  for (const args of [[], [""], ["site"], ["precifica"], ["Reciboja"], ["../reciboja"], ["orcapro;id"], ["PrintCost"], ["print-cost"], ["7"], ["7", "orcapro"]]) {
     const r = contar(pasta, ...args);
     assert.equal(r.status, 2, `${JSON.stringify(args)}: ${r.stdout}${r.stderr}`);
-    assert.match(r.stderr, /uso: visitas\.sh <reciboja\|orcapro> \[dias\]/);
+    assert.match(r.stderr, /uso: visitas\.sh <reciboja\|orcapro\|printcost> \[dias\]/);
     assert.deepEqual(contagens(r.stdout), []);
   }
 });
 
-for (const { unidade, nome } of UNIDADES) {
+for (const { unidade, nome, pdf, calculos } of UNIDADES) {
   const NGINX = nginxDe(unidade);
   const LOGROTATE = logrotateDe(unidade);
   const REGISTRO = registroDe(unidade);
   const dominio = `${unidade}.nativcode.com.br`;
 
-  test(`${unidade}: conta GET / 200 com robô 0, por data, em logs atuais e rotacionados (inclusive .gz)`, (t) => {
-    const { pasta, d2, d1, d0 } = pastaDeLogs(t);
-    const r = contar(pasta, unidade);
+  /**
+   * Contagens esperadas dos logs de exemplo, por dia: [data, visitas, cálculos]. Sem o
+   * sinal, só "data visitas" e só os dias com visitas (a saída de antes da spec 008).
+   */
+  const esperadas = ({ d3, d2, d1, d0 }, ...ultimos) => {
+    const todas = [[d3, 0, 1], [d2, 2, 1], [d1, 2, 0], [d0, 3, 2]].filter(([d]) => ultimos.length === 0 || ultimos.includes(d));
+    return calculos ? todas.map((l) => l.join(" ")) : todas.filter(([, v]) => v > 0).map(([d, v]) => `${d} ${v}`);
+  };
+  const cabecalho = calculos
+    ? `^# visitas ${nome} \\(GET \\/ 200 e GET \\/uso\\/calculo 204, sem robôs\\) — gerado em \\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}Z\\n# data visitas calculos\\n`
+    : `^# visitas ${nome} \\(GET \\/ 200, sem robôs\\) — gerado em \\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}Z\\n(?!#)`;
+
+  test(`${unidade}: conta ${calculos ? "GET / 200 e GET /uso/calculo 204" : "GET / 200"} com robô 0, por data, em logs atuais e rotacionados (inclusive .gz)`, (t) => {
+    const logs = pastaDeLogs(t);
+    const r = contar(logs.pasta, unidade);
     assert.equal(r.status, 0, r.stderr);
-    assert.match(
-      r.stdout,
-      new RegExp(`^# visitas ${nome} \\(GET \\/ 200, sem robôs\\) — gerado em \\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}Z\\n`),
-    );
-    assert.deepEqual(contagens(r.stdout), [`${d2} 2`, `${d1} 2`, `${d0} 3`]);
+    assert.match(r.stdout, new RegExp(cabecalho));
+    assert.deepEqual(contagens(r.stdout), esperadas(logs));
   });
 
   test(`${unidade}: [dias] só os últimos N dias, contando hoje`, (t) => {
-    const { pasta, d1, d0 } = pastaDeLogs(t);
-    const r = contar(pasta, unidade, "2");
+    const logs = pastaDeLogs(t);
+    const r = contar(logs.pasta, unidade, "2");
     assert.equal(r.status, 0, r.stderr);
-    assert.deepEqual(contagens(r.stdout), [`${d1} 2`, `${d0} 3`]);
-    assert.deepEqual(contagens(contar(pasta, unidade, "1").stdout), [`${d0} 3`]);
+    assert.deepEqual(contagens(r.stdout), esperadas(logs, logs.d1, logs.d0));
+    assert.deepEqual(contagens(contar(logs.pasta, unidade, "1").stdout), esperadas(logs, logs.d0));
   });
 
   test(`${unidade}: sem logs, só o cabeçalho, código 0`, (t) => {
@@ -232,7 +255,29 @@ for (const { unidade, nome } of UNIDADES) {
     }
     assert.match(codigo, /add_header Cache-Control "no-cache" always;/);
     assert.match(codigo, /add_header Cache-Control "public, max-age=31536000, immutable" always;/);
-    assert.match(codigo, /\|ttf\|/, "a fonte do PDF tem cache de arquivo estático");
+    if (pdf) assert.match(codigo, /\|ttf\|/, "a fonte do PDF tem cache de arquivo estático");
+    else assert.doesNotMatch(codigo, /\b(ttf|otf)\b|\/fontes\//, "sem a regra das fontes do PDF");
+  });
+
+  test(`${unidade} Nginx: ${calculos ? "location = /uso/calculo (204, só GET e HEAD, no-store, sem deny nem limit_req)" : "sem /uso/calculo"}`, () => {
+    const codigo = semComentarios(ler(NGINX));
+    if (!calculos) {
+      assert.doesNotMatch(codigo, /uso\/calculo/);
+      return;
+    }
+    const inicio = codigo.indexOf("location = /uso/calculo {");
+    assert.ok(inicio >= 0, "location = /uso/calculo ausente");
+    // O bloco tem um `if { … }` dentro: vai até o `}` sozinho na linha, com o recuo do location.
+    const bloco = codigo.slice(inicio, codigo.indexOf("\n    }\n", inicio));
+    assert.match(bloco, /include snippets\/nativcode-cabecalhos\.conf;/);
+    assert.match(bloco, /add_header Cache-Control "no-store" always;/);
+    assert.match(bloco, /if \(\$request_method !~ \^\(GET\|HEAD\)\$\) \{ return 405; \}/);
+    assert.match(bloco, /return 204;/);
+    assert.doesNotMatch(bloco, /\b(deny|allow|limit_req|limit_conn|access_log|try_files|root|alias)\b/);
+    assert.doesNotMatch(codigo, /limit_req|limit_conn|\bdeny\b/);
+    // O sinal fica no server 443 (o 80 só redireciona).
+    const [http] = codigo.split(/^server \{$/m).slice(1);
+    assert.doesNotMatch(http, /uso\/calculo/);
   });
 
   test(`${unidade} Nginx: autocontido, sem citar a outra unidade`, () => {
