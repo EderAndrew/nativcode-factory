@@ -17,6 +17,7 @@ import {
   type Configuracoes,
 } from "../domain/configuracoes";
 import { CAMPOS, interpretar, REGRAS } from "../domain/entrada";
+import { EXEMPLO_C1 } from "../domain/exemplo";
 import { moeda, percentualCurto } from "../domain/formatar";
 import { arredondar } from "../domain/fracao";
 import type { CampoId, Interpretado } from "../domain/tipos";
@@ -27,6 +28,7 @@ import {
   remover,
 } from "../lib/armazenamento";
 import { Acoes } from "./acoes";
+import { AvisoExemplo } from "./aviso-exemplo";
 import { Painel } from "./resultado/painel";
 import { SecaoAvancados } from "./secoes/avancados";
 import { DEFINICOES } from "./secoes/campos";
@@ -45,6 +47,10 @@ type Estado = {
   readonly desgasteAtivo: boolean;
   readonly lembrar: boolean;
   readonly armazenamentoDisponivel: boolean;
+  /** Exemplo ativo: aviso visível e nenhuma gravação (FR-016). */
+  readonly exemplo: boolean;
+  /** Conta as cargas do exemplo (cada uma abre "03 Custos avançados"). */
+  readonly cargasExemplo: number;
   /** Conta as reposições das configurações lembradas (o painel não as anuncia). */
   readonly restauracao: number;
 };
@@ -57,6 +63,8 @@ type Acao =
   | { tipo: "lembrar"; ativo: boolean }
   | { tipo: "indisponivel" }
   | { tipo: "nova-impressao" }
+  | { tipo: "exemplo" }
+  | { tipo: "sair-exemplo"; configuracoes: Configuracoes | null }
   | { tipo: "restaurar-tudo" };
 
 /** Dados da impressão: limpos por "Nova impressão" e nunca guardados (FR-014). */
@@ -80,6 +88,8 @@ const INICIAL: Estado = {
   desgasteAtivo: false,
   lembrar: false,
   armazenamentoDisponivel: true,
+  exemplo: false,
+  cargasExemplo: 0,
   restauracao: 0,
 };
 
@@ -127,10 +137,31 @@ function reducer(estado: Estado, acao: Acao): Estado {
         tocados: todos(false),
       };
     }
+    case "exemplo":
+      // Substitui os valores na tela, sem "tocados" (logo sem mensagens).
+      return {
+        ...estado,
+        textos: { ...EXEMPLO_C1.textos },
+        tocados: todos(false),
+        desgasteAtivo: EXEMPLO_C1.desgasteAtivo,
+        exemplo: true,
+        cargasExemplo: estado.cargasExemplo + 1,
+      };
+    case "sair-exemplo":
+      // O exemplo sai por inteiro: configurações lembradas (ou vazias), impressão vazia
+      // (data-model.md, transições).
+      return {
+        ...estado,
+        textos: { ...todos(""), ...acao.configuracoes?.campos },
+        tocados: todos(false),
+        desgasteAtivo: acao.configuracoes?.desgaste ?? false,
+        exemplo: false,
+      };
     case "restaurar-tudo":
       return {
         ...INICIAL,
         armazenamentoDisponivel: estado.armazenamentoDisponivel,
+        cargasExemplo: estado.cargasExemplo,
         restauracao: estado.restauracao,
       };
   }
@@ -168,7 +199,8 @@ function useConfiguracoesLembradas(
   }, [despachar]);
 
   const { textos, desgasteAtivo, lembrar } = estado;
-  const ativo = lembrar && estado.armazenamentoDisponivel;
+  // Com o exemplo ativo nada é gravado (FR-016; data-model.md, "Configuracoes").
+  const ativo = lembrar && estado.armazenamentoDisponivel && !estado.exemplo;
   // Os seis textos e o desgaste, numa chave estável para a dependência do efeito.
   const atuais = JSON.stringify([
     ...CAMPOS_CONFIGURACAO.map((c) => textos[c]),
@@ -200,7 +232,13 @@ function useConfiguracoesLembradas(
     ultimoTexto.current = null;
   }, []);
 
-  return { esquecer };
+  /** Configurações guardadas agora, já validadas; `null` sem chave ou inválidas. */
+  const lidas = useCallback((): Configuracoes | null => {
+    if (!armazenamentoDisponivel()) return null;
+    return lerConfiguracoes(lerGuardado());
+  }, []);
+
+  return { esquecer, lidas };
 }
 
 /**
@@ -290,7 +328,7 @@ function useAnuncioErros() {
 export function Calculadora() {
   const [estado, despachar] = useReducer(reducer, INICIAL);
   const anuncio = useAnuncioErros();
-  const { esquecer } = useConfiguracoesLembradas(estado, despachar);
+  const { esquecer, lidas } = useConfiguracoesLembradas(estado, despachar);
   const { textos, tocados, desgasteAtivo } = estado;
 
   const campos = interpretarEntradas(textos);
@@ -312,6 +350,18 @@ export function Calculadora() {
   const erros = Object.fromEntries(
     CAMPOS.map((c) => [c, tocados[c] ? mensagemCampo(c, campos[c]) : null]),
   ) as Record<CampoId, string | null>;
+
+  /**
+   * "Nova impressão" (e "Sair do exemplo", mesmo efeito): limpa a peça e volta o foco a
+   * "Material consumido"; com o exemplo ativo, repõe as configurações guardadas.
+   */
+  const novaImpressao = () => {
+    if (estado.exemplo)
+      despachar({ tipo: "sair-exemplo", configuracoes: lidas() });
+    else despachar({ tipo: "nova-impressao" });
+    anuncio.limpar();
+    document.getElementById("consumo")?.focus();
+  };
 
   const eventos = {
     onDigitar: (campo: CampoId, texto: string) => {
@@ -344,13 +394,14 @@ export function Calculadora() {
         <h2 id="titulo-impressao" className="text-xl font-semibold">
           Sua impressão
         </h2>
+        {estado.exemplo ? <AvisoExemplo onSair={novaImpressao} /> : null}
         <Acoes
           lembrar={estado.lembrar}
           armazenamentoDisponivel={estado.armazenamentoDisponivel}
-          onNovaImpressao={() => {
-            despachar({ tipo: "nova-impressao" });
+          onNovaImpressao={novaImpressao}
+          onExemplo={() => {
             anuncio.limpar();
-            document.getElementById("consumo")?.focus();
+            despachar({ tipo: "exemplo" });
           }}
           onLembrar={(ativo) => {
             if (!ativo) esquecer();
@@ -373,6 +424,7 @@ export function Calculadora() {
           textos={textos}
           erros={erros}
           desgasteAtivo={desgasteAtivo}
+          cargasExemplo={estado.cargasExemplo}
           onDesgaste={(ativo) => despachar({ tipo: "desgaste", ativo })}
           resumoAdicionais={resumoAdicionais}
           {...eventos}

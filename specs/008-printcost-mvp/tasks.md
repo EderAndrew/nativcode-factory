@@ -179,8 +179,8 @@ cópia recusada (spec US5).
 **Independent Test**: carregar, conferir, modificar e sair do exemplo, com e sem
 configurações lembradas (spec US6).
 
-- [ ] T044 [P] [US6] Escrever `apps/printcost/web/e2e/us6-exemplo.spec.ts`: cenários 1–5 da US6 (valores do C1 com desgaste marcado e seção aberta; aviso visível; editar mantém o aviso; nenhuma gravação com a opção marcada; "Nova impressão" e "Sair do exemplo" repõem as configurações lembradas ou vazias)
-- [ ] T045 [US6] Implementar `apps/printcost/web/src/domain/exemplo.ts` (textos do Cenário C1) e `apps/printcost/web/src/components/aviso-exemplo.tsx` (`role="note"`, "Sair do exemplo"), ação "Ver um exemplo" em `acoes.tsx` e as transições de data-model.md (`data-model.md` EstadoCalculadora.exemplo); rodar T044 até passar e registrar
+- [x] T044 [P] [US6] Escrever `apps/printcost/web/e2e/us6-exemplo.spec.ts`: cenários 1–5 da US6 (valores do C1 com desgaste marcado e seção aberta; aviso visível; editar mantém o aviso; nenhuma gravação com a opção marcada; "Nova impressão" e "Sair do exemplo" repõem as configurações lembradas ou vazias)
+- [x] T045 [US6] Implementar `apps/printcost/web/src/domain/exemplo.ts` (textos do Cenário C1) e `apps/printcost/web/src/components/aviso-exemplo.tsx` (`role="note"`, "Sair do exemplo"), ação "Ver um exemplo" em `acoes.tsx` e as transições de data-model.md (`data-model.md` EstadoCalculadora.exemplo); rodar T044 até passar e registrar
 
 ---
 

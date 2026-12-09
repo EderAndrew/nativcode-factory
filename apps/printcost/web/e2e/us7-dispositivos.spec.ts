@@ -232,10 +232,11 @@ test.describe("cenário 4: teclado", () => {
     // Página recém-aberta: o foco sequencial começa no topo.
     const ordem = await percorrer(page);
     expect(ordem[0]).toBe("a:Pular para a calculadora");
-    // Em "Sua impressão", a barra de ações vem antes das seções 01–04 (T041).
+    // Em "Sua impressão", a barra de ações vem antes das seções 01–04 (T041, T045).
     const esperada = [
       "a:Pular para a calculadora",
       "button:Nova impressão",
+      "button:Ver um exemplo",
       "button:Restaurar tudo",
       "lembrar",
       ...CAMPOS_ORDEM,

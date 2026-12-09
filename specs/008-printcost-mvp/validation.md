@@ -785,3 +785,64 @@ A primeira rodada do lint falhou: um espaço sem quebra literal em `copiar.ts`
 (`no-irregular-whitespace`), trocado pelo escape ` ` (no teste também).
 
 JS inicial: 7 scripts, gzip 190,8 KB (meta ≤ 200 KB).
+
+## Phase 9: User Story 6 — Entender a ferramenta com um exemplo
+
+- **T044** `e2e/us6-exemplo.spec.ts` (11 testes): cenário 1 (campos iguais ao C1, desgaste
+  marcado, "03 Custos avançados" aberta, R$ 16,25 / R$ 27,09 / R$ 8,13 / 30,01%, nenhum
+  campo com erro); cenário 2 (aviso `role="note"` com o texto de contracts/ui.md e "Sair
+  do exemplo", antes da barra de ações; axe sem violações); cenário 3 (alterar o consumo
+  recalcula para R$ 24,25 e o aviso fica, também ao desmarcar o desgaste); cenário 4
+  (com configurações lembradas, a chave fica igual depois de alterar tarifa, potência e
+  desgaste no exemplo; sem configurações, a chave não é criada); cenário 5, para "Nova
+  impressão" e para "Sair do exemplo" (com configurações lembradas os campos voltam a
+  elas, a impressão fica vazia, o desgaste segue o guardado, o foco vai a "Material
+  consumido" e a gravação volta a funcionar; sem configurações, tudo vazio e a
+  orientação inicial no painel); "Nova impressão" fora do exemplo mantém as
+  configurações; "Restaurar tudo" com o exemplo ativo esvazia tudo, inclusive os textos
+  do desgaste. **Visto falhando** contra o build da fase 8: 30 falhas, 3 aprovações (o
+  teste de "Nova impressão" fora do exemplo, comportamento que já existia).
+- **T045** `src/domain/exemplo.ts` (`EXEMPLO_C1`: os textos do C1 e o desgaste
+  habilitado), com `exemplo.test.ts` (2 testes: os textos dão os números do C1);
+  `src/components/aviso-exemplo.tsx` (`role="note"`, ícone decorativo, "Sair do
+  exemplo"); "Ver um exemplo" em `acoes.tsx`, entre "Nova impressão" e "Restaurar tudo";
+  na calculadora, `exemplo` e `cargasExemplo` no estado, as ações `exemplo` e
+  `sair-exemplo` (configurações relidas do armazenamento no momento da saída, ou vazias),
+  "Nova impressão" e "Sair do exemplo" pela mesma função, e a gravação desligada com o
+  exemplo ativo. Cada carga do exemplo abre "03 Custos avançados".
+- Duas correções no próprio teste durante a fase: os campos do desgaste não existem na
+  página com a opção desmarcada (o auxiliar lia todos e esperava até o tempo limite), e
+  depois de "Restaurar tudo" a seção 03 continua aberta (o teste a fechava ao clicar).
+- **`e2e/us7-dispositivos.spec.ts`**: a ordem de foco esperada inclui "Ver um exemplo"
+  entre "Nova impressão" e "Restaurar tudo" (contracts/ui.md, "Barra de ações").
+
+Modern Web Guidance (versão `2026_11_26-0b45137d`): a busca por um aviso em faixa não
+trouxe guia específico; do guia `html`, "Focus Boundaries and Visibility": quando o
+elemento focado some ("Sair do exemplo"), o foco vai a um elemento lógico vizinho
+("Material consumido", o mesmo destino de "Nova impressão"); o aviso inserido por "Ver
+um exemplo" não muda o fluxo de trabalho, então o foco fica no botão.
+
+### Verificação da fase
+
+```text
+$ pnpm exec turbo run lint typecheck test build --filter=@nativcode/printcost-web
+@nativcode/printcost-web:test:  Test Files  9 passed (9)
+@nativcode/printcost-web:test:       Tests  171 passed (171)
+@nativcode/printcost-web:build: csp-estatica: 4 páginas, 4 hashes
+ Tasks:    4 successful, 4 total
+
+$ pnpm exec playwright test e2e/us6-exemplo.spec.ts
+  33 passed (4.7s)        # 11 testes × celular, celular-390, computador
+
+$ pnpm exec turbo run test:e2e --filter=@nativcode/printcost-web
+@nativcode/printcost-web:test:e2e:   3 skipped      # test.skip por projeto já existentes na US7
+@nativcode/printcost-web:test:e2e:   267 passed (33.1s)
+
+$ pnpm exec playwright test e2e/us7-dispositivos.spec.ts -g "ordem de foco"
+  3 passed                # depois de incluir "Ver um exemplo" na ordem esperada
+
+$ pnpm exec prettier --check apps/printcost specs/008-printcost-mvp
+All files formatted correctly
+```
+
+JS inicial: 7 scripts, gzip 191,2 KB (meta ≤ 200 KB).

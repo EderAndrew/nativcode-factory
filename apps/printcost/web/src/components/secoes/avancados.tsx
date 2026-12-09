@@ -34,11 +34,14 @@ export function SecaoAvancados({
   textos,
   erros,
   desgasteAtivo,
+  cargasExemplo,
   onDesgaste,
   resumoAdicionais,
   ...eventos
 }: PropsSecaoCampos & {
   desgasteAtivo: boolean;
+  /** Muda a cada "Ver um exemplo": a seção abre (research §12). */
+  cargasExemplo: number;
   onDesgaste: (ativo: boolean) => void;
   /** "Adicionais R$ 5,00" quando a soma é maior que zero; `null` sem adicionais. */
   resumoAdicionais: string | null;
@@ -48,6 +51,11 @@ export function SecaoAvancados({
     ? [...CAMPOS_DESGASTE, ...CAMPOS_ADICIONAIS]
     : CAMPOS_ADICIONAIS;
   const nErros = visiveis.filter((c) => erros[c] !== null).length;
+
+  // O exemplo abre a seção, para mostrar o desgaste e os adicionais (research §12).
+  useEffect(() => {
+    if (cargasExemplo > 0 && detalhes.current) detalhes.current.open = true;
+  }, [cargasExemplo]);
 
   // Um erro novo com a seção fechada a abre (research §7).
   const anterior = useRef(0);

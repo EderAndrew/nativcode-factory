@@ -7,8 +7,8 @@ import { Button } from "./ui/button";
 import { Checkbox } from "./ui/checkbox";
 
 // Barra de ações do formulário (contracts/ui.md, "Barra de ações do formulário"; FR-014,
-// FR-015; research §11 e §12): "Nova impressão", "Restaurar tudo" (discreto, com
-// confirmação) e a opção "Lembrar configurações neste dispositivo".
+// FR-015, FR-016; research §11 e §12): "Nova impressão", "Ver um exemplo", "Restaurar
+// tudo" (discreto, com confirmação) e a opção "Lembrar configurações neste dispositivo".
 
 const AJUDA_ID = "lembrar-ajuda";
 const AJUDA =
@@ -20,12 +20,14 @@ export function Acoes({
   lembrar,
   armazenamentoDisponivel,
   onNovaImpressao,
+  onExemplo,
   onLembrar,
   onRestaurarTudo,
 }: {
   readonly lembrar: boolean;
   readonly armazenamentoDisponivel: boolean;
   readonly onNovaImpressao: () => void;
+  readonly onExemplo: () => void;
   readonly onLembrar: (ativo: boolean) => void;
   readonly onRestaurarTudo: () => void;
 }) {
@@ -36,6 +38,9 @@ export function Acoes({
       <div className="flex flex-wrap gap-2">
         <Button variante="secundaria" onClick={onNovaImpressao}>
           Nova impressão
+        </Button>
+        <Button variante="secundaria" onClick={onExemplo}>
+          Ver um exemplo
         </Button>
         <Button variante="fantasma" onClick={() => setConfirmando(true)}>
           Restaurar tudo
