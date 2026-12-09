@@ -1562,9 +1562,36 @@ turbo run lint typecheck --filter=@nativcode/printcost-web          2 successful
 O teste do Popover do site não muda aqui: fica como achado (falha ocasional com a CPU
 disputada).
 
-### T064–T065 — Primeira publicação e rollback (responsável)
+### T064 — Merge e primeira publicação (2026-12-09)
 
-Abertas. Roteiro em `infra/README.md`, seção "PrintCost", passos 10–12.
+Merge autorizado pelo responsável depois do `verificar` verde.
+
+- PR #30: o `verificar` reprovou duas vezes pelo desempenho medido com a CPU disputada
+  (achado acima). Com a correção (`17a8e7a`), run `48362701852` verde, inclusive o passo
+  "Desempenho do PrintCost" (`3 passed (5.9s)`). Merge `de9cb86`.
+- Run `48364901517` (push na `main`): `verificar`, `publicar-site`, `publicar-site-api`,
+  `publicar-precifica`, `publicar-reciboja`, `publicar-orcapro` e `publicar-printcost`
+  com `success` (todas republicaram: o merge mudou `infra/` e o workflow). No job do
+  PrintCost: `sim: printcost: nenhuma versão no ar`, `ativar: no ar`, `smoke printcost: ok`.
+- Smoke de fora:
+
+  ```text
+  $ node infra/ci/smoke.mjs printcost
+    ok GET https://printcost.nativcode.com.br/ 200 text/html, cabeçalhos, no-cache e <meta> de CSP
+    ok GET https://printcost.nativcode.com.br/_next/static/media/InterVariable-s.p.0gsaq8ukbf34m.woff2 imutável
+    ok GET https://printcost.nativcode.com.br/nao-existe-… 404 text/html, cabeçalhos, no-cache e <meta> de CSP
+    ok GET https://printcost.nativcode.com.br/uso/calculo 204 sem corpo, cabeçalhos e no-store; POST 405
+    ok GET http://printcost.nativcode.com.br/smoke-…?v=1 redireciona 301 → https://printcost.nativcode.com.br/smoke-…?v=1
+    ok certificado de printcost.nativcode.com.br válido até 2027-03-09 (89 dias)
+  smoke printcost: ok
+  ```
+
+  O `/uso/calculo` → 204 e a linha sem IP no registro já foram vistos no passo 7 (T063).
+
+### T065 — Rollback de verificação (responsável)
+
+Aberta. Roteiro em `infra/README.md`, seção "PrintCost", passos 11–12. Precisa de uma
+segunda versão do `printcost` no servidor.
 
 **Passo 2 (DNS) — criado pelo responsável; conferido pelo agente (2026-12-09)**. Zona
 pela API da Hostinger (MCP, só leitura, `dns_records_list`) e resolução pública com
