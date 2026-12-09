@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Response } from "@playwright/test";
 
 import {
   abrir,
@@ -219,8 +219,26 @@ test.describe("com JavaScript", () => {
 });
 
 test.describe("polyfill do Popover (research.md §6)", () => {
-  /** Scripts baixados pela página que contêm o código do polyfill. */
-  async function scriptsDoPolyfill(page: Page): Promise<string[]> {
+  /** O corpo da resposta é um script com o código do polyfill? */
+  async function ehPolyfill(resposta: Response): Promise<boolean> {
+    if (resposta.request().resourceType() !== "script") return false;
+    const corpo = await resposta.text().catch(() => "");
+    return corpo.includes("popover-polyfill");
+  }
+
+  /**
+   * Scripts baixados pela página que contêm o código do polyfill. Com `esperarPolyfill`,
+   * espera a resposta do polyfill antes de contar: ele só é pedido depois que o
+   * JavaScript da página roda, e com a CPU disputada (CI) isso pode passar dos 500 ms
+   * sem rede que o `networkidle` aceita.
+   */
+  async function scriptsDoPolyfill(
+    page: Page,
+    esperarPolyfill = false,
+  ): Promise<string[]> {
+    const polyfill = esperarPolyfill
+      ? page.waitForResponse(ehPolyfill)
+      : Promise.resolve();
     const encontrados: string[] = [];
     const pendentes: Promise<void>[] = [];
     page.on("response", (resposta) => {
@@ -236,6 +254,7 @@ test.describe("polyfill do Popover (research.md §6)", () => {
       );
     });
     await abrir(page);
+    await polyfill;
     await page.waitForLoadState("networkidle");
     await Promise.all(pendentes);
     return encontrados;
@@ -252,7 +271,7 @@ test.describe("polyfill do Popover (research.md §6)", () => {
       // Simula um navegador sem a API: a detecção olha `HTMLElement.prototype`.
       delete (HTMLElement.prototype as { popover?: unknown }).popover;
     });
-    expect(await scriptsDoPolyfill(page)).toHaveLength(1);
+    expect(await scriptsDoPolyfill(page, true)).toHaveLength(1);
   });
 });
 
