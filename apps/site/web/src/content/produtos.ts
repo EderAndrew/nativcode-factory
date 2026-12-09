@@ -8,7 +8,8 @@ export type SituacaoProduto =
   "disponivel" | "nao-publicado" | "indisponivel" | "descontinuado";
 
 /** Conjunto fechado de ícones inline; amplie quando houver outro produto. */
-export type IconeProduto = "etiqueta-preco" | "recibo" | "orcamento";
+export type IconeProduto =
+  "etiqueta-preco" | "recibo" | "orcamento" | "impressora-3d";
 
 export type Produto = {
   /** Único, minúsculas e hífens; chave e `id` do card. */
@@ -78,5 +79,22 @@ export const produtos: readonly Produto[] = [
     // Publicado e verificado em produção em 2026-12-08 (spec 007, T083 e FR-069).
     situacao: "disponivel",
     identidade: { cor: "#c2410c", icone: "orcamento" },
+  },
+  {
+    id: "printcost",
+    nome: "PrintCost",
+    categoria: "Impressão 3D",
+    // Descrição e benefício propostos na spec 008 (research §23), para aprovação do
+    // responsável (T067).
+    descricao:
+      "Calcule o custo de uma peça impressa em 3D e descubra por quanto vender, de graça e sem cadastro.",
+    beneficio:
+      "Material, energia, desgaste e taxas na conta, com o lucro à vista.",
+    gratuito: true,
+    categoriaAplicacao: "BusinessApplication",
+    url: "https://printcost.nativcode.com.br",
+    // Publicado e verificado em produção em 2026-12-09 (spec 008, T064, T065 e FR-028).
+    situacao: "disponivel",
+    identidade: { cor: "#0f766e", icone: "impressora-3d" },
   },
 ];

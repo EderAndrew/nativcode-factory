@@ -4,8 +4,9 @@ import { abrir, verificarAcessibilidade } from "./helpers";
 
 // US2 — Conhecer os produtos, no estado real: o Precifica está `disponivel` desde a
 // publicação em produção (spec 005, FR-027) e o ReciboJá desde a verificação em produção
-// (spec 006, FR-094), e o OrçaPro desde a verificação em produção (spec 007, FR-069),
-// então a seção mostra os três cards (contracts/ui.md, "Produtos"). O estado vazio é
+// (spec 006, FR-094), o OrçaPro desde a verificação em produção (spec 007, FR-069) e o
+// PrintCost desde a verificação em produção (spec 008, FR-028), então a seção mostra os
+// quatro cards (contracts/ui.md, "Produtos"). O estado vazio é
 // verificado com registros de teste em
 // `src/components/render.test.tsx`.
 
@@ -13,7 +14,7 @@ test.beforeEach(async ({ page }) => {
   await abrir(page);
 });
 
-test("seção de produtos com título, apoio e os cards do Precifica, do ReciboJá e do OrçaPro", async ({
+test("seção de produtos com título, apoio e os cards do Precifica, do ReciboJá, do OrçaPro e do PrintCost", async ({
   page,
 }) => {
   const secao = page.locator("section#produtos");
@@ -30,6 +31,7 @@ test("seção de produtos com título, apoio e os cards do Precifica, do ReciboJ
     "Precifica",
     "ReciboJá",
     "OrçaPro",
+    "PrintCost",
   ]);
   await expect(secao).toContainText("Ferramenta de precificação");
   await expect(secao).toContainText("Gratuito");
@@ -55,6 +57,37 @@ test("seção de produtos com título, apoio e os cards do Precifica, do ReciboJ
     "Contas certas e documento pronto para enviar ao cliente.",
   );
   await expect(orcapro.locator('[data-icone="orcamento"]')).toBeVisible();
+
+  const printcost = secao.locator("article#printcost");
+  await expect(printcost).toContainText("Impressão 3D");
+  await expect(printcost).toContainText("Gratuito");
+  await expect(printcost).toContainText(
+    "Calcule o custo de uma peça impressa em 3D e descubra por quanto vender, de graça e sem cadastro.",
+  );
+  await expect(printcost).toContainText(
+    "Material, energia, desgaste e taxas na conta, com o lucro à vista.",
+  );
+  await expect(printcost.locator('[data-icone="impressora-3d"]')).toBeVisible();
+});
+
+test("o card e o rodapé levam ao PrintCost (spec 008, SC-018)", async ({
+  page,
+}) => {
+  const card = page
+    .locator("section#produtos")
+    .getByRole("link", { name: "Acessar PrintCost, site externo" });
+  await expect(card).toHaveText("Acessar PrintCost");
+  await expect(card).toHaveAttribute(
+    "href",
+    "https://printcost.nativcode.com.br",
+  );
+  const rodape = page
+    .locator("footer")
+    .getByRole("link", { name: "PrintCost", exact: true });
+  await expect(rodape).toHaveAttribute(
+    "href",
+    "https://printcost.nativcode.com.br",
+  );
 });
 
 test("o card e o rodapé levam ao OrçaPro (spec 007, SC-018)", async ({

@@ -99,3 +99,34 @@ export function OrcamentoIcon(props: IconProps) {
     </Icon>
   );
 }
+
+/** Impressora 3D: pórtico, bico sobre a mesa e a peça em camadas (PrintCost, spec 008 FR-028). */
+export function Impressora3dIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 21V3h16v18" />
+      <path d="M4 7h16" />
+      <path d="M10 7v3l2 2 2-2V7" />
+      <path d="M8 17h8M9 14h6" />
+      <path d="M3 21h18" />
+    </Icon>
+  );
+}
+
+export function SetaEsquerdaIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M19 12H5" />
+      <path d="m11 6-6 6 6 6" />
+    </Icon>
+  );
+}
+
+export function SetaDireitaIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M5 12h14" />
+      <path d="m13 6 6 6-6 6" />
+    </Icon>
+  );
+}

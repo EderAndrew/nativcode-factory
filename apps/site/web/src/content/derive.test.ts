@@ -67,13 +67,13 @@ describe("secaoProdutos", () => {
     expect(secaoProdutos([])).toEqual({ estado: "vazia" });
   });
 
-  it("com o registro real (Precifica, spec 005 FR-027; ReciboJá, spec 006 FR-094; OrçaPro, spec 007 FR-069), lista os três na ordem", () => {
+  it("com o registro real (Precifica, spec 005 FR-027; ReciboJá, spec 006 FR-094; OrçaPro, spec 007 FR-069; PrintCost, spec 008 FR-028), lista os quatro na ordem", () => {
     const precifica = produtos.find((p) => p.id === "precifica");
     expect(precifica?.situacao).toBe("disponivel");
     expect(precifica?.url).toBe("https://precifica.nativcode.com.br");
     const secao = secaoProdutos(produtos);
     expect(secao.estado === "lista" && secao.produtos.map((p) => p.id)).toEqual(
-      ["precifica", "reciboja", "orcapro"],
+      ["precifica", "reciboja", "orcapro", "printcost"],
     );
   });
 
@@ -112,6 +112,27 @@ describe("secaoProdutos", () => {
       identidade: { cor: "#c2410c", icone: "orcamento" },
     });
     expect(orcapro && linkDeAcesso(orcapro).texto).toBe("Acessar OrçaPro");
+  });
+
+  it("o PrintCost no registro real tem os dados de FR-028 (spec 008)", () => {
+    const printcost = produtos.find((p) => p.id === "printcost");
+    expect(printcost).toEqual({
+      id: "printcost",
+      nome: "PrintCost",
+      categoria: "Impressão 3D",
+      descricao:
+        "Calcule o custo de uma peça impressa em 3D e descubra por quanto vender, de graça e sem cadastro.",
+      beneficio:
+        "Material, energia, desgaste e taxas na conta, com o lucro à vista.",
+      gratuito: true,
+      categoriaAplicacao: "BusinessApplication",
+      url: "https://printcost.nativcode.com.br",
+      situacao: "disponivel",
+      identidade: { cor: "#0f766e", icone: "impressora-3d" },
+    });
+    expect(printcost && linkDeAcesso(printcost).texto).toBe(
+      "Acessar PrintCost",
+    );
   });
 });
 
@@ -253,13 +274,14 @@ describe("registro de teste com dois produtos (US7)", () => {
     });
   });
 
-  it("estado real: o Precifica, o ReciboJá e o OrçaPro em makesOffer e nunca com email (spec 004; spec 005 FR-027; spec 006 FR-094; spec 007 FR-069)", () => {
+  it("estado real: o Precifica, o ReciboJá, o OrçaPro e o PrintCost em makesOffer e nunca com email (spec 004; spec 005 FR-027; spec 006 FR-094; spec 007 FR-069; spec 008 FR-028)", () => {
     const dados = dadosEstruturados(site, produtos);
     expect(dados).not.toHaveProperty("email");
     expect(dados.makesOffer?.map((o) => o.itemOffered.url)).toEqual([
       "https://precifica.nativcode.com.br",
       "https://reciboja.nativcode.com.br",
       "https://orcapro.nativcode.com.br",
+      "https://printcost.nativcode.com.br",
     ]);
   });
 
