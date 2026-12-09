@@ -84,6 +84,10 @@ que os contém traz "_ (obrigatório)" no início. Erro mensagem de erro ligada 
 Nota fixa em 04: "A margem é calculada sobre o preço de venda, não sobre o custo. Ex.:
 margem de 20% sobre R$ 100,00 de custo dá R$ 125,00, e não R$ 120,00."
 
+Com "Taxas comerciais (opcional)" aberto em duas colunas, o resumo fica numa linha
+própria acima, e o rótulo, a caixa e o erro das taxas ficam nas mesmas linhas dos da
+margem.
+
 Resumos de `<summary>`: 03 — "Desgaste incluído" / "Desgaste não incluído" · "Adicionais
 R$ x" (quando > 0); Taxas — "Taxas: x%" (quando preenchidas). Com erro dentro: "Revise
 n campo(s)".

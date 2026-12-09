@@ -301,6 +301,45 @@ output,
   }
 }
 
+/* "Taxas comerciais" aberto, com duas colunas: o `<details>` vira `subgrid` de quatro
+   linhas (resumo, rótulo, campo, erro) e a margem desce uma linha, de modo que rótulos e
+   campos das duas colunas fiquem alinhados. Sem `::details-content`, fica como antes. */
+@supports selector(::details-content) {
+  @media (width >= 40rem) {
+    /* O resumo já tem 44 px de altura (alvo de toque): dispensa o espaço entre linhas. */
+    :has(> .taxas[open]) {
+      row-gap: 0;
+
+      & > :not(.taxas) {
+        grid-row-start: 2;
+      }
+    }
+
+    .taxas[open] {
+      display: grid;
+      grid-row: span 4;
+      grid-template-rows: subgrid;
+
+      & > summary {
+        grid-row: 1;
+      }
+
+      &::details-content {
+        display: grid;
+        grid-row: 2 / span 3;
+        grid-template-rows: subgrid;
+      }
+    }
+
+    .taxas-campo {
+      display: grid;
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+      padding-block-start: 0;
+    }
+  }
+}
+
 /* Diálogo "Restaurar tudo" (guias `dialog` e `prevent-page-scroll-under-modal-dialog`):
    a rolagem dentro dele ou sobre o fundo não passa para a página. Aprimoramento
    progressivo: onde `overscroll-behavior` não vale, `showModal()` já deixa a página

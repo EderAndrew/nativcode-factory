@@ -1325,3 +1325,40 @@ node scripts/check-boundaries.mjs
 pnpm exec turbo run test:e2e --filter=@nativcode/printcost-web --force
   394 passed (49.5s) · 5 skipped      # 3 de antes + o teste de mouse nos 2 projetos de celular
 ```
+
+### T083 — Taxas comerciais alinhadas com a margem (2026-12-09)
+
+Pedido do responsável: em "04 Precificação", ao abrir "Taxas comerciais (opcional)", o
+campo das taxas ficava uma linha abaixo do da margem, porque o resumo ocupava a linha do
+rótulo. O contrato (contracts/ui.md, "Campos") foi atualizado antes do código. Skill
+`modern-web-guidance` consultada (`accordion`, `css-layout`).
+
+- `globals.css`: com duas colunas (≥ 640 px) e "Taxas comerciais" aberto, o `<details>`
+  vira `subgrid` de quatro linhas (resumo, rótulo, caixa, erro), e o `::details-content`
+  e o campo também. A margem desce para a segunda linha, e o espaço entre as linhas da
+  grade some, porque o resumo já tem 44 px de altura (alvo de toque). Fechado, e em uma
+  coluna, nada muda.
+- Aprimoramento progressivo: sem `::details-content`, a regra inteira não vale e fica o
+  layout anterior, funcional e só desalinhado.
+- `e2e/us2-preco.spec.ts`: novo teste com as taxas abertas e com erro. No `computador`,
+  rótulos e caixas no mesmo y. Nos celulares, as taxas continuam abaixo da margem.
+
+Pré-verificação visual pelo agente (Chrome pelo MCP, build estático, 1440 px, claro):
+rótulos em y = 383 e caixas em y = 409 nas duas colunas, com o resumo acima. A aprovação
+continua com o responsável.
+
+Verificação (Node 24.23.0):
+
+```text
+pnpm exec turbo run lint typecheck test build --filter=@nativcode/printcost-web --force
+  Tests 177 passed (177) · csp-estatica: 7 páginas, 8 hashes · Tasks: 4 successful, 4 total
+node scripts/check-boundaries.mjs
+  9 pacote(s) verificado(s), nenhuma violação.
+pnpm exec turbo run test:e2e --filter=@nativcode/printcost-web --force
+  397 passed (50.9s) · 5 skipped      # +3: o teste do alinhamento nos três projetos
+```
+
+### T051 e T054 — aprovadas pelo responsável (2026-12-09)
+
+O responsável aprovou os textos (T051) e a revisão visual da página (T054), com base nas
+pré-verificações e correções registradas acima e nos ajustes de T074–T083.

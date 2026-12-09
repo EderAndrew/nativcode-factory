@@ -272,3 +272,28 @@ test("aviso de estimativa e dica de valor do trabalho com o preço", async ({
     "Além do material, considere o tempo dedicado e a experiência que você entrega em cada peça.",
   );
 });
+
+test("taxas abertas: rótulos e campos alinhados com a margem (T083)", async ({
+  page,
+}, info) => {
+  const margem = page.locator("#margem");
+  const taxas = page.locator("#taxas");
+  await page
+    .locator("summary", { hasText: "Taxas comerciais (opcional)" })
+    .click();
+  await taxas.fill("abc");
+  await taxas.blur();
+  const topo = async (l: Locator) => (await l.boundingBox())?.y ?? NaN;
+  if (info.project.name === "computador") {
+    // Duas colunas: mesma linha para rótulo e campo, com o resumo acima.
+    expect(await topo(taxas)).toBeCloseTo(await topo(margem), 0);
+    expect(await topo(page.locator("label[for=taxas]"))).toBeCloseTo(
+      await topo(page.locator("label[for=margem]")),
+      0,
+    );
+  } else {
+    // Uma coluna: as taxas continuam abaixo da margem.
+    expect(await topo(taxas)).toBeGreaterThan(await topo(margem));
+  }
+  await expect(page.locator("#taxas-erro")).toBeVisible();
+});
