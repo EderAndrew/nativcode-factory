@@ -68,6 +68,17 @@ Subir de nível não é obrigatório; comece pelo menor nível que resolve a dor
   `/speckit-implement`). Se a skill não estiver disponível, avise antes de continuar.
   Instalação (global, sem telemetria), fora do repositório:
   `DISABLE_TELEMETRY=1 npx modern-web-guidance@latest install -g -a claude-code -y`.
+- **Direção visual**: a skill `gemini-frontend-design` (versionada em
+  `.claude/skills/`) complementa a `modern-web-guidance`, sem substituí-la: use as duas
+  juntas ao criar ou alterar uma tela. A `gemini-frontend-design` orienta a estética
+  (direção visual, tipografia, cor, composição, movimento); a `modern-web-guidance`
+  prevalece em acessibilidade, recursos da plataforma e implementação. Nenhuma das duas
+  prevalece sobre a Constitution, a spec, os contratos ou a referência visual aprovada de
+  um produto: quando a skill recomendar algo que contraria uma decisão registrada (ex.:
+  seções numeradas, selos ou o travessão do título do PrintCost), siga a decisão e, se
+  a recomendação parecer melhor, proponha a mudança na spec. Reinstalação:
+  `npx ctx7@0.4.4 skills install /google-gemini/demolab gemini-frontend-design --claude`
+  (o comando `skills` saiu do ctx7 a partir da 0.4.5).
 
 ## Estrutura
 
