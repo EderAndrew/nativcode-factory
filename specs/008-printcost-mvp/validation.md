@@ -1463,10 +1463,77 @@ SHA-256 do `infra/servidor/publicar.mjs` desta versão (passo 4 do responsável;
 arquivo mudar antes do merge):
 `23ec9ae4cc61024478a12342be101041dea8cfca936da4a1435ed68b242e7bda`.
 
-### T063–T065 — Servidor, primeira publicação e rollback (responsável)
+### T063 — Preparação do servidor (concluída em 2026-12-09)
 
-Abertas. Roteiro em `infra/README.md`, seção "PrintCost", passos 1–12. Cada passo entra
-aqui com a saída real colada, sem IP, chave, e-mail nem nomes do outro sistema.
+Servidor: o mesmo VPS da Hostinger (KVM 2) das outras unidades. Passos 1 e 3–9
+executados pelo agente por SSH de administrador, liberado pelo responsável, com os
+arquivos de `infra/` do commit `f14d77e` (branch `008-printcost-mvp`) em
+`/tmp/nativcode-infra`. Sem IP, chave, e-mail nem nomes do outro sistema.
+
+- **Snapshot do VPS (apoio ao desfazer)**: criado pelo MCP `hostinger`
+  (`vps_snapshots_create`) às 15:30 UTC, antes de qualquer mudança. Não havia snapshot
+  anterior (nada foi sobrescrito). Expira em 2026-12-10 15:30 UTC; restauração ~30 min.
+- **Passo 1 (levantamento "antes")**:
+
+  ```text
+  # head -n 1 ~/levantamento-antes-printcost.txt
+  # levantamento — 2026-12-09T15:33:09Z
+  # grep -c '^## ' ~/levantamento-antes-printcost.txt
+  9
+  ```
+
+- **Passo 3 (pasta)**: `nativcode:nativcode 755 /srv/nativcode/printcost`.
+- **Passo 4 (`publicar.mjs`)**: antes, `83189d1a…8cd5b51` (o da spec 007; cópia em
+  `/root/publicar.mjs.antes-printcost` para o desfazer). Depois, SHA-256 igual no
+  computador e no servidor, `23ec9ae4cc61024478a12342be101041dea8cfca936da4a1435ed68b242e7bda`.
+  O `estado` passou a mostrar `printcost: null` (0 guardadas), e as outras unidades
+  continuaram nas mesmas versões: `site=b56efe1`, `site-api=68b4a74`, `precifica=68b4a74`,
+  `reciboja=68b4a74`, `orcapro=914b422`.
+- **Passo 5 (certificado)**: `server` temporário da porta 80 com `nginx -t` ok; `certbot
+certonly --webroot` emitiu `printcost.nativcode.com.br` (válido até 2027-03-09, 89 dias).
+  A lista de `certbot certificates` só ganhou o novo (6 → 7). `certbot renew --dry-run
+--cert-name printcost.nativcode.com.br`: "Congratulations, all simulated renewals
+  succeeded" (15:40:47 UTC, depois do atraso aleatório do modo não interativo).
+- **Passo 6 (pasta de registros)**: `root:adm 755 /var/log/nginx/printcost`.
+- **Passo 7 (Nginx)**: `open_file_cache` inativo; `nginx -t` ok e reload. O hash do
+  `nginx -T` mudou (`ece91f55…` → `08208403…`), e a lista de arquivos só trocou o
+  `server` temporário pelo do PrintCost:
+
+  ```text
+  < # configuration file /etc/nginx/conf.d/nativcode-acme-printcost.conf:
+  > # configuration file /etc/nginx/sites-enabled/printcost.nativcode.com.br.conf:
+  ```
+
+  De fora (Node `fetch`, `User-Agent: nativcode-smoke/1`):
+
+  ```text
+  http://printcost.nativcode.com.br/x?y=1 → 301 https://printcost.nativcode.com.br/x?y=1
+  https://printcost.nativcode.com.br/   → 404 (antes da 1ª publicação), HSTS max-age=31536000, X-Frame-Options DENY
+  GET  /uso/calculo                     → 204, corpo "", Cache-Control no-store, X-Frame-Options DENY
+  POST /uso/calculo                     → 405, X-Frame-Options DENY
+  nativcode.com.br, precifica, reciboja, orcapro → 200
+  os dois domínios do outro sistema    → 200 e 307 (respondem; o arquivo novo só tem o server_name do PrintCost)
+  ```
+
+  Registro de visitas sem IP:
+
+  ```text
+  2026-12-09T17:05:08+00:00 GET /404.html 404 1
+  2026-12-09T17:05:09+00:00 GET /uso/calculo 204 1
+  2026-12-09T17:05:09+00:00 POST /uso/calculo 405 1
+  ```
+
+- **Passo 8 (logrotate)**: `logrotate -d` do arquivo novo mostra
+  `/var/log/nginx/printcost/visitas.log weekly (53 rotations)` sem `error:`; o
+  `logrotate -d /etc/logrotate.conf` não mostra `error:` nem `duplicate`.
+- **Passo 9 (script de visitas)**: `diff` entre o `visitas.sh` da `main` e o novo (sem a
+  primeira linha) vazio para `orcapro 7` e `reciboja 7`; `visitas.sh printcost 7` mostra o
+  cabeçalho e `# data visitas calculos`; `visitas.sh precifica` mostra o uso e sai com
+  código 2. Cópia nova em `/tmp/visitas.sh`; a antiga apagada.
+
+### T064–T065 — Primeira publicação e rollback (responsável)
+
+Abertas. Roteiro em `infra/README.md`, seção "PrintCost", passos 10–12.
 
 **Passo 2 (DNS) — criado pelo responsável; conferido pelo agente (2026-12-09)**. Zona
 pela API da Hostinger (MCP, só leitura, `dns_records_list`) e resolução pública com
