@@ -6,6 +6,7 @@
 // `pull_request_target` (rodaria código de PR com acesso aos segredos).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -45,6 +46,9 @@ function ancorasComSegredos() {
 
 test("o workflow tem os jobs esperados", () => {
   assert.deepEqual(Object.keys(jobs()).sort(), [
+    "checagens",
+    "e2e",
+    "escolher-e2e",
     "publicar-orcapro",
     "publicar-precifica",
     "publicar-printcost",
@@ -64,7 +68,9 @@ test("segredos só em jobs do ambiente production", () => {
       /secrets\./.test(corpo) || ancoras.some((a) => new RegExp(`\\*${a}\\b|&${a}\\b`).test(corpo));
     if (usaSegredo) assert.match(corpo, /^ {4}environment: production$/m, `${nome} usa segredos fora de production`);
   }
-  assert.doesNotMatch(jobs().verificar, /secrets\.|environment:/, "verificar roda nos PRs: sem segredos");
+  for (const nome of ["checagens", "escolher-e2e", "e2e", "verificar"]) {
+    assert.doesNotMatch(jobs()[nome], /secrets\.|environment:/, `${nome} roda nos PRs: sem segredos`);
+  }
 });
 
 test("segredos não aparecem fora dos jobs (env global ou defaults)", () => {
@@ -79,12 +85,12 @@ test("nenhum set -x nem pull_request_target; permissões só de leitura", () => 
   assert.doesNotMatch(texto, /permissions:\s*write-all|: write\b/);
 });
 
-test("o verificar procura chaves privadas versionadas", () => {
-  assert.match(jobs().verificar, /git grep -nIE -- '-----BEGIN \[A-Z \]\*PRIVATE KEY-----'/);
+test("as checagens procuram chaves privadas versionadas", () => {
+  assert.match(jobs().checagens, /git grep -nIE -- '-----BEGIN \[A-Z \]\*PRIVATE KEY-----'/);
 });
 
-test("o verificar roda o shellcheck no levantamento (T048)", () => {
-  assert.match(jobs().verificar, /^ +run: shellcheck infra\/servidor\/levantamento\.sh$/m);
+test("as checagens rodam o shellcheck no levantamento (T048)", () => {
+  assert.match(jobs().checagens, /^ +run: shellcheck infra\/servidor\/levantamento\.sh$/m);
 });
 
 /** Passos compartilhados pelos jobs de publicação (âncora `passos-de-publicacao`). */
@@ -147,12 +153,8 @@ test("workflow_dispatch e reverter aceitam reciboja, orcapro e printcost", () =>
   assert.match(pedido, /site \| site-api \| precifica \| reciboja \| orcapro \| printcost\) ;;/);
 });
 
-test("verificar: E2E, shellcheck, pacote e artefato do reciboja", () => {
-  const verificar = jobs().verificar;
-  const e2e = passoCom(verificar, "name: E2E");
-  for (const filtro of ["site-web", "precifica-web", "reciboja-web"]) {
-    assert.match(e2e, new RegExp(`--filter=@nativcode/${filtro}\\b`), filtro);
-  }
+test("checagens: shellcheck, pacote e artefato do reciboja", () => {
+  const verificar = jobs().checagens;
   assert.match(verificar, /^ +run: shellcheck infra\/servidor\/visitas\.sh$/m);
   assert.match(
     verificar,
@@ -176,10 +178,8 @@ test("publicar-orcapro: igual ao publicar-reciboja, no ambiente production e gru
   assert.match(job, /inputs\.unidade == 'todas' \|\| inputs\.unidade == 'orcapro'/);
 });
 
-test("verificar: E2E, pacote e artefato do orcapro; o script antigo de visitas saiu", () => {
-  const verificar = jobs().verificar;
-  const e2e = passoCom(verificar, "name: E2E");
-  assert.match(e2e, /--filter=@nativcode\/orcapro-web\b/);
+test("checagens: pacote e artefato do orcapro; o script antigo de visitas saiu", () => {
+  const verificar = jobs().checagens;
   assert.match(
     verificar,
     /node infra\/ci\/empacotar\.mjs orcapro apps\/orcapro\/web\/out "\$P\/orcapro\/orcapro\.tar\.gz"/,
@@ -203,10 +203,8 @@ test("publicar-printcost: igual ao publicar-orcapro, no ambiente production e gr
   assert.match(job, /inputs\.unidade == 'todas' \|\| inputs\.unidade == 'printcost'/);
 });
 
-test("verificar: E2E, pacote e artefato do printcost", () => {
-  const verificar = jobs().verificar;
-  const e2e = passoCom(verificar, "name: E2E");
-  assert.match(e2e, /--filter=@nativcode\/printcost-web\b/);
+test("checagens: pacote e artefato do printcost", () => {
+  const verificar = jobs().checagens;
   assert.match(
     verificar,
     /node infra\/ci\/empacotar\.mjs printcost apps\/printcost\/web\/out "\$P\/printcost\/printcost\.tar\.gz"/,
@@ -214,16 +212,17 @@ test("verificar: E2E, pacote e artefato do printcost", () => {
   assert.match(verificar, /name: pacote-printcost\n {10}path: \$\{\{ runner\.temp \}\}\/pacotes\/printcost\//);
 });
 
-test("verificar: desempenho do PrintCost fora do E2E paralelo, num passo próprio depois dele", () => {
-  const verificar = jobs().verificar;
-  const e2e = passoCom(verificar, "name: E2E");
+test("e2e: desempenho do PrintCost num passo próprio, depois do E2E do app", () => {
+  const e2eJob = jobs().e2e;
+  const e2e = passoCom(e2eJob, "name: E2E");
   assert.match(e2e, /^ {10}E2E_SEM_DESEMPENHO: "1"$/m);
-  const desempenho = passoCom(verificar, "name: Desempenho do PrintCost");
+  const desempenho = passoCom(e2eJob, "name: Desempenho do PrintCost");
+  assert.match(desempenho, /if: matrix\.app\.unidade == 'printcost'$/m);
   assert.match(
     desempenho,
     /run: pnpm --filter @nativcode\/printcost-web exec playwright test e2e\/desempenho\.spec\.ts --workers=1$/m,
   );
-  assert.ok(verificar.indexOf("name: E2E") < verificar.indexOf("name: Desempenho do PrintCost"));
+  assert.ok(e2eJob.indexOf("name: E2E") < e2eJob.indexOf("name: Desempenho do PrintCost"));
 });
 
 test("ssh da publicação tenta a conexão até 3 vezes (perda intermitente na rede até o VPS)", () => {
@@ -231,4 +230,90 @@ test("ssh da publicação tenta a conexão até 3 vezes (perda intermitente na r
   assert.match(configuracao, /^ +ConnectTimeout 20$/m);
   assert.match(configuracao, /^ +ConnectionAttempts 3$/m);
   assert.match(configuracao, /^ +BatchMode yes$/m);
+});
+
+// ------------------------------------------------- E2E por app (ADR 0012) ---
+
+/** Script de um passo `run: |`, sem o recuo do YAML. */
+function scriptDo(passo) {
+  const linhas = passo.slice(passo.indexOf("run: |") + "run: |".length).split("\n").slice(1);
+  const recuo = /^ */.exec(linhas[0])[0].length;
+  return linhas.map((l) => l.slice(recuo)).join("\n");
+}
+
+test("checagens não rodam E2E nem instalam navegador", () => {
+  assert.doesNotMatch(jobs().checagens, /playwright|test:e2e/);
+});
+
+test("escolher-e2e: histórico completo; em PR compara com o merge-base, senão todos", () => {
+  const job = jobs()["escolher-e2e"];
+  assert.match(job, /^ {10}fetch-depth: 0$/m);
+  assert.match(job, /^ {6}matriz: \$\{\{ steps\.apps\.outputs\.matriz \}\}$/m);
+  assert.match(job, /^ {6}vazia: \$\{\{ steps\.apps\.outputs\.vazia \}\}$/m);
+  const passo = passoCom(job, "name: Apps com E2E");
+  assert.match(passo, /^ +base=-$/m);
+  assert.match(passo, /if \[ "\$GITHUB_EVENT_NAME" = pull_request \]; then/);
+  assert.match(passo, /base=\$\(git merge-base HEAD "origin\/\$GITHUB_BASE_REF"\)/);
+  assert.match(passo, /node infra\/ci\/apps-e2e\.mjs "\$base" "\$GITHUB_SHA"/);
+});
+
+test("todo app com Playwright está na lista do apps-e2e.mjs", () => {
+  const raiz = path.join(import.meta.dirname, "..", "..");
+  const script = fs.readFileSync(path.join(import.meta.dirname, "apps-e2e.mjs"), "utf8");
+  const apps = fs
+    .readdirSync(path.join(raiz, "apps"))
+    .filter((produto) => fs.existsSync(path.join(raiz, "apps", produto, "web", "playwright.config.ts")));
+  assert.ok(apps.length >= 5, "apps com Playwright não encontrados");
+  for (const produto of apps) {
+    const pacote = JSON.parse(fs.readFileSync(path.join(raiz, "apps", produto, "web", "package.json"), "utf8")).name;
+    assert.match(script, new RegExp(`pacote: "${pacote}", pasta: "apps/${produto}/web"`), produto);
+  }
+});
+
+test("e2e: um runner por app, sem parar os outros, sobre o pacote conferido", () => {
+  const job = jobs().e2e;
+  assert.match(job, /^ {4}needs: \[checagens, escolher-e2e\]$/m);
+  assert.match(job, /^ {4}if: needs\.escolher-e2e\.outputs\.vazia == 'false'$/m);
+  assert.match(job, /^ {6}fail-fast: false$/m);
+  assert.match(job, /^ {8}app: \$\{\{ fromJSON\(needs\.escolher-e2e\.outputs\.matriz\) \}\}$/m);
+  assert.match(job, /name: pacote-\$\{\{ matrix\.app\.unidade \}\}/);
+  const pacote = scriptDo(passoCom(job, "name: Pacote que será publicado"));
+  assert.ok(pacote.indexOf("sha256sum -c") >= 0 && pacote.indexOf("sha256sum -c") < pacote.indexOf("tar -xzf"));
+  assert.match(pacote, /tar -xzf "\$P\/\$UNIDADE\.tar\.gz" -C "\$PASTA\/out"/);
+  assert.match(passoCom(job, "name: E2E"), /run: pnpm --filter "\$PACOTE" test:e2e$/m);
+  assert.doesNotMatch(job, /pnpm build|turbo run/, "sem refazer o build");
+});
+
+test("verificar junta checagens, escolha e E2E; roda mesmo com falha", () => {
+  const job = jobs().verificar;
+  assert.match(job, /^ {4}needs: \[checagens, escolher-e2e, e2e\]$/m);
+  assert.match(job, /^ {4}if: \$\{\{ !cancelled\(\) && /m);
+});
+
+test("verificar: sucesso só com tudo certo ou E2E pulado por falta de app", () => {
+  const script = scriptDo(passoCom(jobs().verificar, "name: Checagens e E2E"));
+  const casos = [
+    [["success", "success", "success", "false"], 0],
+    [["success", "success", "skipped", "true"], 0],
+    [["success", "success", "skipped", "false"], 1],
+    [["success", "success", "failure", "false"], 1],
+    [["success", "success", "cancelled", "false"], 1],
+    [["failure", "success", "skipped", "false"], 1],
+    [["failure", "success", "skipped", "true"], 1],
+    [["success", "failure", "skipped", ""], 1],
+  ];
+  for (const [[CHECAGENS, ESCOLHA, E2E, SEM_APPS], esperado] of casos) {
+    const r = spawnSync("bash", ["-eo", "pipefail", "-c", script], {
+      encoding: "utf8",
+      env: { PATH: process.env.PATH, CHECAGENS, ESCOLHA, E2E, SEM_APPS },
+    });
+    assert.equal(r.status, esperado, `${CHECAGENS} ${ESCOLHA} ${E2E} ${SEM_APPS}: ${r.stderr}`);
+  }
+});
+
+test("a publicação continua dependendo do verificar", () => {
+  for (const [nome, corpo] of Object.entries(jobs())) {
+    if (!nome.startsWith("publicar-")) continue;
+    assert.match(corpo, /^ {4}needs: (verificar|\[verificar, publicar-site-api\])$/m, nome);
+  }
 });

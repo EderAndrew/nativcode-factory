@@ -102,8 +102,10 @@ O `build` dos apps web roda `next build` e depois `csp-estatica out --form-actio
 que grava a CSP de cada página exportada (hashes dos scripts inline). Por isso a CSP vale
 só para o `out/` gerado pelo build completo, não para o `next dev`.
 
-Publicação (spec 005, ADR 0008, `infra/README.md`): em PR para `main` roda só o job
-`verificar`, que nunca lê segredos. Em push na `main`, cada unidade (`site`, `site-api`,
+Publicação (spec 005, ADR 0008, `infra/README.md`): em PR para `main` roda só a verificação,
+que nunca lê segredos (ADR 0012): `checagens` (lint, typecheck, testes, build, pacotes),
+`e2e` (um runner por app, sobre o pacote que será publicado; em PR só os apps afetados,
+`infra/ci/apps-e2e.mjs`) e o `verificar`, que junta tudo e é o check exigido na `main`. Em push na `main`, cada unidade (`site`, `site-api`,
 `precifica`, `reciboja`, `orcapro`, `printcost`) é empacotada (`infra/ci/empacotar.mjs`) e publicada apenas se mudou desde a
 versão no ar (`infra/ci/precisa-publicar.mjs`); depois roda o smoke test
 (`infra/ci/smoke.mjs`), e uma falha reverte a unidade. O `workflow_dispatch` aceita

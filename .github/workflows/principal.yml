@@ -1,7 +1,10 @@
 # Verificação e publicação em produção (spec 005, contracts/workflow.md, ADR 0008).
 #
-# - pull_request para main: só `verificar`; nunca lê segredos nem publica.
-# - push em main: `verificar` e, depois, um job por unidade, que publica só se a unidade
+# - pull_request para main: só a verificação (`checagens`, `escolher-e2e`, `e2e` e o
+#   `verificar`, que junta os três; ADR 0012), com o E2E só dos apps afetados; nunca lê
+#   segredos nem publica.
+# - push em main: a verificação, com o E2E de todos os apps, e, depois, um job por
+#   unidade, que publica só se a unidade
 #   mudou desde a versão no ar (infra/ci/precisa-publicar.mjs).
 # - workflow_dispatch em main: acao=publicar publica a unidade pedida (ou todas) mesmo
 #   sem mudança; acao=reverter só reverte uma unidade (job `reverter`), sem verificar.
@@ -44,7 +47,11 @@ defaults:
     shell: bash
 
 jobs:
-  verificar:
+  # Verificação (ADR 0012): `checagens` (lint, typecheck, testes, build, auditoria e
+  # pacotes), `escolher-e2e` (quais apps) e `e2e` (um runner por app, sobre o pacote que
+  # será publicado). O job `verificar` junta os três: é o check exigido na main e o job de
+  # que a publicação depende.
+  checagens:
     if: github.event_name != 'workflow_dispatch' || inputs.acao == 'publicar'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -74,17 +81,6 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
-      - name: Navegador dos E2E
-        run: pnpm --filter @nativcode/precifica-web exec playwright install --with-deps chromium
-      - name: E2E
-        # Uma falha num app não interrompe o E2E dos outros; o passo falha do mesmo jeito.
-        # O teste de desempenho do PrintCost fica de fora: roda sozinho no passo seguinte.
-        env:
-          E2E_SEM_DESEMPENHO: "1"
-        run: pnpm exec turbo run test:e2e --continue=dependencies-successful --filter=@nativcode/site-web --filter=@nativcode/precifica-web --filter=@nativcode/reciboja-web --filter=@nativcode/orcapro-web --filter=@nativcode/printcost-web
-      - name: Desempenho do PrintCost
-        # Sozinho, sem os E2E dos outros apps disputando a CPU (SC-006: até 100 ms com CPU 4×).
-        run: pnpm --filter @nativcode/printcost-web exec playwright test e2e/desempenho.spec.ts --workers=1
       - name: Pacotes
         run: |
           P="$RUNNER_TEMP/pacotes"
@@ -132,6 +128,102 @@ jobs:
           path: ${{ runner.temp }}/pacotes/printcost/
           if-no-files-found: error
           retention-days: 7
+
+  escolher-e2e:
+    # Em PR, só os apps afetados (mesma regra da publicação); em push na main e no
+    # workflow_dispatch, todos (infra/ci/apps-e2e.mjs).
+    if: github.event_name != 'workflow_dispatch' || inputs.acao == 'publicar'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matriz: ${{ steps.apps.outputs.matriz }}
+      vazia: ${{ steps.apps.outputs.vazia }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Apps com E2E
+        id: apps
+        run: |
+          base=-
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            base=$(git merge-base HEAD "origin/$GITHUB_BASE_REF")
+          fi
+          node infra/ci/apps-e2e.mjs "$base" "$GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  e2e:
+    needs: [checagens, escolher-e2e]
+    if: needs.escolher-e2e.outputs.vazia == 'false'
+    name: e2e (${{ matrix.app.unidade }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.escolher-e2e.outputs.matriz) }}
+    env:
+      UNIDADE: ${{ matrix.app.unidade }}
+      PACOTE: ${{ matrix.app.pacote }}
+      PASTA: ${{ matrix.app.pasta }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pacote-${{ matrix.app.unidade }}
+          path: ${{ runner.temp }}/pacote
+      - name: Pacote que será publicado
+        # O E2E roda sobre o mesmo pacote que vai para o servidor, sem refazer o build.
+        run: |
+          P="$RUNNER_TEMP/pacote"
+          (cd "$P" && sha256sum -c "$UNIDADE.tar.gz.sha256")
+          rm -rf "$PASTA/out"
+          mkdir -p "$PASTA/out"
+          tar -xzf "$P/$UNIDADE.tar.gz" -C "$PASTA/out"
+      - name: Navegador dos E2E
+        run: pnpm --filter "$PACOTE" exec playwright install --with-deps chromium
+      - name: E2E
+        # O teste de desempenho do PrintCost fica de fora: roda sozinho no passo seguinte.
+        env:
+          E2E_SEM_DESEMPENHO: "1"
+        run: pnpm --filter "$PACOTE" test:e2e
+      - name: Desempenho do PrintCost
+        # Com um worker só (SC-006: até 100 ms com CPU 4×).
+        if: matrix.app.unidade == 'printcost'
+        run: pnpm --filter @nativcode/printcost-web exec playwright test e2e/desempenho.spec.ts --workers=1
+
+  verificar:
+    # Sucesso só com checagens e escolha com sucesso e E2E com sucesso, ou pulado por não
+    # haver app afetado. Roda mesmo quando um deles falha, para o check aparecer com falha.
+    needs: [checagens, escolher-e2e, e2e]
+    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.acao == 'publicar') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checagens e E2E
+        env:
+          CHECAGENS: ${{ needs.checagens.result }}
+          ESCOLHA: ${{ needs.escolher-e2e.result }}
+          E2E: ${{ needs.e2e.result }}
+          SEM_APPS: ${{ needs.escolher-e2e.outputs.vazia }}
+        run: |
+          echo "checagens=$CHECAGENS escolher-e2e=$ESCOLHA e2e=$E2E sem-apps=$SEM_APPS"
+          if [ "$CHECAGENS" != success ] || [ "$ESCOLHA" != success ]; then exit 1; fi
+          if [ "$E2E" = success ]; then exit 0; fi
+          if [ "$E2E" = skipped ] && [ "$SEM_APPS" = true ]; then exit 0; fi
+          exit 1
 
   # Os jobs de publicação usam os mesmos passos (âncora `passos-de-publicacao`); a
   # unidade vem de `env.UNIDADE`. Segredos só aqui, no ambiente `production` (só main).
