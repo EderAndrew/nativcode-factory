@@ -7,6 +7,10 @@ const PORTA = 4177;
 // (depende de `build`).
 export default defineConfig({
   testDir: "./e2e",
+  // No CI, o turbo roda os E2E dos cinco apps ao mesmo tempo: a disputa de CPU distorce a
+  // medição de desempenho (SC-006). Lá, o passo "E2E" a deixa de fora com
+  // E2E_SEM_DESEMPENHO=1, e um passo próprio a roda sozinha, com a mesma meta.
+  testIgnore: process.env.E2E_SEM_DESEMPENHO ? ["**/desempenho.spec.ts"] : [],
   forbidOnly: Boolean(process.env.CI),
   reporter: "list",
   use: {

@@ -213,3 +213,15 @@ test("verificar: E2E, pacote e artefato do printcost", () => {
   );
   assert.match(verificar, /name: pacote-printcost\n {10}path: \$\{\{ runner\.temp \}\}\/pacotes\/printcost\//);
 });
+
+test("verificar: desempenho do PrintCost fora do E2E paralelo, num passo próprio depois dele", () => {
+  const verificar = jobs().verificar;
+  const e2e = passoCom(verificar, "name: E2E");
+  assert.match(e2e, /^ {10}E2E_SEM_DESEMPENHO: "1"$/m);
+  const desempenho = passoCom(verificar, "name: Desempenho do PrintCost");
+  assert.match(
+    desempenho,
+    /run: pnpm --filter @nativcode\/printcost-web exec playwright test e2e\/desempenho\.spec\.ts --workers=1$/m,
+  );
+  assert.ok(verificar.indexOf("name: E2E") < verificar.indexOf("name: Desempenho do PrintCost"));
+});

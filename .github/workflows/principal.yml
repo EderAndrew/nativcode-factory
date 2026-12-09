@@ -78,7 +78,13 @@ jobs:
         run: pnpm --filter @nativcode/precifica-web exec playwright install --with-deps chromium
       - name: E2E
         # Uma falha num app não interrompe o E2E dos outros; o passo falha do mesmo jeito.
+        # O teste de desempenho do PrintCost fica de fora: roda sozinho no passo seguinte.
+        env:
+          E2E_SEM_DESEMPENHO: "1"
         run: pnpm exec turbo run test:e2e --continue=dependencies-successful --filter=@nativcode/site-web --filter=@nativcode/precifica-web --filter=@nativcode/reciboja-web --filter=@nativcode/orcapro-web --filter=@nativcode/printcost-web
+      - name: Desempenho do PrintCost
+        # Sozinho, sem os E2E dos outros apps disputando a CPU (SC-006: até 100 ms com CPU 4×).
+        run: pnpm --filter @nativcode/printcost-web exec playwright test e2e/desempenho.spec.ts --workers=1
       - name: Pacotes
         run: |
           P="$RUNNER_TEMP/pacotes"

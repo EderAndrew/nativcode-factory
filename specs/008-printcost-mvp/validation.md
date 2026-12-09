@@ -1531,6 +1531,37 @@ certonly --webroot` emitiu `printcost.nativcode.com.br` (válido até 2027-03-09
   cabeçalho e `# data visitas calculos`; `visitas.sh precifica` mostra o uso e sai com
   código 2. Cópia nova em `/tmp/visitas.sh`; a antiga apagada.
 
+### Achado no `verificar` do PR #30: desempenho medido com a CPU disputada (2026-12-09)
+
+O `verificar` falhou duas vezes só em `e2e/desempenho.spec.ts` (SC-006, meta ≤ 100 ms com
+CPU 4×), nos projetos de celular: 141,5 e 165,9 ms; na nova execução, 109,8 e 134 ms. O
+`computador`, que roda depois, passou. Localmente o máximo é ~5 ms (T053). No CI o turbo
+roda os E2E dos cinco apps ao mesmo tempo na mesma máquina, e os testes de celular foram os
+primeiros (nº 1 e nº 141), com a CPU disputada. Na segunda execução, um teste do site que
+tinha passado na primeira também falhou (`us4-celular.spec.ts`, polyfill do Popover):
+outro sinal da disputa, não do PrintCost.
+
+Correção escolhida pelo responsável ("Desempenho à parte"), com a meta mantida:
+
+- `apps/printcost/web/playwright.config.ts`: `testIgnore` do `desempenho.spec.ts` quando
+  `E2E_SEM_DESEMPENHO` existe; `turbo.json` do app com `passThroughEnv` dessa variável
+  (modo estrito do turbo; `turbo --dry=json` mostra a variável repassada).
+- `principal.yml`: o passo "E2E" define `E2E_SEM_DESEMPENHO=1`, e o passo novo
+  "Desempenho do PrintCost" roda só esse arquivo, depois, com `--workers=1`.
+- `workflow.test.mjs`: um teste para os dois passos e a ordem.
+
+```text
+E2E_SEM_DESEMPENHO=1 playwright test --list | grep -c desempenho   0
+playwright test --list | grep -c desempenho                        3
+playwright test e2e/desempenho.spec.ts --workers=1                 3 passed (6.2s)
+node --test infra/ci/workflow.test.mjs                             pass 16 · fail 0
+actionlint .github/workflows/principal.yml                         (sem avisos)
+turbo run lint typecheck --filter=@nativcode/printcost-web          2 successful
+```
+
+O teste do Popover do site não muda aqui: fica como achado (falha ocasional com a CPU
+disputada).
+
 ### T064–T065 — Primeira publicação e rollback (responsável)
 
 Abertas. Roteiro em `infra/README.md`, seção "PrintCost", passos 10–12.
