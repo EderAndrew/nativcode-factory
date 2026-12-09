@@ -88,6 +88,7 @@ Criada incrementalmente, conforme os produtos avançam. Hoje existe:
 apps/precifica/web                 # @nativcode/precifica-web (Next.js, exportação estática; ADR 0005)
 apps/reciboja/web                  # @nativcode/reciboja-web (Next.js, exportação estática, PDF no navegador; ADR 0009)
 apps/orcapro/web                   # @nativcode/orcapro-web (Next.js, exportação estática, PDF com jsPDF sob demanda; ADR 0010, spec 007)
+apps/printcost/web                 # @nativcode/printcost-web (Next.js, exportação estática, frações exatas; ADR 0011, spec 008; ainda sem unidade de publicação)
 apps/site/web                      # @nativcode/site-web (site institucional; exceção de nome, ADR 0006)
 apps/site/api                      # @nativcode/site-api (envio do formulário de contato; ADR 0007)
 packages/shared/csp-estatica       # @nativcode/shared-csp-estatica (CSP por página no build; spec 005)
@@ -148,7 +149,7 @@ pnpm clean                                               # artefatos e .turbo/
 Tasks do Turborepo (`turbo.json`): `build` (depende de `^build`, outputs `dist/**`),
 `lint`, `typecheck` e `test` (sem dependências entre pacotes), `dev` (sem cache,
 persistente) e `clean` (sem cache). Hoje `@nativcode/precifica-web`,
-`@nativcode/reciboja-web`, `@nativcode/orcapro-web` e `@nativcode/site-web` declaram essas tarefas; o `turbo.json` de cada um acrescenta os
+`@nativcode/reciboja-web`, `@nativcode/orcapro-web`, `@nativcode/printcost-web` e `@nativcode/site-web` declaram essas tarefas; o `turbo.json` de cada um acrescenta os
 outputs `.next/**` e `out/**` e a tarefa `test:e2e` (depende de `build`, sem cache).
 `@nativcode/site-api` declara só `lint`, `typecheck`, `test` e `clean` (TypeScript
 executado direto pelo Node, sem build).
@@ -203,6 +204,14 @@ pnpm --filter @nativcode/orcapro-web evidencias                  # exige o build
 pnpm --filter @nativcode/orcapro-web metricas
 ```
 
+PrintCost (Vitest no domínio, ambiente Node; Playwright + axe nos E2E, projetos `celular`
+320 px, `celular-390` e `computador`; porta 4177). O build usa `--form-action none`:
+
+```sh
+pnpm --filter @nativcode/printcost-web exec vitest run src/domain/calcular.test.ts
+pnpm exec turbo run test:e2e --filter=@nativcode/printcost-web   # build + E2E (Chromium)
+```
+
 Site institucional (Vitest no conteúdo e na renderização, Playwright + axe nos E2E; porta
 4174; os E2E sobem também o serviço de envio, porta 4311, gravando as mensagens em
 arquivo). Antes de publicar, `verify:release` falha até receber `--envio-confirmado`
@@ -232,3 +241,38 @@ Chromium serve a todos os apps).
 
 Antes de declarar uma tarefa concluída: lint, typecheck, testes e build do produto afetado,
 com a saída real verificada.
+
+## Testes de tela e de velocidade (MCP `chrome-devtools`)
+
+Use o MCP `chrome-devtools` (instalado no escopo de usuário) para adiantar as tarefas
+**(responsável)** que pedem olhar telas, como a revisão visual e as verificações manuais
+(ex.: T054 e T071 da spec 008), e para medir a velocidade. O agente produz evidências
+(capturas, números, problemas achados); a **aprovação** continua com o responsável. Não
+marque essas tarefas como feitas: registre as evidências no `validation.md` da spec como
+"pré-verificação pelo agente" e deixe a tarefa aberta.
+
+Alvo: o build estático, não o `next dev` (a CSP e o desempenho só valem no `out/`). Rode o
+`build` do app e sirva com `node apps/<produto>/web/e2e/serve-static.mjs <porta>` (dentro
+de `apps/<produto>/web`; portas na seção Comandos), ou use a URL de produção quando a
+unidade já estiver no ar. O servidor local **não comprime** (o Nginx de produção usa
+gzip): com rede lenta, os tempos locais saem pessimistas. Declare isso junto dos números.
+
+Telas: capture cada estado relevante (vazio, preenchido, erro, exemplo, resultado copiado)
+nos dois temas, em 320, 390 e 1440 px, e confira contra a referência visual e as
+"Diferenças deliberadas" da spec. Confira também console sem erros e sem violação de CSP, e
+rede sem requisições inesperadas (privacidade).
+
+Velocidade: para cada perfil, recarregue com o cache desativado e registre LCP, CLS, INP
+(ou o tempo da interação principal, ex.: digitar → novo resultado) e o JS transferido:
+
+| Perfil                | Viewport | Rede       | CPU |
+| --------------------- | -------- | ---------- | --- |
+| Computador atual      | 1440 px  | sem limite | 1×  |
+| Computador antigo     | 1440 px  | Fast 4G    | 4×  |
+| Celular intermediário | 390 px   | Slow 4G    | 4×  |
+| Celular antigo        | 320 px   | 3G (Slow)  | 6×  |
+
+As metas são as da spec ou do plano do produto (ex.: spec 008: LCP ≤ 2,5 s, INP ≤ 200 ms,
+CLS ≤ 0,1, atualização ≤ 100 ms com CPU 4×). Um perfil acima da meta vira achado no
+`validation.md`, não correção silenciosa. O que o Chrome não cobre (leitor de tela, Safari,
+Firefox, iOS, aparelho real, usabilidade com pessoas) fica com o responsável.
