@@ -25,3 +25,17 @@ Os comandos abaixo rodam na raiz do repositório.
 
 A CSP de cada página é gravada pelo `csp-estatica` no build completo; ela não vale para o
 `next dev`. Comandos isolados e limitações são completados na fase final (T068).
+
+## Publicação
+
+Publicado em <https://printcost.nativcode.com.br> como a unidade `printcost` da publicação
+automática (spec [005](../../../specs/005-production-deploy/spec.md), com a unidade
+acrescentada pela spec [008](../../../specs/008-printcost-mvp/spec.md)). Cada push na
+`main` que muda esta pasta publica o `out/`, com smoke test e rollback automático se ele
+falhar. Preparação do servidor, Nginx, sinal de cálculo (`/uso/calculo`), registro de
+visitas e rollback manual: [`infra/README.md`](../../../infra/README.md), seção
+"PrintCost".
+
+No CI, o teste de desempenho (`e2e/desempenho.spec.ts`, até 100 ms com CPU 4×) roda num
+passo próprio, depois dos E2E dos outros apps: rodando junto com eles, a disputa de CPU
+distorce a medição.
