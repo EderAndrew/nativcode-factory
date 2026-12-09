@@ -338,9 +338,11 @@ O passo a passo do servidor (preparação
   registro próprio sem IP, referer, query string nem user agent. O script só de leitura
   `infra/servidor/visitas.sh <reciboja|orcapro|printcost> [dias]` conta as visitas por
   dia; no PrintCost, também os cálculos (o sinal `GET /uso/calculo`, uma vez por sessão).
-- **Pull request para `main`**: roda só o job `verificar` (lint, typecheck, testes,
-  build, E2E, `pnpm audit`, `shellcheck` e busca de chaves privadas), que nunca lê
-  segredos.
+- **Pull request para `main`**: roda só a verificação, que nunca lê segredos
+  (ADR 0012): `checagens` (lint, typecheck, testes, build, `pnpm audit`, `shellcheck`,
+  busca de chaves privadas e pacotes), `e2e` (um runner por app, sobre o pacote que será
+  publicado; em PR, só os apps afetados) e o `verificar`, que junta os dois e é o check
+  exigido na `main`. Em push na `main`, o E2E roda em todos os apps.
 - **Push na `main`**: cada unidade é empacotada (`infra/ci/empacotar.mjs`) e publicada só
   se mudou desde a versão no ar (`infra/ci/precisa-publicar.mjs`). Depois roda o smoke
   test (`infra/ci/smoke.mjs`); se falhar, a unidade volta sozinha para a versão anterior.
