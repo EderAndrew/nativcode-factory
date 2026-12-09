@@ -1362,3 +1362,119 @@ pnpm exec turbo run test:e2e --filter=@nativcode/printcost-web --force
 
 O responsável aprovou os textos (T051) e a revisão visual da página (T054), com base nas
 pré-verificações e correções registradas acima e nos ajustes de T074–T083.
+
+## Phase 11: Publicação (unidade `printcost`)
+
+Skill `nova-unidade-estatica` seguida (testes primeiro, cópia dos modelos do OrçaPro).
+Contrato: `contracts/publicacao.md`. Nenhum acesso ao servidor nem ao GitHub pelo agente.
+
+### T056–T057 — Testes escritos primeiro e vistos falhando (2026-12-09)
+
+- `precisa-publicar.test.mjs`: `printcost` em `UNIDADES`, `todas`, `nenhuma` e em todo
+  objeto de decisão; `apps/printcost/web/package.json` com as mesmas dependências
+  `workspace:` do real (`eslint-config`, `shared-csp-estatica`, `typescript-config`);
+  "só `apps/printcost/web` → só `printcost`" e "`printcost` sem mudança → não publica".
+- `empacotar.test.mjs`: exige `index.html` e `404.html`.
+- `smoke.test.mjs`: o servidor de teste passa o método à rota (para o `POST`) e responde
+  204 sem `Content-Type`; casos que passam (página inicial com o texto e a canônica, 404
+  do app, `/uso/calculo` 204 com `no-store` e `POST` 405, estático, 301, certificado) e
+  que falham (sem o texto, sem a canônica, 404 genérica, 404 do OrçaPro, sem
+  `/uso/calculo`, 200 com corpo, sem `no-store`, sem os cabeçalhos de segurança, `POST`
+  aceito, 301 errado); `printcost` no teste de `User-Agent`; `SMOKE_FALHAR=printcost`.
+- `publicar.test.mjs`: pacote sem `index.html` → 6; `receber`/`ativar`/`reverter`/
+  `estado` sem pm2 nem saúde, sem tocar as outras unidades; `printcost` no `estado`
+  inicial.
+- `workflow.test.mjs`: job `publicar-printcost`, `options` e `case` do `reverter`, E2E,
+  pacote e artefato no `verificar`.
+- `visitas.test.mjs`: `printcost` na lista (com `pdf: false` e `calculos: true`); os logs
+  de exemplo ganham linhas de `/uso/calculo` (contadas, de robô, 404, `POST`, `HEAD` e um
+  dia só com cálculo), que `reciboja` e `orcapro` ignoram com a mesma saída de antes;
+  três colunas e a linha `# data visitas calculos` só no `printcost`; Nginx sem a regra
+  das fontes do PDF e com `location = /uso/calculo` (cabeçalhos, `no-store`, 405 fora de
+  `GET`/`HEAD`, 204, sem `deny`, `allow`, `limit_req` nem `access_log` próprio, fora do
+  `server` 80); as unidades sem sinal não têm `/uso/calculo`.
+
+Antes da implementação (`node --test <arquivo>`, pass/fail):
+
+```text
+infra/ci/precisa-publicar.test.mjs   10 / 19
+infra/ci/empacotar.test.mjs          19 / 1
+infra/ci/smoke.test.mjs              50 / 13
+infra/servidor/publicar.test.mjs     53 / 4
+infra/ci/workflow.test.mjs           11 / 4
+infra/servidor/visitas.test.mjs      27 / 11
+```
+
+### T058–T061 — Implementação (2026-12-09)
+
+- `precisa-publicar.mjs`, `empacotar.mjs`, `publicar.mjs`: `printcost` nas listas;
+  conteúdo mínimo `index.html` e `404.html`.
+- `smoke.mjs`: bloco `printcost` (texto "Quanto custa sua impressão 3D?" e a canônica de
+  produção na página inicial, 404 com "PrintCost", 301, certificado) e a conferência
+  nova `sinais` (`GET` 204 sem corpo, cabeçalhos e `no-store`; `POST` 405), usada só por
+  ela.
+- `visitas.sh`: `printcost) nome="PrintCost"` na lista fechada; para ela, a linha
+  `# data visitas calculos` e três colunas (inclusive dias com só uma das duas); as
+  outras continuam com duas.
+- `infra/nginx/printcost.nativcode.com.br.conf`: cópia do OrçaPro com o nome trocado, sem
+  `ttf|otf` (sem fonte de PDF) e com o `location = /uso/calculo` do contrato;
+  `infra/servidor/logrotate-printcost`: cópia do OrçaPro (`diff` só com nomes e spec).
+- `principal.yml`: E2E com `--filter=@nativcode/printcost-web`, pacote e artefato
+  `pacote-printcost` (mesma action e SHA dos vizinhos; nenhuma action nova), job
+  `publicar-printcost` (grupo `producao-printcost`), `printcost` nas `options` e no `case`
+  do `reverter`.
+
+Verificação (Node 24.23.0):
+
+```text
+node --test "infra/**/*.test.mjs"
+  tests 228 · pass 228 · fail 0
+node --test scripts/check-boundaries.test.mjs
+  pass 14 · fail 0
+shellcheck infra/servidor/levantamento.sh infra/servidor/visitas.sh
+  (sem avisos)
+actionlint .github/workflows/principal.yml
+  (sem avisos)
+pnpm --filter @nativcode/printcost-web build
+  csp-estatica: 7 páginas, 8 hashes
+node infra/ci/empacotar.mjs printcost apps/printcost/web/out "$TMPDIR/printcost.tar.gz"
+  empacotar: printcost printcost.tar.gz 442183 bytes sha256=62271f8d…e44e9c
+grep -c 'Quanto custa sua impressão 3D?' apps/printcost/web/out/index.html               1
+grep -c '<link rel="canonical" href="https://printcost.nativcode.com.br/"' …/index.html  1
+grep -c 'http-equiv="Content-Security-Policy"' apps/printcost/web/out/index.html         1
+grep -c PrintCost apps/printcost/web/out/404.html                                        1
+pnpm exec prettier --check README.md CLAUDE.md infra/README.md
+  All matched files use Prettier code style!
+```
+
+O `nginx -t` do arquivo novo não roda aqui (sem Nginx local): fica no passo 7 do
+responsável (T063).
+
+### T062 — Documentação (2026-12-09)
+
+- `infra/README.md`: árvore de arquivos; seção `## PrintCost` com os passos 1–12 de
+  `contracts/publicacao.md`, cada um com **Fazer**, **Conferir** e **Desfazer**, e a ordem
+  obrigatória (`publicar.mjs` novo antes do merge); "Métrica de visitas" com a terceira
+  coluna; `printcost` em "Rollback" → "Pelo GitHub (manual)".
+- `README.md` e `CLAUDE.md` da raiz: unidade `printcost` e `visitas.sh
+<reciboja|orcapro|printcost>`.
+
+SHA-256 do `infra/servidor/publicar.mjs` desta versão (passo 4 do responsável; muda se o
+arquivo mudar antes do merge):
+`23ec9ae4cc61024478a12342be101041dea8cfca936da4a1435ed68b242e7bda`.
+
+### T063–T065 — Servidor, primeira publicação e rollback (responsável)
+
+Abertas. Roteiro em `infra/README.md`, seção "PrintCost", passos 1–12. Cada passo entra
+aqui com a saída real colada, sem IP, chave, e-mail nem nomes do outro sistema.
+
+**Passo 2 (DNS) — criado pelo responsável; conferido pelo agente (2026-12-09)**. Zona
+pela API da Hostinger (MCP, só leitura, `dns_records_list`) e resolução pública com
+`dig`, com o IPv4 omitido:
+
+```text
+zona nativcode.com.br: printcost  A  <IPv4 do VPS>  ttl 14400   # o mesmo de orcapro, reciboja, precifica e @
+zona nativcode.com.br: nenhum AAAA (nem para printcost)
+$ dig +short printcost.nativcode.com.br A      → <IPv4 do VPS>  (igual ao de orcapro.nativcode.com.br)
+$ dig +short printcost.nativcode.com.br AAAA   → (vazio)
+```

@@ -88,7 +88,7 @@ Criada incrementalmente, conforme os produtos avançam. Hoje existe:
 apps/precifica/web                 # @nativcode/precifica-web (Next.js, exportação estática; ADR 0005)
 apps/reciboja/web                  # @nativcode/reciboja-web (Next.js, exportação estática, PDF no navegador; ADR 0009)
 apps/orcapro/web                   # @nativcode/orcapro-web (Next.js, exportação estática, PDF com jsPDF sob demanda; ADR 0010, spec 007)
-apps/printcost/web                 # @nativcode/printcost-web (Next.js, exportação estática, frações exatas; ADR 0011, spec 008; ainda sem unidade de publicação)
+apps/printcost/web                 # @nativcode/printcost-web (Next.js, exportação estática, frações exatas; ADR 0011, spec 008; unidade `printcost`)
 apps/site/web                      # @nativcode/site-web (site institucional; exceção de nome, ADR 0006)
 apps/site/api                      # @nativcode/site-api (envio do formulário de contato; ADR 0007)
 packages/shared/csp-estatica       # @nativcode/shared-csp-estatica (CSP por página no build; spec 005)
@@ -104,15 +104,17 @@ só para o `out/` gerado pelo build completo, não para o `next dev`.
 
 Publicação (spec 005, ADR 0008, `infra/README.md`): em PR para `main` roda só o job
 `verificar`, que nunca lê segredos. Em push na `main`, cada unidade (`site`, `site-api`,
-`precifica`, `reciboja`, `orcapro`) é empacotada (`infra/ci/empacotar.mjs`) e publicada apenas se mudou desde a
+`precifica`, `reciboja`, `orcapro`, `printcost`) é empacotada (`infra/ci/empacotar.mjs`) e publicada apenas se mudou desde a
 versão no ar (`infra/ci/precisa-publicar.mjs`); depois roda o smoke test
 (`infra/ci/smoke.mjs`), e uma falha reverte a unidade. O `workflow_dispatch` aceita
 `publicar` ou `reverter`. No servidor, a chave da CI só executa
 `infra/servidor/publicar.mjs` (comando forçado). Nginx, pm2 e a conta são configurados à
 mão: a CI nunca aplica `infra/` no servidor. As actions ficam fixadas pelo SHA (regra das
 24 h, ADR 0003). A unidade `reciboja` emenda o ADR 0008 (ADR 0009) e grava um registro
-de visitas sem IP; a unidade `orcapro` (spec 007, ADR 0010) segue o mesmo padrão. A
-contagem diária das duas é `infra/servidor/visitas.sh <reciboja|orcapro> [dias]`.
+de visitas sem IP; as unidades `orcapro` (spec 007, ADR 0010) e `printcost` (spec 008, ADR 0011) seguem
+o mesmo padrão. A contagem diária das três é
+`infra/servidor/visitas.sh <reciboja|orcapro|printcost> [dias]` (no PrintCost, com a
+coluna dos cálculos, sinal `GET /uso/calculo`).
 
 Destino de cada coisa nova:
 

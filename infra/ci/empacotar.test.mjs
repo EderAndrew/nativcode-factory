@@ -189,6 +189,26 @@ test("orcapro: exige index.html, privacidade/, termos/ e 404.html (spec 007, con
   }
 });
 
+test("printcost: exige index.html e 404.html (spec 008, contracts/publicacao.md)", (t) => {
+  const completo = { "index.html": "x", "404.html": "x", "como-funciona/index.html": "x" };
+  const ok = cenario(completo, "printcost");
+  const faltando = ["index.html", "404.html"].map((item) => {
+    const arquivos = { ...completo };
+    delete arquivos[item];
+    return [item, cenario(arquivos, "printcost")];
+  });
+  t.after(() => {
+    for (const c of [ok, ...faltando.map(([, c]) => c)]) fs.rmSync(c.base, { recursive: true, force: true });
+  });
+  assert.equal(ok.resultado.status, 0, ok.resultado.stderr);
+  assert.ok(fs.existsSync(`${ok.destino}.sha256`));
+  for (const [item, c] of faltando) {
+    assert.notEqual(c.resultado.status, 0, `sem ${item}`);
+    assert.match(c.resultado.stderr, new RegExp(`${item.replace(".", "\\.")} \\(conteúdo mínimo ausente\\)`));
+    assert.ok(!fs.existsSync(c.destino));
+  }
+});
+
 test("recusa link simbólico que aponta para fora da pasta", (t) => {
   const base = pastaTemporaria();
   t.after(() => fs.rmSync(base, { recursive: true, force: true }));

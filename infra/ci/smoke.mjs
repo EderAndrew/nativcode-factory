@@ -2,7 +2,7 @@
 // Verificação depois de publicar, de fora do servidor (spec 005, research §12;
 // contracts/cabecalhos.md "Endereços" e "Certificado").
 //
-//   node infra/ci/smoke.mjs <site|site-api|precifica|reciboja|orcapro>
+//   node infra/ci/smoke.mjs <site|site-api|precifica|reciboja|orcapro|printcost>
 //
 // Confere, para a unidade, status, Content-Type e um texto esperado de cada página, a
 // página 404 do próprio app num endereço inexistente, a saúde do serviço de envio e o
@@ -13,15 +13,17 @@
 // SMOKE_TENTATIVAS (3) tentativas, com SMOKE_INTERVALO_MS (5000) entre elas. Não envia
 // mensagem pelo formulário (FR-013). Só imprime endereços públicos e resultados. Toda
 // requisição leva `User-Agent: nativcode-smoke/1` (spec 006, research §17): o Nginx do
-// ReciboJá e o do OrçaPro a marcam como robô e ela não conta como visita.
+// ReciboJá, o do OrçaPro e o do PrintCost a marcam como robô e ela não conta como visita.
+// No PrintCost (spec 008) confere também o sinal de cálculo: `GET /uso/calculo` com 204,
+// sem corpo e `no-store`, e `POST` com 405.
 //
 // SMOKE_FALHAR=<unidade> (variável do ambiente `production`, só para o teste de rollback,
 // quickstart §2): a unidade nomeada procura um texto que não existe e falha.
 //
 // Só para os testes: SMOKE_BASE_SITE, SMOKE_BASE_WWW, SMOKE_BASE_PRECIFICA,
-// SMOKE_BASE_RECIBOJA, SMOKE_BASE_ORCAPRO, SMOKE_BASE_HTTP_SITE, SMOKE_BASE_HTTP_WWW,
-// SMOKE_BASE_HTTP_PRECIFICA, SMOKE_BASE_HTTP_RECIBOJA, SMOKE_BASE_HTTP_ORCAPRO (bases
-// dos endereços) e SMOKE_AGORA (relógio, ISO 8601).
+// SMOKE_BASE_RECIBOJA, SMOKE_BASE_ORCAPRO, SMOKE_BASE_PRINTCOST, SMOKE_BASE_HTTP_SITE,
+// SMOKE_BASE_HTTP_WWW, SMOKE_BASE_HTTP_PRECIFICA, SMOKE_BASE_HTTP_RECIBOJA,
+// SMOKE_BASE_HTTP_ORCAPRO, SMOKE_BASE_HTTP_PRINTCOST (bases dos endereços) e SMOKE_AGORA (relógio, ISO 8601).
 //
 // Códigos: 0 passou; 1 falhou em todas as tentativas; 2 pedido recusado.
 import { randomBytes } from "node:crypto";
@@ -45,11 +47,13 @@ const base = {
   precifica: process.env.SMOKE_BASE_PRECIFICA || "https://precifica.nativcode.com.br",
   reciboja: process.env.SMOKE_BASE_RECIBOJA || "https://reciboja.nativcode.com.br",
   orcapro: process.env.SMOKE_BASE_ORCAPRO || "https://orcapro.nativcode.com.br",
+  printcost: process.env.SMOKE_BASE_PRINTCOST || "https://printcost.nativcode.com.br",
   httpSite: process.env.SMOKE_BASE_HTTP_SITE || "http://nativcode.com.br",
   httpWww: process.env.SMOKE_BASE_HTTP_WWW || "http://www.nativcode.com.br",
   httpPrecifica: process.env.SMOKE_BASE_HTTP_PRECIFICA || "http://precifica.nativcode.com.br",
   httpReciboja: process.env.SMOKE_BASE_HTTP_RECIBOJA || "http://reciboja.nativcode.com.br",
   httpOrcapro: process.env.SMOKE_BASE_HTTP_ORCAPRO || "http://orcapro.nativcode.com.br",
+  httpPrintcost: process.env.SMOKE_BASE_HTTP_PRINTCOST || "http://printcost.nativcode.com.br",
 };
 
 /** contracts/cabecalhos.md "Cabeçalhos em toda resposta dos dois domínios". */
@@ -64,12 +68,14 @@ const CABECALHOS = {
 };
 const CACHE_HTML = "no-cache";
 const CACHE_ESTATICO = "public, max-age=31536000, immutable";
+const CACHE_SINAL = "no-store";
 
 const inexistente = () => `/nao-existe-${randomBytes(4).toString("hex")}`;
 const redirecionado = () => `/smoke-${randomBytes(4).toString("hex")}?v=1`;
 const HTML = "text/html";
 
-/** Conferências por unidade: páginas (status, tipo, textos) e certificados. */
+/** Conferências por unidade: páginas (status, tipo, textos), sinais de uso (só GET e
+ * HEAD; 204 sem corpo), redirecionamentos e certificados. */
 const CONFERENCIAS = {
   site: {
     paginas: [
@@ -127,6 +133,24 @@ const CONFERENCIAS = {
     certificados: [base.orcapro],
     redirecionamentos: [{ de: base.httpOrcapro, para: base.orcapro }],
   },
+  // spec 008, contracts/publicacao.md "Smoke test": sem páginas legais próprias nem fonte
+  // de PDF; a canônica de produção e o sinal de cálculo.
+  printcost: {
+    paginas: [
+      {
+        base: base.printcost,
+        caminho: "/",
+        status: 200,
+        tipo: HTML,
+        textos: ["Quanto custa sua impressão 3D?", '<link rel="canonical" href="https://printcost.nativcode.com.br/"'],
+      },
+      // A 404 do app; a 404 genérica do Nginx (ou a de outro app) não tem o nome.
+      { base: base.printcost, caminho: inexistente, status: 404, tipo: HTML, textos: ["PrintCost"] },
+    ],
+    sinais: [{ base: base.printcost, caminho: "/uso/calculo" }],
+    certificados: [base.printcost],
+    redirecionamentos: [{ de: base.httpPrintcost, para: base.printcost }],
+  },
 };
 
 function inteiro(nome, padrao, minimo) {
@@ -139,7 +163,7 @@ function inteiro(nome, padrao, minimo) {
 
 function recusar(mensagem) {
   console.error(`smoke: pedido recusado: ${mensagem}`);
-  console.error("uso: smoke.mjs <site|site-api|precifica|reciboja|orcapro>");
+  console.error("uso: smoke.mjs <site|site-api|precifica|reciboja|orcapro|printcost>");
   process.exit(2);
 }
 
@@ -217,6 +241,32 @@ async function conferirEstatico(origem, corpo) {
   return null;
 }
 
+/** Sinal de uso (spec 008): GET com 204, sem corpo, cabeçalhos e `no-store`; POST com 405. */
+async function conferirSinal({ base: origem, caminho }) {
+  const url = new URL(caminho, origem);
+  const descricao = `GET ${url.href}`;
+  try {
+    const resposta = await fetch(url, pedido());
+    const corpo = await resposta.text();
+    if (resposta.status !== 204) return `${descricao}: status ${resposta.status}, esperado 204`;
+    if (corpo !== "") return `${descricao}: resposta com corpo, esperado sem corpo`;
+    const problema = conferirCabecalhos(descricao, resposta, CACHE_SINAL);
+    if (problema) return problema;
+  } catch (erro) {
+    return `${descricao}: sem resposta (${erro.cause?.code ?? erro.name})`;
+  }
+  const descricaoPost = `POST ${url.href}`;
+  try {
+    const resposta = await fetch(url, { ...pedido(), method: "POST" });
+    await resposta.body?.cancel();
+    if (resposta.status !== 405) return `${descricaoPost}: status ${resposta.status}, esperado 405`;
+  } catch (erro) {
+    return `${descricaoPost}: sem resposta (${erro.cause?.code ?? erro.name})`;
+  }
+  console.log(`  ok ${descricao} 204 sem corpo, cabeçalhos e no-store; POST 405`);
+  return null;
+}
+
 /** `301` para o mesmo caminho (e consulta) na base HTTPS canônica. */
 async function conferirRedirecionamento({ de, para }) {
   const caminho = redirecionado();
@@ -270,7 +320,7 @@ if (Number.isNaN(agora.getTime())) recusar("SMOKE_AGORA inválido");
 const falhar = process.env.SMOKE_FALHAR ?? "";
 if (falhar !== "" && !Object.hasOwn(CONFERENCIAS, falhar)) recusar(`SMOKE_FALHAR: ${falhar}`);
 
-const { certificados, redirecionamentos } = CONFERENCIAS[unidade];
+const { certificados, redirecionamentos, sinais = [] } = CONFERENCIAS[unidade];
 let { paginas } = CONFERENCIAS[unidade];
 if (falhar === unidade) {
   console.log(`smoke ${unidade}: SMOKE_FALHAR=${unidade}, falha provocada para o teste de rollback`);
@@ -286,6 +336,7 @@ for (let tentativa = 1; tentativa <= tentativas; tentativa++) {
     // O arquivo estático citado pela página inicial (o mesmo do build no ar).
     if (!falha && pagina === paginas[0] && pagina.tipo === HTML) falhas.push(await conferirEstatico(pagina.base, corpo));
   }
+  for (const sinal of sinais) falhas.push(await conferirSinal(sinal));
   for (const redirecionamento of redirecionamentos) falhas.push(await conferirRedirecionamento(redirecionamento));
   for (const origem of certificados) falhas.push(await conferirCertificado(origem, agora));
   const encontradas = falhas.filter(Boolean);
