@@ -1771,3 +1771,202 @@ registro, as mudanças de T066 e T066a ainda não tinham commit, e `https://nati
 não tinha o link do PrintCost nem o carrossel. Falta registrar: o run da `main` com a
 unidade `site` publicada e o smoke ok, as demais unidades "sem mudança", e o card e o
 link do PrintCost funcionando em produção.
+
+## Final Phase: Polish & Cross-Cutting Concerns
+
+### T068 — Documentação (2026-12-09)
+
+- `README.md` da raiz: PrintCost na tabela de aplicações, na lista de pacotes que
+  declaram as tarefas, nos comandos de E2E e na estrutura; "seis unidades no mesmo VPS"
+  na seção "Publicação".
+- `CLAUDE.md`: já tinha a estrutura com `apps/printcost/web`, os comandos do PrintCost,
+  a porta 4177 e o `visitas.sh printcost` (T062); sem mudança.
+- `apps/printcost/web/README.md`: seção "Um único teste" (Vitest por arquivo e por nome,
+  Playwright por arquivo e projeto, servidor estático na porta 4177) e "Limitações"
+  (FDM/FFF com um material, "Fora do escopo" da spec, formato dos números e limites de
+  FR-020, o que é e o que não é lembrado, cópia manual sem permissão, verificação só no
+  Chromium até T071).
+
+### T070 — Verificação completa (2026-12-09)
+
+Node 24.23.0, pnpm 11.25.0, árvore no commit `36c352b` mais a documentação de T068.
+
+```text
+$ pnpm lint && pnpm typecheck && pnpm test && pnpm build      # exit=0
+lint: Tasks: 7 successful, 7 total (antes, check-boundaries sem violação)
+typecheck: Tasks: 7 successful, 7 total
+test: check-boundaries  tests 14 · pass 14 · fail 0
+      infra/**          tests 245 · pass 245 · fail 0
+      precifica-web 177 · reciboja-web 251 · orcapro-web 359 · printcost-web 177
+      site-web 55 · site-api 83 · shared-csp-estatica 18   (todos passed)
+      Tasks: 7 successful, 7 total
+build: Tasks: 5 successful, 5 total
+      csp-estatica: precifica 3 páginas/4 hashes · reciboja 6/7 · orcapro 6/7
+                    printcost 7/8 · site 8/9
+
+$ pnpm format:check
+[warn] specs/006-reciboja-mvp/validation.md
+```
+
+O único aviso é o arquivo da spec 006, desalinhado também na `main`; a correção está na
+branch `chore/formatacao-validation-006` (fora do escopo desta spec). Nenhum arquivo da
+spec 008 nem de `apps/` aparece.
+
+```text
+$ pnpm audit --prod --audit-level high
+No known vulnerabilities found
+
+$ pnpm exec turbo run build --filter=@nativcode/printcost-web...      # SC-013
+• Packages in scope: @nativcode/eslint-config, @nativcode/printcost-web,
+  @nativcode/shared-csp-estatica, @nativcode/typescript-config
+• Running build in 4 packages
+Tasks: 1 successful, 1 total
+```
+
+Só o PrintCost e as três dependências `workspace:` (SC-013).
+
+JS inicial do PrintCost (mesmo método da T030: gzip nível 9 dos `<script src>` de
+`out/index.html`): 8 scripts, 647,6 KB brutos, **198,4 KB gzip** (+ 3,7 KB inline). Dentro
+da meta de 200 KB, mas com 1,6 KB de folga; na última medição registrada (fase 10) eram
+192,3 KB, antes das páginas de texto e dos ajustes da fase 10b.
+
+E2E, um app por vez (para o teste de desempenho do PrintCost não disputar CPU):
+
+| App       | Resultado                        |
+| --------- | -------------------------------- |
+| Precifica | 130 passed (11,8 s)              |
+| ReciboJá  | 184 passed, 6 skipped (22,6 s)   |
+| OrçaPro   | 386 passed, 10 skipped (1,3 min) |
+| PrintCost | 397 passed, 5 skipped (54,6 s)   |
+| Site      | 211 passed, 15 skipped (28,7 s)  |
+
+Os skipped são os `test.skip` por projeto já registrados (ReciboJá 6 e OrçaPro 10 na
+spec 007; PrintCost 5 na fase 10b; site 15 em T066a).
+
+**Achado (todas as unidades, fora do escopo desta spec)**: em produção, o Nginx comprime
+o HTML (`Content-Encoding: gzip` em `/`), mas **nenhum JavaScript nem CSS**: 0 de 8 JS no
+site, 0/7 no Precifica, 0/9 no ReciboJá, 0/10 no OrçaPro e 0/8 no PrintCost
+(`GET` com `Accept-Encoding: gzip`, 2026-12-09). É a pendência aberta na T055. O
+comportamento é o de `gzip on` com o `gzip_types` padrão do Nginx (só `text/html`); o
+`nginx.conf` do servidor não foi aberto. Nenhum arquivo de `infra/nginx/` acrescenta
+`gzip_types`. No Lighthouse da T055 o LCP no celular
+foi de 4,5 s sem compressão e 2,2 s com gzip (meta 2,5 s): **o critério de LCP não é
+atendido em produção enquanto isso não mudar**. Correção proposta à parte (branch
+`chore/`): `gzip_types` para JS, CSS, SVG e JSON nos arquivos de `infra/nginx/`, aplicada
+no servidor pelo responsável (a CI nunca aplica `infra/`). O CLAUDE.md diz que "o Nginx de
+produção usa gzip", o que só vale para o HTML.
+
+### T072 — Cobertura da spec (2026-12-09)
+
+Revisão de cada FR, NFR, RN, UX e SC contra os testes (citados pelo arquivo) e as
+evidências deste arquivo. Os testes do app ficam em `apps/printcost/web/` (`src/domain/*.test.ts`
+e `e2e/*.spec.ts`); os de publicação, em `infra/`. Os números da última execução estão em
+T070.
+
+**Requisitos funcionais**
+
+| ID     | Cobertura                                                                                                                 |
+| ------ | ------------------------------------------------------------------------------------------------------------------------- |
+| FR-001 | `us1-custo` (cenário 1), `entrada.test` (E1–E15), `calcular.test` (C1, C8)                                                |
+| FR-002 | `us1-custo` (cenário 3, C5), `calcular.test` (C5–C7, garantias 8 e 9)                                                     |
+| FR-003 | `us1-custo` (cenários 2, 4 e 5), `calcular.test` (C4, C11)                                                                |
+| FR-004 | `us3-avancados` (cenários 1–4, C6, C12), `calcular.test` (garantia 7)                                                     |
+| FR-005 | `us3-avancados` (cenário 5), `calcular.test` ("adicionais inválidos bloqueiam o total")                                   |
+| FR-006 | `calcular.test` (C1–C13, teste combinatório de 20.000 combinações), `us1-custo` (cenário 6)                               |
+| FR-007 | `us2-preco` (cenários 2 e 3), `calcular.test` (C2, C3)                                                                    |
+| FR-008 | `us2-preco` (cenário 4), `calcular.test` (garantia 6)                                                                     |
+| FR-009 | `us2-preco` (cenários 1, 5 e 6), `calcular.test` (C1, C9, garantias 4 e 5)                                                |
+| FR-010 | `us2-preco` (cenários 1 e 6), `calcular.test` (C1, C5, C7)                                                                |
+| FR-011 | `us1-custo` (cenário 1, "sem botão de calcular"); `desempenho.spec` (tempo entre tecla e resultado)                       |
+| FR-012 | `us1-custo` e `us3-avancados` (composição), `calcular.test` (garantias 1 e 11)                                            |
+| FR-013 | `us5-copiar` (cenários 1–5), `resumo.test`                                                                                |
+| FR-014 | `us4-configuracoes` (cenário 3, "Nova impressão")                                                                         |
+| FR-015 | `us4-configuracoes`, `configuracoes.test`, `privacidade` ("sem lembrar, o armazenamento fica vazio")                      |
+| FR-016 | `us6-exemplo` (cenários 1–4), `exemplo.test`                                                                              |
+| FR-017 | `entrada.test` (códigos de erro na ordem), E2E das histórias (mensagens junto ao campo)                                   |
+| FR-018 | `calcular.test` ("prioridade FR-018"), `us1-custo` (cenários 4 e 5)                                                       |
+| FR-019 | `dica.spec` (ajuda fechada, toque, teclado e Esc)                                                                         |
+| FR-020 | `entrada.test` ("limites por campo em ±1 na última casa"), `calcular.test` (garantia 5)                                   |
+| FR-021 | `paginas.spec` (três páginas de texto, rodapé, perguntas, 404)                                                            |
+| FR-022 | `tema.spec` (seis testes, inclusive armazenamento bloqueado e primeira pintura)                                           |
+| FR-023 | `infra/ci/workflow.test.mjs`, `smoke.test.mjs`, `infra/servidor/publicar.test.mjs`; produção em T064                      |
+| FR-024 | `infra/servidor/visitas.test.mjs`; `privacidade.spec` (só o sinal e arquivos do build, nenhum terceiro); produção em T065 |
+| FR-025 | `visitas.test.mjs` (coluna `calculos`, sem robôs, só `GET` 204); `privacidade.spec` (sinal uma vez, nunca no exemplo)     |
+| FR-026 | `visitas.test.mjs` (`log_format` sem `$remote_addr`, referer, user agent nem consulta); produção em T065 (0 IPv4, 0 `?`)  |
+| FR-027 | Preparação do servidor e DNS registrados em T063                                                                          |
+| FR-028 | T066, T066a; **pendente** a conferência em produção (T067)                                                                |
+| FR-029 | `workflow.test.mjs`, `visitas.test.mjs` e `publicar.test.mjs` com a unidade nos mesmos scripts; nenhuma dependência nova  |
+
+**Requisitos não funcionais**
+
+| ID      | Cobertura                                                                                                                    |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| NFR-001 | `desempenho.spec` (máx. 4,9 ms com CPU 4×). LCP 2,2 s com gzip (T055); **em produção sem gzip de JS e CSS** (achado de T070) |
+| NFR-002 | `privacidade.spec` (rede e armazenamento no fluxo completo), `sinal.test`                                                    |
+| NFR-003 | `csp.spec`, `privacidade.spec` ("`<script>` digitado não vira HTML"), `configuracoes.test` (`__proto__`), audit em T070      |
+| NFR-004 | Domínio em `src/domain` sem React, testado em ambiente Node (9 arquivos, 177 testes)                                         |
+| NFR-005 | Só Chromium (E2E nos três projetos); Safari, Firefox, Android e iOS **pendentes** (T071)                                     |
+| NFR-006 | `paginas.spec` (títulos, descrições, canônica, Open Graph, JSON-LD, termos)                                                  |
+| NFR-007 | SC-013 em T070 (`--filter` só com o app e três dependências); publicação e rollback isolados em T064 e T065                  |
+| NFR-008 | axe em todos os E2E (WCAG 2.2 AA), ordem de foco em `us7-dispositivos`; revisão com leitor de tela **pendente** (T071)       |
+
+**Regras de negócio**: RN-001 (`formatar.test`, igual ao `Intl` pt-BR), RN-002 e RN-003
+(`entrada.test`, E1–E15, "o texto nunca é reescrito"), RN-004 a RN-006 (`entrada.test`,
+"zero onde se exige > 0", horas e minutos inteiros; `calcular.test`, garantias 7 e 8),
+RN-007 e RN-008 (`fracao.test`, `calcular.test` C5 e "teto ao centavo"), RN-009
+(`calcular.test` C4, C11, C12; `us1-custo` cenários 4 e 5), RN-010 (`dica.spec`; textos
+aprovados em T051) e RN-011 (`calcular.test` C10, C13 e garantia 4).
+
+**Experiência**: UX-001 e UX-002 (`us3-avancados` cenário 1: seções
+recolhidas na abertura; `us1-custo`: o cálculo básico sem abri-las), UX-003
+(destaque de custo, preço e lucro por rótulo e posição: revisão visual aprovada em T054;
+sem teste automático), UX-004 (`us7-dispositivos`: 320 px, teclado numérico com
+separador decimal, alvos), UX-005 (`dica.spec`), UX-006 (revisão T054 contra a referência
+e as "Diferenças deliberadas") e UX-007 (= NFR-008).
+
+**Critérios de sucesso**
+
+| ID     | Situação                                                                                            |
+| ------ | --------------------------------------------------------------------------------------------------- |
+| SC-001 | **Pendente**: só vale com teste com pessoas (T071)                                                  |
+| SC-002 | `privacidade.spec`, `inicial.spec`: nenhuma tela antes da calculadora, nenhum dado pessoal          |
+| SC-003 | `calcular.test` (C1–C13) e `entrada.test` (E1–E15)                                                  |
+| SC-004 | `calcular.test` (teste combinatório, garantias 3 e 10), `entrada.test`, E2E de entradas inválidas   |
+| SC-005 | `us7-dispositivos` (320 px a 1440 px sem rolagem horizontal; ordem de foco e uso só com teclado)    |
+| SC-006 | `desempenho.spec` (CPU 4×); no celular real de referência, **pendente** (T071)                      |
+| SC-007 | `privacidade.spec` (só o sinal, `connect-src 'self'` em `csp.spec`)                                 |
+| SC-008 | **Pendente**: teste com pessoas (T071)                                                              |
+| SC-009 | `us1-custo` (cenários 4–6), `us5-copiar` (cenário 3), `calcular.test` (C2, C4, C11, C12)            |
+| SC-010 | `us4-configuracoes` (cenário 2, recarregar; cenário 3, "Nova impressão")                            |
+| SC-011 | `privacidade.spec` ("sem lembrar, o armazenamento fica vazio"), `us4-configuracoes`, `us6-exemplo`  |
+| SC-012 | Parte automática: axe em todos os E2E. Parte manual (teclado e leitor de tela): **pendente** (T071) |
+| SC-013 | T070                                                                                                |
+| SC-014 | Conferido abaixo                                                                                    |
+| SC-015 | `tema.spec` (sem piscar ao recarregar) e axe nos dois temas                                         |
+| SC-016 | T064 e T065                                                                                         |
+| SC-017 | T065 (`visitas.sh printcost`, registro sem IP)                                                      |
+| SC-018 | **Pendente**: T067 (merge e conferência do card em produção)                                        |
+
+**"Fora do escopo" (SC-014)**, conferido item a item no código (`apps/printcost/web/src`,
+sem testes), nas dependências e nas páginas:
+
+- Dependências do app: `next`, `react`, `react-dom`, `class-variance-authority`, `clsx`,
+  `tailwind-merge`. Nenhuma de autenticação, banco, PDF, analytics, i18n ou importação.
+- Cadastro, autenticação e login: nenhuma ocorrência; "cadastro" só em "Gratuito. Sem
+  cadastro." no cabeçalho e no texto de SEO.
+- Banco remoto, backend dedicado, sincronização e histórico: nenhuma API; o único `fetch`
+  é o sinal `/uso/calculo` (ADR 0011, decisão 4); nenhum `indexedDB` nem histórico; o
+  `localStorage` guarda só o tema e, com a opção, as configurações.
+- Importação de STL, 3MF ou G-code: nenhum `input type="file"` nem referência.
+- Exportação em PDF: nenhuma biblioteca nem referência.
+- Resina, múltiplos materiais, múltiplas impressoras, estoque, clientes, pedidos e
+  relatórios: nenhum campo nem texto; um material e uma impressora por cálculo.
+- Analytics de terceiros: nenhum script; `privacidade.spec` confirma que a página só pede
+  arquivos do próprio build e o sinal.
+- Assinaturas, planos pagos, marketplaces, IA, aplicativo nativo, blog, internacionalização
+  e outras moedas: nada; a única moeda é BRL (`formatar.ts` e o JSON-LD).
+
+Nenhuma funcionalidade a mais encontrada. **Pendências da spec** que não dependem de
+código: SC-001, SC-008, a parte manual de SC-012, SC-006 e NFR-005 em aparelhos reais
+(T071); SC-018 (T067); e o LCP em produção, que depende do `gzip_types` no Nginx (achado
+de T070).

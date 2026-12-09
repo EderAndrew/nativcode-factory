@@ -125,3 +125,46 @@ registros sem IP nem valores).
 - [ADR 0003](0003-dependency-and-runtime-management.md),
   [ADR 0005](0005-precifica-architecture.md), [ADR 0008](0008-production-deploy.md),
   [ADR 0009](0009-reciboja-architecture.md), [ADR 0010](0010-orcapro-architecture.md).
+
+## Evidências da implementação
+
+Nota de evidência; as decisões acima não mudam. Saídas completas em
+[validation.md da 008](../../specs/008-printcost-mvp/validation.md).
+
+- **Nível A, sem dependência nova** (decisão 1): `apps/printcost/web` com exportação
+  estática; nenhum pacote nem versão nova no lockfile (só o importer do app);
+  `pnpm audit --prod --audit-level high` sem vulnerabilidades conhecidas. O build com
+  `--filter=@nativcode/printcost-web...` envolve só o app e as três dependências
+  `workspace:` (SC-013).
+- **Aritmética exata** (decisão 2): Vitest com 9 arquivos e 177 testes no domínio,
+  incluindo os cenários de cálculo C1 a C13 e os de entrada. A atualização do resultado
+  leva no máximo 4,9 ms com CPU 4× mais lenta (meta 100 ms, SC-006). No CI essa medição
+  roda num passo próprio, depois dos outros E2E: rodando junto, a disputa de CPU levou a
+  141,5 e 165,9 ms no celular (PR #30), e a meta foi mantida.
+- **Configurações lembradas** (decisão 3): só com a opção marcada; conteúdo acima de 2 KB,
+  corrompido ou com qualquer campo inválido descartado sem erro de página (E2E); com o
+  armazenamento bloqueado, tudo calcula e a página avisa que não pode lembrar.
+- **Sinal anônimo** (decisões 4 e 8): `GET /uso/calculo` → 204 em produção pelo smoke;
+  `visitas.sh printcost` com a coluna `calculos`; registro de visitas sem IP nem consulta
+  (0 IPv4 e 0 `?` em 65 linhas, SC-017).
+- **CSP** (decisão 5): `csp-estatica: 7 páginas, 8 hashes`, `form-action 'none'`,
+  `connect-src 'self'`; nenhuma violação nos E2E de CSP.
+- **Qualidade**: E2E (Playwright + axe) nos projetos `celular` (320 px), `celular-390` e
+  `computador`: 397 passaram. Precifica, ReciboJá, OrçaPro e site sem mudança de
+  resultado na verificação final (T070).
+- **JS inicial**: 8 scripts e 198,4 KB gzip na verificação final (meta revista para
+  200 KB pelo responsável; a original era 150 KB). Sobra só 1,6 KB: qualquer código novo
+  na página inicial precisa de nova medição. Lighthouse no celular: LCP de 2,2 s com gzip e 4,5 s sem.
+- **Publicação** (decisão 7): merge do PR #30 (`de9cb86`, run `48364901517`) com
+  `publicar-printcost` e `smoke printcost: ok` (cabeçalhos, CSP, 404, fonte, `/uso/calculo`
+  204, 301 e certificado até 2027-03-09). Rollback de verificação: `reverter printcost`
+  (run `48378791905`) e `publicar printcost` (run `48379009446`), os dois com smoke ok e
+  sem tocar nas outras cinco unidades (SC-016).
+- **Achado em produção**: o Nginx não comprime JS nem CSS em nenhuma unidade (só o HTML).
+  Sem compressão, o LCP no celular sai da meta de 2,5 s; a correção (`gzip_types` em
+  `infra/nginx/`) fica para uma mudança à parte, aplicada no servidor pelo responsável.
+- **Site institucional**: card do PrintCost e carrossel de produtos prontos no código
+  (T066, T066a), aguardando merge e conferência em produção (T067, SC-018).
+- **Pendente** (T071, responsável): leitor de tela, Safari, Firefox, Android e iOS reais,
+  Lighthouse com INP em modo timespan, atualização no celular de referência e teste de
+  usabilidade com pelo menos 5 pessoas.
