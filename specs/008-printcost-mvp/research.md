@@ -378,6 +378,13 @@ $uri $status $printcost_robo`), em `/var/log/nginx/printcost/visitas.log`, com
   `categoriaAplicacao` `BusinessApplication`, cor `#0f766e`, ícone novo
   `"impressora-3d"` (amplia `IconeProduto` e o componente de ícones), `situacao`
   `disponivel`. Testes do site atualizados para quatro produtos.
+- **Emenda (responsável, 2026-12-09, na pré-verificação de T067)**: com quatro cards, a
+  grade deixava o PrintCost sozinho e mais largo na segunda linha. Decisão: a seção
+  "Produtos" do site passa a um carrossel com 3 cards por vez no computador (spec 003,
+  `contracts/ui.md`, "Produtos", emendado). Sem dependência nova: rolagem nativa, scroll
+  snap e um componente cliente pequeno para os botões, marcadores e o status. Navegação
+  finita (sem volta ao início): com 4 itens e 3 por vez, a volta circular do guia
+  `carousel` mostraria o primeiro card ao lado do último, o que confunde mais do que ajuda.
 
 ## §24 Referência de design
 

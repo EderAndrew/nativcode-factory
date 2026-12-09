@@ -1646,3 +1646,128 @@ zona nativcode.com.br: nenhum AAAA (nem para printcost)
 $ dig +short printcost.nativcode.com.br A      → <IPv4 do VPS>  (igual ao de orcapro.nativcode.com.br)
 $ dig +short printcost.nativcode.com.br AAAA   → (vazio)
 ```
+
+## Phase 12: Site institucional
+
+### T066 — Card do PrintCost no site (2026-12-09)
+
+Feito depois de T064 e T065 registrados (FR-028). Mudanças em `apps/site/web`:
+
+- `src/content/produtos.ts`: entrada `printcost` como em research §23: nome "PrintCost",
+  categoria "Impressão 3D", descrição e benefício **propostos** (aguardam a aprovação do
+  responsável em T067), `BusinessApplication`, `https://printcost.nativcode.com.br` (a
+  mesma URL de `metadados.ts` e do smoke), cor `#0f766e`, `situacao` `disponivel`.
+  `IconeProduto` ganhou `"impressora-3d"`.
+- `src/components/icons.tsx` e `product-card.tsx`: `Impressora3dIcon` em SVG inline com
+  `aria-hidden`, no padrão dos outros ícones (pórtico, bico sobre a mesa, peça em
+  camadas). Branco sobre `#0f766e` dá cerca de 5,5:1, acima do mínimo de 3:1 para ícones
+  (Modern Web Guidance, `icons`).
+- Testes para quatro produtos: `derive.test.ts` (ordem, dados de FR-028, `makesOffer`),
+  `render.test.tsx` (card completo do PrintCost), `e2e/us2-produtos.spec.ts` (card e o
+  novo teste "o card e o rodapé levam ao PrintCost"), `e2e/seo.spec.ts` (JSON-LD com
+  quatro ofertas) e o comentário de `e2e/us3-acessar.spec.ts` ("sem cadastro").
+
+Verificação (Node 24.23.0):
+
+```text
+$ pnpm exec turbo run lint typecheck test build --filter=@nativcode/site-web
+@nativcode/site-web:test:  Test Files  5 passed (5)
+@nativcode/site-web:test:       Tests  53 passed (53)
+@nativcode/site-web:build: csp-estatica: 8 páginas, 9 hashes
+ Tasks:    4 successful, 4 total
+
+$ pnpm exec turbo run test:e2e --filter=@nativcode/site-web
+  13 skipped
+  209 passed (26.0s)
+ Tasks:    2 successful, 2 total
+```
+
+Os 13 skipped são os mesmos de antes (spec 007: 207 passed, 13 skipped): testes que só
+valem em um dos projetos. Os 2 testes a mais são os do PrintCost em `us2-produtos.spec.ts`,
+um por projeto.
+
+Fica para T067 (responsável): aprovar a descrição, o benefício e o ícone do card, fazer
+o merge e conferir a publicação do `site` e o link em produção (SC-018).
+
+### T067 — Pré-verificação pelo agente (2026-12-09)
+
+Não substitui a aprovação do responsável; T067 continua aberta. Alvo: o `out/` do build
+de T066 servido por `e2e/serve-static.mjs 4174` (local, sem gzip), aberto no Chrome pelo
+MCP `chrome-devtools`.
+
+- **Card**: textos, categoria "Impressão 3D", selo "Gratuito", cor `rgb(15, 118, 110)`
+  (`#0f766e`), `data-icone="impressora-3d"`, link `https://printcost.nativcode.com.br/`
+  com `aria-label` "Acessar PrintCost, site externo" e sem `target`.
+- **Rodapé**: link "PrintCost" → `https://printcost.nativcode.com.br`, depois do OrçaPro.
+- **JSON-LD**: `makesOffer` com Precifica, ReciboJá, OrçaPro e PrintCost.
+- **Larguras**: 1440 px claro, 390 px escuro e 320 px claro, sem rolagem horizontal.
+  Console sem mensagens; rede só com recursos do próprio site (HTML, CSS, JS, fonte,
+  ícone).
+- **Ícone**: a 4× de zoom, lê-se o pórtico, o bico e a peça em camadas. A 20 px fica
+  legível, mas pode passar por uma caixa genérica: decidir na aprovação.
+
+**Achado (layout, decisão do responsável)**: a 1440 px a grade de produtos fica com três
+cards na primeira linha e o PrintCost sozinho na segunda, mais largo (448 px contra 352
+px). É o comportamento descrito em `products.tsx` (`flex-wrap`, cada card cresce de 18rem
+até 28rem), que com um produto só serve para não deixar colunas vazias; com quatro, o
+último card cresce até o máximo. Não foi mudado em T066. Caminhos possíveis: manter;
+grade `repeat(auto-fill, minmax(18rem, 1fr))` (larguras iguais, uma vaga vazia na segunda
+linha); ou duas colunas no computador (2 + 2). Mudar o layout do site passa pela spec do
+site.
+
+### T066a — Seção de produtos em carrossel (2026-12-09)
+
+Pedido do responsável depois da pré-verificação de T067 ("não gostei de colocar embaixo";
+3 cards por vez). Emenda registrada antes do código em research §23 e na spec 003
+(`contracts/ui.md`, "Produtos"). Guias aplicados: Modern Web Guidance `carousel` e `icons`;
+`gemini-frontend-design` (tokens existentes, transição curta, `prefers-reduced-motion`).
+
+- `src/components/carrossel.tsx` (novo, componente cliente, sem dependência nova): faixa
+  com rolagem nativa e scroll snap (`snap-x snap-mandatory`, `overscroll-x-contain`,
+  rolagem suave só sem redução de movimento); 3 cards por vez a partir de `lg`, 2 a partir
+  de `sm`, 1 no celular com a borda do próximo à vista. Botões "Produtos anteriores" e
+  "Próximos produtos" antes da faixa, desativados nas pontas (navegação finita, research
+  §23), com o foco passando ao outro botão; um marcador por página ("Página N de M",
+  ativo com `aria-current` e mais largo, não só pela cor), alvos de 44 × 44 px (NFR-007);
+  status educado anunciando "Produtos 2 a 4 de 4" / "Produto 4 de 4" quando a rolagem
+  termina (`scrollend`, com espera em `scroll` sem ele). Cada card num grupo "slide"
+  "N de 4"; a seção tem `aria-roledescription="carrossel"`. Controles e marcadores somem
+  quando não há o que rolar.
+- `products.tsx` usa o carrossel no lugar da grade; `icons.tsx` ganhou as setas.
+- Testes: `render.test.tsx` (slides com a posição, botões antes dos cards, "anterior"
+  desativado no início, status; um produto só sem controles) e `e2e/carrossel.spec.ts`
+  (computador: 3 por vez, Enter no próximo mostra 2–4, status, foco no anterior, volta;
+  celular: marcador 4 leva ao PrintCost, anterior leva ao OrçaPro; axe nos dois).
+
+Achados corrigidos na própria tarefa: o `px-5` da base do `buttonVariants` vencia o
+`px-0` (ícone com 2 px; resolvido com `cn`); o foco não passava ao botão desativado na
+mesma renderização (movido para depois dela); marcadores de 24 px reprovavam o teste de
+alvos de 44 px.
+
+Verificação (Node 24.23.0):
+
+```text
+$ pnpm exec turbo run lint typecheck test build --filter=@nativcode/site-web
+@nativcode/site-web:test:       Tests  55 passed (55)
+ Tasks:    4 successful, 4 total
+
+$ pnpm exec turbo run test:e2e --filter=@nativcode/site-web
+  15 skipped
+  211 passed (25.9s)
+ Tasks:    2 successful, 2 total
+```
+
+Os 2 skipped a mais são os testes do carrossel, cada um válido em um só projeto.
+Conferido no Chrome (MCP `chrome-devtools`, build local): 1440 px claro (3 cards, próximo
+→ 2–4, marcador 2 ativo) e 390 px escuro (1 card com a borda do próximo, 4 marcadores),
+sem rolagem horizontal da página.
+
+### T067 — Aprovação do conteúdo (2026-12-09); publicação pendente
+
+O responsável aprovou no chat, depois de ver o build local, a descrição, o benefício e o
+ícone do card do PrintCost e o carrossel de T066a ("pode marcar o T067"). A tarefa
+**continua aberta**: faltam o merge e a conferência em produção (SC-018). Na data deste
+registro, as mudanças de T066 e T066a ainda não tinham commit, e `https://nativcode.com.br/`
+não tinha o link do PrintCost nem o carrossel. Falta registrar: o run da `main` com a
+unidade `site` publicada e o smoke ok, as demais unidades "sem mudança", e o card e o
+link do PrintCost funcionando em produção.

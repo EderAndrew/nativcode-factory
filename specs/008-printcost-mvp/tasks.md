@@ -247,7 +247,8 @@ FR-029).
 
 **Purpose**: o PrintCost no portfólio, só depois da verificação em produção (FR-028).
 
-- [ ] T066 Depois de T064 e T065 registrados: acrescentar a entrada `printcost` em `apps/site/web/src/content/produtos.ts` (research §23), o ícone `"impressora-3d"` no tipo `IconeProduto` e no componente de ícones do site, e atualizar os testes do site para quatro produtos; rodar lint, typecheck, test, build e `test:e2e` do site; registrar em `validation.md`
+- [x] T066 Depois de T064 e T065 registrados: acrescentar a entrada `printcost` em `apps/site/web/src/content/produtos.ts` (research §23), o ícone `"impressora-3d"` no tipo `IconeProduto` e no componente de ícones do site, e atualizar os testes do site para quatro produtos; rodar lint, typecheck, test, build e `test:e2e` do site; registrar em `validation.md`
+- [x] T066a Emenda de 2026-12-09 (research §23; spec 003 `contracts/ui.md`, "Produtos"): seção de produtos do site em carrossel, 3 cards por vez no computador, com botões anterior/próximo, marcadores por página e status; testes unitários e E2E do carrossel; rodar lint, typecheck, test, build e `test:e2e` do site; registrar em `validation.md`
 - [ ] T067 **(responsável)** Aprovar descrição e benefício do card; fazer o merge; conferir a publicação do `site` (smoke ok, demais unidades "sem mudança") e o link do card funcionando em produção; registrar em `validation.md` (SC-018)
 
 ---
