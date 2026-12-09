@@ -1970,3 +1970,29 @@ Nenhuma funcionalidade a mais encontrada. **Pendências da spec** que não depen
 código: SC-001, SC-008, a parte manual de SC-012, SC-006 e NFR-005 em aparelhos reais
 (T071); SC-018 (T067); e o LCP em produção, que depende do `gzip_types` no Nginx (achado
 de T070).
+
+### T067 — Merge e conferência em produção (2026-12-09)
+
+Merge autorizado pelo responsável depois do CI verde; conteúdo do card e carrossel já
+aprovados (registro anterior de T067).
+
+- PR #34: `checagens`, `escolher-e2e`, `e2e (site)`, `e2e (printcost)` e `verificar` com
+  `success`. Merge `07cd9a8`.
+- Run `48425233810` (push na `main`), todos os jobs com `success`:
+  - `publicar-site`: `sim: site: apps/site/web/e2e/carrossel.spec.ts mudou`,
+    `ativar: no ar`, `smoke site: ok`.
+  - `publicar-printcost`: `sim: printcost: apps/printcost/web/README.md mudou`,
+    `smoke printcost: ok` (o README de T068 fica na pasta da unidade; a descrição do PR
+    previa só o `site`).
+  - `publicar-precifica`, `publicar-site-api`, `publicar-orcapro`, `publicar-reciboja`:
+    `não: … sem mudança desde 614386d`.
+- Produção (`https://nativcode.com.br/`, HTML sem cache): card `printcost` com o ícone
+  `impressora-3d` e o link `https://printcost.nativcode.com.br` com nome "Acessar
+  PrintCost, site externo"; seção com `aria-roledescription="carrossel"` e slides "1 de 4"
+  a "4 de 4"; link "PrintCost" no rodapé; JSON-LD com Precifica, ReciboJá, OrçaPro e
+  PrintCost. O destino do link responde 200 `text/html`.
+- Chrome (MCP `chrome-devtools`, 1440 px, cache desativado): o botão "Próximos produtos"
+  mostra ReciboJá, OrçaPro e PrintCost, o status diz "Produtos 2 a 4 de 4" e o botão se
+  desativa; console sem mensagens (nenhuma violação de CSP com o componente novo).
+
+SC-018 atendido.
