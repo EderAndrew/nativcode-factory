@@ -1491,8 +1491,9 @@ servidor).
 ### Segredos fora do repositório e dos logs
 
 - Endereço do servidor, chave e `known_hosts`: só nos segredos do ambiente `production`,
-  usados apenas pelos jobs de publicação e pelo `reverter` (só na `main`). O `verificar`,
-  que também roda nos PRs, não recebe segredos (conferido por
+  usados apenas pelos jobs de publicação e pelo `reverter` (só na `main`). Os jobs da
+  verificação (`checagens`, `escolher-e2e`, `e2e` e `verificar`), que também rodam nos
+  PRs, não recebem segredos (conferido por
   `infra/ci/workflow.test.mjs`, que também proíbe `set -x` e `pull_request_target`).
 - Destino do contato e senha SMTP: só em `/etc/nativcode/site-api.env` no servidor.
 - O `verificar` falha se algum arquivo versionado tiver uma chave privada
