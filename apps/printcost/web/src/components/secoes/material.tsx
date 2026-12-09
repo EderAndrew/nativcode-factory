@@ -14,6 +14,7 @@ export type PropsSecaoCampos = Pick<
 export function SecaoMaterial({ textos, erros, ...eventos }: PropsSecaoCampos) {
   return (
     <Secao
+      obrigatorios
       id="secao-material"
       numero="01"
       titulo="Material"

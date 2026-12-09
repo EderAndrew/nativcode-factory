@@ -5,8 +5,10 @@
    padrão do OrçaPro:
    1. Valores brutos de cada tema (`--*-claro`, `--*-escuro`).
    2. Tokens com `light-dark()`, que segue o `color-scheme` da raiz.
-   3. Sem `light-dark()` (Baseline 2024): fallback por `prefers-color-scheme` e pelo
-      atributo `data-color-scheme` do `<html>` (gravado pelo script de tema, T047).
+   3. Sem `light-dark()` (Baseline 2024): fallback pelo atributo `data-color-scheme` do
+      `<html>` (gravado pelo script de tema, T047).
+   Claro por padrão (Clarifications 2026-12-09): a preferência do sistema não é lida; só
+   a escolha salva do escuro muda o tema.
    O painel de resultado é escuro nos dois temas por cor própria (`painel-*`), sem
    `color-scheme` local: não tem controles nativos que precisem do esquema escuro.
    Contraste de cada par: validation.md, T023. */
@@ -51,15 +53,12 @@
   --painel-suave: #94a3b8;
   --destaque: #5eead4;
 
-  /* A base segue o sistema; o script de tema só fixa o atributo quando há escolha salva.
-     Sem JavaScript, nada quebra. */
-  color-scheme: light dark;
+  /* Claro por padrão; o script de tema só põe o atributo quando há escolha salva. Sem
+     JavaScript, a página fica no claro. */
+  color-scheme: light;
 
   &[data-color-scheme="dark"] {
     color-scheme: dark;
-  }
-  &[data-color-scheme="light"] {
-    color-scheme: light;
   }
 }
 
@@ -103,11 +102,9 @@
   }
 }
 
-/* Fallback sem `light-dark()`: claro por padrão, escuro pela mídia e, por cima, a escolha
-   salva no `<html>`. */
+/* Fallback sem `light-dark()`: claro por padrão e o escuro pela escolha salva no `<html>`. */
 @supports not (color: light-dark(white, black)) {
-  :root,
-  :root[data-color-scheme="light"] {
+  :root {
     --fundo: var(--fundo-claro);
     --cartao: var(--cartao-claro);
     --texto: var(--texto-claro);
@@ -125,28 +122,6 @@
     --seg-energia: var(--seg-energia-claro);
     --seg-desgaste: var(--seg-desgaste-claro);
     --seg-adicionais: var(--seg-adicionais-claro);
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-color-scheme="light"]) {
-      --fundo: var(--fundo-escuro);
-      --cartao: var(--cartao-escuro);
-      --texto: var(--texto-escuro);
-      --texto-suave: var(--texto-suave-escuro);
-      --marca: var(--marca-escuro);
-      --marca-texto: var(--marca-texto-escuro);
-      --campo: var(--campo-escuro);
-      --divisoria: var(--divisoria-escuro);
-      --painel: var(--painel-escuro);
-      --painel-sub: var(--painel-sub-escuro);
-      --dica-fundo: var(--dica-fundo-escuro);
-      --dica-texto: var(--dica-texto-escuro);
-      --erro: var(--erro-escuro);
-      --seg-material: var(--seg-material-escuro);
-      --seg-energia: var(--seg-energia-escuro);
-      --seg-desgaste: var(--seg-desgaste-escuro);
-      --seg-adicionais: var(--seg-adicionais-escuro);
-    }
   }
 
   :root[data-color-scheme="dark"] {
@@ -239,8 +214,8 @@ output,
 }
 
 /* Botão de tema (research §13; guia `dark-mode-toggle`; referência visual: sol e lua
-   lado a lado). O realce do ícone do tema exibido vem do CSS, pela escolha salva ou pelo
-   sistema, certo desde a primeira pintura e mesmo sem JavaScript. Os ícones são
+   lado a lado). O realce do ícone do tema exibido vem do CSS, pela escolha salva (sem
+   ela, o claro), certo desde a primeira pintura e mesmo sem JavaScript. Os ícones são
    decorativos; o nome do botão é sempre "Tema escuro", com `aria-pressed`. */
 .alternar-tema .tema-claro,
 :root[data-color-scheme="dark"] .alternar-tema .tema-escuro {
@@ -253,16 +228,76 @@ output,
   color: inherit;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-color-scheme]) .alternar-tema {
-    .tema-claro {
-      background-color: transparent;
-      color: inherit;
+/* Ajuda dos campos: botão "?" e dica (FR-019, Clarifications 2026-12-09; guia
+   `tooltip`). A dica usa o cartão escuro do resultado nos dois temas, como na marca. */
+.botao-dica {
+  display: inline-grid;
+  vertical-align: middle;
+  place-items: center;
+  /* Alvo de toque de 44 px (regra do projeto, us7) com o ícone de 16 px; as margens
+     negativas tiram a sobra do layout, para a linha do rótulo não crescer. */
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  margin: -0.875rem -0.875rem -0.875rem -0.5rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  color: var(--texto-suave);
+  cursor: help;
+  transition: color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.botao-dica:hover,
+.botao-dica[aria-expanded="true"] {
+  color: var(--marca);
+}
+
+.dica {
+  /* Sem o estilo do navegador para popovers (fundo e cor de "canvas"). A borda separa a
+     dica do fundo escuro no tema escuro. */
+  border: 1px solid var(--divisoria);
+  inline-size: max-content;
+  max-inline-size: min(18rem, calc(100vw - 2rem));
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  background-color: var(--painel);
+  color: var(--painel-texto);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  box-shadow: 0 8px 24px rgb(15 23 42 / 0.18);
+}
+
+/* Junto ao botão, acima dele, virando para baixo ou para o outro lado se não couber. */
+@supports (position-area: block-start) {
+  .dica {
+    inset: auto;
+    margin: 0.375rem 0;
+    position-area: block-start span-inline-end;
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline;
+  }
+
+  /* Celular: a dica ocupa a largura da tela, com margem, logo acima (ou abaixo) do botão,
+     em vez de encostar na borda. */
+  @media (width < 40rem) {
+    .dica {
+      position-area: block-start span-all;
+      position-try-fallbacks: flip-block;
+      inset-inline: 1rem;
+      inline-size: auto;
+      max-inline-size: none;
     }
-    .tema-escuro {
-      background-color: var(--dica-fundo);
-      color: var(--dica-texto);
-    }
+  }
+}
+
+/* Sem anchor positioning (Firefox): faixa fixa no pé da tela, em vez do centro. */
+@supports not (position-area: block-start) {
+  .dica {
+    inset: auto 1rem 1rem;
+    margin: 0;
+    inline-size: auto;
+    max-inline-size: none;
   }
 }
 

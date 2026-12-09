@@ -90,7 +90,8 @@ zero → margem vazia/percentuais. `semLucro` = margem informada 0%.
 
 ## PreferenciaTema (chave `printcost-tema`)
 
-`"light"` ou `"dark"`; ausente = segue o sistema. Qualquer outro valor é ignorado.
+`"light"` ou `"dark"`; ausente = claro (Clarifications 2026-12-09: o claro é o padrão,
+sem seguir o sistema; só o escuro é gravado). Qualquer outro valor é ignorado.
 
 ## ResumoCopiavel (derivado)
 

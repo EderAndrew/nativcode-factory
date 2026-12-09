@@ -20,7 +20,8 @@ comerciais e margem de lucro desejada, sem cadastro." (descrição completa forn
   visita segue a preferência do sistema; a escolha da pessoa fica guardada no dispositivo.
   Cores por tokens semânticos, sem duplicar componentes; contraste WCAG 2.2 AA nos dois
   temas; sem piscar o tema errado ao carregar; sem armazenamento, a aplicação funciona e
-  o tema segue o sistema (FR-022).
+  o tema segue o sistema (FR-022). **Substituída em 2026-12-09**: sem escolha guardada,
+  o tema é sempre o claro.
 - Q: A publicação em produção e a entrada no site fazem parte desta spec? → A: Sim, o
   ciclo completo, nos padrões do ReciboJá e do OrçaPro: unidade `printcost` na CI,
   publicação e rollback independentes, DNS, Nginx, HTTPS, visitas por dia sem IP, smoke
@@ -39,6 +40,16 @@ comerciais e margem de lucro desejada, sem cadastro." (descrição completa forn
 - Q: O que fazer com a imagem de referência? → A: Aproximar o visual dela, mantendo as
   "Diferenças deliberadas". A imagem passa a ficar no repositório:
   [`referencia-visual.png`](referencia-visual.png).
+- Q: Qual tema a página usa sem escolha guardada? → A: Sempre o claro, independentemente
+  da preferência do sistema. A pessoa pode trocar para o escuro; essa escolha fica
+  guardada e vale nas próximas visitas. Voltar ao claro apaga a escolha (FR-022; substitui
+  a resposta de 2026-12-08 sobre seguir o sistema na primeira visita).
+- Q: Como mostrar as ajudas longas dos campos? → A: Num botão "?" ao lado do rótulo, que
+  abre a ajuda numa dica ao passar o mouse, ao receber o foco pelo teclado ou ao ser
+  tocado/clicado; ela fecha com Esc, ao tirar o mouse ou ao tocar fora. A ajuda continua
+  ligada ao campo por `aria-describedby`. Campos obrigatórios têm "_" ao lado do rótulo, e
+  o cartão que os contém mostra no início a legenda "_ (obrigatório)". Cores da
+  identidade do PrintCost (FR-019; substitui "ajudas entre o rótulo e o campo").
 - Q: Onde fica a unidade dos campos? → A: Dentro do campo: "R$" à esquerda em todos os
   campos monetários; g, h, min, W, R$/kWh e % à direita, como na imagem.
 
@@ -460,7 +471,8 @@ descritas, recebem números novos e a indicação "(derivado)".
   falta, em ordem: dados obrigatórios do material; campos inválidos; custo total zero;
   margem para o preço.
 - **FR-019** (derivado de UX-005 e RN-010): O sistema DEVE apresentar explicações curtas
-  junto aos campos (consumo do fatiador, tempo do fatiador, tarifa na conta de luz,
+  junto aos campos, num botão "?" ao lado do rótulo que as abre numa dica por mouse,
+  teclado ou toque (Clarifications 2026-12-09), (consumo do fatiador, tempo do fatiador, tarifa na conta de luz,
   potência média, margem, vida útil) e o aviso de que os resultados são estimativas que
   dependem da qualidade dos dados, sem garantir lucro ou retorno.
 - **FR-020** (derivado da seção 11): O sistema DEVE impor limites máximos para valores
@@ -476,7 +488,9 @@ descritas, recebem números novos e a indicação "(derivado)".
 **Tema** (Clarifications, Q1)
 
 - **FR-022**: O sistema DEVE oferecer troca entre tema claro e escuro no cabeçalho. Na
-  primeira visita, segue a preferência do sistema; a escolha da pessoa fica guardada no
+  primeira visita, e sempre que não houver escolha guardada, abre no tema claro,
+  independentemente da preferência do sistema (Clarifications 2026-12-09); a escolha da
+  pessoa pelo escuro fica guardada no
   dispositivo, independentemente da opção de lembrar configurações, e é aplicada desde a
   abertura, sem exibir o tema errado por um instante. As cores vêm de tokens semânticos
   compartilhados pelos dois temas, sem componentes duplicados, com contraste WCAG 2.2 AA
@@ -670,7 +684,8 @@ os textos abaixo entre aspas vêm dela e são provisórios.
 
 Aproximação da imagem (Clarifications 2026-12-09): seções do formulário em cartões com o
 número num selo, título e subtítulo; campos em grade (até três colunas no computador) com
-a unidade dentro do campo; ajudas entre o rótulo e o campo; "Seu resultado" com "Atualizado" na
+a unidade dentro do campo; ajudas num botão "?" ao lado do rótulo; "_" nos obrigatórios, com a legenda
+"_ (obrigatório)" no início do cartão; "Seu resultado" com "Atualizado" na
 mesma linha, fora do cartão escuro; no cartão escuro, o custo total na linha do rótulo, o
 preço sugerido em destaque e lucro e margem num bloco interno; "Para onde vai cada real?"
 e "Seu trabalho tem valor" em cartões próprios abaixo; troca de tema com os dois ícones.
@@ -708,7 +723,7 @@ restaurar, que são obrigatórios (FR-013 a FR-016). Os valores da imagem são i
   impressora, vida útil e a escolha de usar o desgaste. Únicas que podem ser guardadas no
   dispositivo, e só com a opção ativada.
 - **Preferência de tema**: claro ou escuro, guardada no dispositivo quando a pessoa
-  escolhe; sem escolha, segue o sistema.
+  escolhe o escuro; sem escolha, claro.
 - **Dados da impressão**: consumo, tempo (horas e minutos), custos adicionais, margem e
   taxas. Existem só durante a sessão da página.
 - **Resultado do cálculo**: componentes (com o estado "considerado" ou o motivo de "não

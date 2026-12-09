@@ -8,6 +8,7 @@ import { IconeAlerta } from "../icones";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { DEFINICOES } from "./campos";
+import { Dica } from "./dica";
 
 /** Pausa na digitação que libera a mensagem (research §5, FR-017). */
 const PAUSA_MS = 1_000;
@@ -27,12 +28,12 @@ export type PropsCampo = {
 };
 
 /**
- * Campo numérico de contracts/ui.md ("Campos"). Rótulo visível acima, ajuda logo abaixo
- * do rótulo (acima da caixa, para o teclado não a cobrir), unidade dentro da borda do
- * campo ("R$" à esquerda; as demais à direita; Clarifications 2026-12-09) e erro abaixo,
- * com ícone de texto "Erro". As quatro partes ocupam quatro linhas de `subgrid`: numa
- * grade de várias colunas (`GradeCampos`), rótulos, ajudas e caixas ficam alinhados por
- * linha. Fora de uma grade, as linhas são implícitas, na mesma ordem.
+ * Campo numérico de contracts/ui.md ("Campos"). Rótulo visível acima, com "*" nos
+ * obrigatórios e a ajuda num botão "?" ao lado (`Dica`), unidade dentro da borda do
+ * campo ("R$" à esquerda; as demais à direita) e erro abaixo, com ícone de texto "Erro"
+ * (Clarifications 2026-12-09). As três partes ocupam três linhas de `subgrid`: numa grade
+ * de várias colunas (`GradeCampos`), rótulos e caixas ficam alinhados por linha. Fora de
+ * uma grade, as linhas são implícitas, na mesma ordem.
  *
  * Guias modern-web-guidance `forms`, `validate-input-after-interaction` e
  * `accessible-error-announcement`: `aria-invalid` começa em "false"; o erro entra no
@@ -69,19 +70,22 @@ export function CampoNumerico({
         : "pe-20";
 
   return (
-    <div className="row-span-4 grid min-w-0 grid-rows-subgrid gap-y-1">
-      <Label htmlFor={id} className="row-start-1 self-end">
-        {def.rotulo}
-        {def.obrigatorio ? (
-          <span className="font-normal text-texto-suave"> (obrigatório)</span>
+    <div className="row-span-3 grid min-w-0 grid-rows-subgrid gap-y-1.5">
+      {/* Em bloco, não flex: o "?" segue a última palavra quando o rótulo quebra linha;
+          `balance` divide as linhas para ele não ficar sozinho na de baixo. */}
+      <div className="row-start-1 self-end text-balance">
+        <Label htmlFor={id}>
+          {def.rotulo}
+          {/* Decorativo: o campo tem `required`, que o leitor de tela anuncia. */}
+          {def.obrigatorio ? <Obrigatorio /> : null}
+        </Label>
+        {def.ajuda && ajudaId ? (
+          <Dica id={ajudaId} assunto={def.rotulo}>
+            {def.ajuda}
+          </Dica>
         ) : null}
-      </Label>
-      {def.ajuda ? (
-        <p id={ajudaId} className="row-start-2 text-sm text-texto-suave">
-          {def.ajuda}
-        </p>
-      ) : null}
-      <div className="relative row-start-3 self-end">
+      </div>
+      <div className="relative row-start-2 self-end">
         <Input
           id={id}
           name={id}
@@ -113,9 +117,18 @@ export function CampoNumerico({
         </span>
       </div>
       {erro && erroId ? (
-        <MensagemErro id={erroId} texto={erro} className="row-start-4" />
+        <MensagemErro id={erroId} texto={erro} className="row-start-3" />
       ) : null}
     </div>
+  );
+}
+
+/** "*" de campo obrigatório, na cor da marca (decorativo). */
+export function Obrigatorio() {
+  return (
+    <span aria-hidden="true" className="ms-0.5 font-semibold text-marca">
+      *
+    </span>
   );
 }
 

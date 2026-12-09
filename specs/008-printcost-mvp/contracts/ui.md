@@ -38,7 +38,7 @@ O link "Pular para a calculadora" só existe na página inicial.
 Em ≥ 1024 px, "Sua impressão" e "Seu resultado" lado a lado (resultado `sticky`); abaixo
 disso, uma coluna na ordem acima. Dentro dos cartões, os campos ficam em grade: até três
 colunas no computador (material; tempo, potência e tarifa; custos adicionais) e uma
-coluna no celular; rótulo, campo e ajuda alinhados por linha (`subgrid`).
+coluna no celular; rótulo, caixa e erro alinhados por linha (`subgrid`).
 
 ## Barra de ações do formulário
 
@@ -55,8 +55,14 @@ A calculadora funciona normalmente."
 ## Campos
 
 Cada campo: `<label>` visível, unidade dentro da borda do campo ("R$" à esquerda em todos
-os campos monetários; as demais à direita), ajuda curta entre o rótulo e a caixa (o teclado do celular não a cobre) ligada por
-`aria-describedby`, mensagem de erro ligada por `aria-describedby` + `aria-invalid`.
+os campos monetários; as demais à direita), ajuda curta num botão "?" ao lado do rótulo (Clarifications 2026-12-09): `<button>` com
+nome "Ajuda: {rótulo}", `popovertarget` (ação `show`) e `aria-expanded`; a dica é um
+`popover="auto"` com `role="tooltip"`, logo depois do botão, aberta ao passar o mouse, ao
+focar ou ao tocar e fechada com Esc, ao sair o mouse (de botão e dica) ou ao tocar fora;
+posicionada junto ao botão por anchor positioning (sem suporte: faixa fixa no pé da
+tela). A dica fica ligada ao campo por `aria-describedby` mesmo fechada. Obrigatórios:
+"_" na cor da marca depois do rótulo (decorativo; o campo tem `required`), e o cartão
+que os contém traz "_ (obrigatório)" no início. Erro mensagem de erro ligada por `aria-describedby` + `aria-invalid`.
 
 | Seção                             | Rótulo                                                                                                    | Unidade | Ajuda (resumo)                                                                                                                       |
 | --------------------------------- | --------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------ |
@@ -170,7 +176,10 @@ resultado").
 
 ## Tema
 
-Research §13. Sem armazenamento: o botão funciona até recarregar.
+Research §13, com a mudança de Clarifications 2026-12-09: sem escolha guardada, a página
+abre no claro, qualquer que seja a preferência do sistema (`color-scheme: light` na raiz e
+no `<meta>`). Escolher o escuro grava `printcost-tema = "dark"`; voltar ao claro apaga a
+chave. Sem armazenamento: o botão funciona até recarregar, e a página volta ao claro.
 
 ## Páginas de texto (FR-021)
 

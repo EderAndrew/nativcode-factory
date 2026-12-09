@@ -1238,3 +1238,90 @@ node scripts/check-boundaries.mjs
 pnpm exec turbo run test:e2e --filter=@nativcode/printcost-web --force
   381 passed (47.3s) · 3 skipped      # os mesmos test.skip por projeto de antes
 ```
+
+### T081 — Tema claro por padrão (2026-12-09)
+
+Pedido do responsável (Clarifications 2026-12-09, que substitui a resposta de 2026-12-08
+sobre seguir o sistema): sem escolha guardada, a página abre sempre no claro. FR-022,
+"Key Entities", data-model.md ("PreferenciaTema") e contracts/ui.md ("Tema") foram
+atualizados antes do código.
+
+- `globals.css`: `color-scheme: light` na raiz e `dark` só com
+  `data-color-scheme="dark"`. Saíram as regras por `prefers-color-scheme`, tanto no
+  fallback sem `light-dark()` quanto no realce do botão. `layout.tsx`: `<meta
+name="color-scheme" content="light">`.
+- `theme-toggle.tsx`: não lê mais a preferência do sistema (sem `matchMedia`). Escolher o
+  escuro grava `printcost-tema = "dark"`; voltar ao claro apaga a chave. O evento
+  `storage` continua sincronizando as abas. O script inline segue igual: um `light`
+  gravado por versões anteriores ainda é aceito e dá o claro.
+- `tema.spec.ts`: os mesmos cenários rodam com o sistema escuro e com o claro (primeira
+  visita no claro, sem piscar; escolha do escuro lembrada sem piscar; volta ao claro apaga
+  a chave), além de armazenamento bloqueado, outra aba, "Restaurar tudo", primeira pintura
+  com o escuro salvo sem os bundles, valor desconhecido ignorado e axe no claro e no
+  escuro escolhido. `paginas.spec.ts`: o axe de cada página roda no claro e com o escuro
+  salvo.
+
+Verificação (Node 24.23.0):
+
+```text
+pnpm exec turbo run lint typecheck test build --filter=@nativcode/printcost-web
+  Tests 177 passed (177) · Tasks: 4 successful, 4 total
+pnpm exec turbo run test:e2e --filter=@nativcode/printcost-web --force
+  381 passed (48.7s) · 3 skipped      # os mesmos test.skip por projeto de antes
+```
+
+### T082 — Ajudas em dica e obrigatórios com "*" (2026-12-09)
+
+Pedido do responsável (Clarifications 2026-12-09): as ajudas dos campos passam para um
+botão "?" que mostra o texto ao passar o mouse, e os obrigatórios ganham "_" no rótulo,
+com a legenda "_ (obrigatório)" no início do cartão. FR-019, "Aproximação da imagem" e
+contracts/ui.md ("Campos") foram atualizados antes do código. Skills
+`modern-web-guidance` (guia `tooltip`, padrão "toggletip") e `gemini-frontend-design`
+consultadas.
+
+- `secoes/dica.tsx`: o botão tem o nome "Ajuda: {rótulo}" (texto oculto, não
+  `aria-label`, para não passar por rótulo do campo), `popovertarget` com ação `show` e
+  `aria-expanded`. A dica é um `popover="auto"` com `role="tooltip"`. Ela abre ao passar
+  o mouse, com o foco do teclado (`:focus-visible`) ou ao tocar/clicar. Fecha com Esc,
+  ao tocar fora ou ao tirar o mouse do botão e da dica, quando foi o mouse que a abriu.
+  Dá para levar o mouse até a dica (WCAG 1.4.13). `interestfor` e `popover="hint"` ainda
+  não existem no Safari e no Firefox, então o comportamento foi reproduzido sem
+  polyfill e sem dependência nova. O campo continua apontando `aria-describedby` para o
+  texto da dica, mesmo fechada.
+- Visual: a dica usa o cartão escuro do resultado nos dois temas, com borda para se
+  separar do fundo no escuro. O "?" fica na cor suave e passa à cor da marca com o mouse
+  ou com a dica aberta. A posição vem de anchor positioning, junto ao botão, virando se
+  não couber. No celular (< 640 px), a dica ocupa a largura da tela, com margem de 16 px.
+  Sem anchor positioning (Firefox), ela vira uma faixa fixa no pé da tela.
+- Alvo de toque do "?": 44 × 44 px, a regra do projeto verificada em `us7`, com margens
+  negativas para a linha do rótulo não crescer. O rótulo usa `text-wrap: balance`, para o
+  "?" não ir sozinho para a linha de baixo quando o rótulo quebra (ex.: "Mão de obra e
+  acabamento").
+- Grade: cada campo passa a ocupar três linhas de `subgrid` (rótulo, caixa, erro). As
+  caixas da mesma linha continuam alinhadas. Medido em 1440 px: material, impressão (com
+  horas e minutos) e adicionais terminam no mesmo y.
+- Obrigatórios: só os três campos do material são obrigatórios, então só o cartão
+  "Material" traz "* (obrigatório)". O "*" e a legenda usam a cor da marca e ficam fora
+  da árvore de acessibilidade: o campo tem `required`, que o leitor de tela anuncia, e
+  continua com o nome "Preço do rolo", sem o asterisco.
+- Ficaram à vista, por serem orientação e não ajuda de campo: o texto de "Lembrar
+  configurações", a nota do desgaste e a nota da margem.
+- `e2e/dica.spec.ts`: ajuda fechada descrevendo o campo, toque e clique (dentro da tela,
+  sem rolagem horizontal, axe com a dica aberta, fecha ao tocar fora), teclado (o foco
+  abre, Esc fecha e o foco fica no botão), mouse (abre, dá para ir até a dica, fecha ao
+  sair; fora dos projetos de celular) e obrigatórios.
+
+Pré-verificação visual pelo agente (Chrome pelo MCP, build estático): 1440 px no claro
+(dica da potência ao passar o mouse; alinhamento das caixas) e 390 px com o escuro
+escolhido (dica por toque, largura da tela). A aprovação continua com o responsável.
+
+Verificação (Node 24.23.0):
+
+```text
+pnpm exec turbo run lint typecheck test build --filter=@nativcode/printcost-web --force
+  Tests 177 passed (177) · csp-estatica: 7 páginas, 8 hashes · Tasks: 4 successful, 4 total
+node scripts/check-boundaries.mjs
+  9 pacote(s) verificado(s), nenhuma violação.
+pnpm exec turbo run test:e2e --filter=@nativcode/printcost-web --force
+  394 passed (49.5s) · 5 skipped      # 3 de antes + o teste de mouse nos 2 projetos de celular
+```

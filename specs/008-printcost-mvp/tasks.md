@@ -214,6 +214,8 @@ fase.
 - [x] T078 "Seu resultado": título e "Atualizado" fora do cartão escuro; custo na linha do rótulo; lucro, margem e taxas num bloco interno; "Para onde vai cada real?" e "Seu trabalho tem valor." em cartões próprios
 - [x] T079 E2E: `paginas.spec.ts` (três páginas, metadados, canônica, sitemap, um `<h1>`, axe nos dois temas, termos da NFR-006 no conjunto das páginas), `csp.spec.ts` nas novas páginas, ajustes nos E2E afetados pela nova estrutura
 - [x] T080 Verificação: lint, typecheck, test, build, `test:e2e`; capturas 320/390/1440 nos dois temas; registrar em `validation.md`. Na Phase 11, conferir se a contagem de visitas (T057–T060) deve contar só `/` ou também as páginas de texto
+- [x] T081 Tema claro por padrão (Clarifications 2026-12-09): `globals.css` e `<meta name="color-scheme">` com `light`, sem `prefers-color-scheme`; `theme-toggle.tsx` grava só o escuro e apaga a chave ao voltar ao claro; `tema.spec.ts` e o axe de `paginas.spec.ts` com o escuro escolhido; verificação e registro em `validation.md`
+- [x] T082 Ajudas em dica e obrigatórios com "_" (Clarifications 2026-12-09): componente `dica.tsx` (botão "?" + `popover`), `campo-numerico.tsx` e o grupo do tempo com a dica ao lado do rótulo, grade de três linhas (rótulo, caixa, erro), "_" nos obrigatórios e "* (obrigatório)" no cartão do material; E2E da dica (mouse, teclado, toque, Esc) e ajustes; verificação e registro em `validation.md`
 
 ---
 

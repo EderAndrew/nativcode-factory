@@ -226,10 +226,15 @@ test("imagens da marca: Open Graph 1200 × 630 e apple-icon 180 × 180", async (
 
 for (const rota of ["/", ...PAGINAS.map((p) => p.rota), NAO_EXISTE]) {
   test(`axe nos dois temas: ${rota}`, async ({ page }) => {
-    for (const tema of ["light", "dark"] as const) {
-      await page.emulateMedia({ colorScheme: tema });
-      await page.goto(rota);
-      await verificarAcessibilidade(page);
-    }
+    // Claro por padrão; o escuro só pela escolha salva (Clarifications 2026-12-09).
+    await page.goto(rota);
+    await verificarAcessibilidade(page);
+    await page.evaluate(() => localStorage.setItem("printcost-tema", "dark"));
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-color-scheme",
+      "dark",
+    );
+    await verificarAcessibilidade(page);
   });
 }

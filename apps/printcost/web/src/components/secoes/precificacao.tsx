@@ -56,7 +56,7 @@ export function SecaoPrecificacao({
           erroGrupoId={grupo}
           {...eventos}
         />
-        <details ref={detalhes} className="group row-span-4 min-w-0">
+        <details ref={detalhes} className="group row-span-3 min-w-0">
           <summary className="flex min-h-11 cursor-pointer items-start gap-2 text-sm font-medium text-texto">
             {/* `display: flex` remove o marcador nativo; a seta o substitui. */}
             <IconeSetaBaixo className="mt-0.5 size-4 shrink-0 text-texto-suave motion-safe:transition-transform group-open:rotate-180" />

@@ -32,18 +32,34 @@ export function TopoSecao({
   );
 }
 
+/**
+ * Legenda do "*" no início do cartão que tem campos obrigatórios (Clarifications
+ * 2026-12-09). Decorativa: cada campo obrigatório tem `required`, anunciado pelo leitor
+ * de tela.
+ */
+export function LegendaObrigatorio() {
+  return (
+    <p aria-hidden="true" className="text-sm text-texto-suave">
+      <span className="font-semibold text-marca">*</span> (obrigatório)
+    </p>
+  );
+}
+
 /** Cartão de uma seção numerada do formulário, sempre aberta. */
 export function Secao({
   id,
   numero,
   titulo,
   subtitulo,
+  obrigatorios = false,
   children,
 }: {
   id: string;
   numero: string;
   titulo: string;
   subtitulo: string;
+  /** Tem campos obrigatórios: mostra a legenda "* (obrigatório)" no topo. */
+  obrigatorios?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -51,15 +67,18 @@ export function Secao({
       aria-labelledby={id}
       className="rounded-cartao border border-divisoria bg-cartao p-4 sm:p-6"
     >
-      <TopoSecao
-        numero={numero}
-        subtitulo={subtitulo}
-        titulo={
-          <h3 id={id} className="text-lg font-semibold text-texto">
-            {titulo}
-          </h3>
-        }
-      />
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <TopoSecao
+          numero={numero}
+          subtitulo={subtitulo}
+          titulo={
+            <h3 id={id} className="text-lg font-semibold text-texto">
+              {titulo}
+            </h3>
+          }
+        />
+        {obrigatorios ? <LegendaObrigatorio /> : null}
+      </div>
       <div className="mt-5 grid gap-5">{children}</div>
     </section>
   );
@@ -67,8 +86,8 @@ export function Secao({
 
 /**
  * Grade dos campos de uma seção: uma coluna no celular e até três a partir de 640 px. Cada
- * `CampoNumerico` ocupa quatro linhas de `subgrid` (rótulo, ajuda, caixa, erro), então as
- * caixas da mesma linha ficam alinhadas mesmo com ajudas de tamanhos diferentes.
+ * `CampoNumerico` ocupa três linhas de `subgrid` (rótulo, caixa, erro), então as caixas
+ * da mesma linha ficam alinhadas mesmo com rótulos de tamanhos diferentes.
  */
 export function GradeCampos({
   colunas,

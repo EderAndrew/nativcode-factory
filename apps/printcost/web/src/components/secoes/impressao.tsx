@@ -1,5 +1,6 @@
 import { CampoNumerico, MensagemErro } from "./campo-numerico";
 import type { PropsSecaoCampos } from "./material";
+import { Dica } from "./dica";
 import { MENSAGEM_TEMPO_ZERO } from "./mensagens";
 import { GradeCampos, Secao } from "./secao";
 
@@ -32,19 +33,18 @@ export function SecaoImpressao({
         <div
           role="group"
           aria-labelledby="tempo-titulo"
-          className="row-span-4 grid min-w-0 grid-rows-subgrid gap-y-1"
+          className="row-span-3 grid min-w-0 grid-rows-subgrid gap-y-1.5"
         >
-          <p
-            id="tempo-titulo"
-            className="row-start-1 self-end text-sm font-medium text-texto"
-          >
-            Tempo de impressão
-          </p>
-          <p id="tempo-ajuda" className="row-start-2 text-sm text-texto-suave">
-            O tempo estimado que o fatiador mostra.
-          </p>
-          {/* Flex, não grade: os dois campos terminam na base da linha 3. */}
-          <div className="row-start-3 flex items-end gap-3 self-end">
+          <div className="row-start-1 self-end">
+            <span id="tempo-titulo" className="text-sm font-medium text-texto">
+              Tempo de impressão
+            </span>
+            <Dica id="tempo-ajuda" assunto="Tempo de impressão">
+              O tempo estimado que o fatiador mostra.
+            </Dica>
+          </div>
+          {/* Flex, não grade: os dois campos terminam na base da linha 2. */}
+          <div className="row-start-2 flex items-end gap-3 self-end">
             {(["horas", "minutos"] as const).map((id) => (
               <div key={id} className="min-w-0 flex-1">
                 <CampoNumerico
@@ -62,7 +62,7 @@ export function SecaoImpressao({
             <MensagemErro
               id={TEMPO_ERRO_ID}
               texto={MENSAGEM_TEMPO_ZERO}
-              className="row-start-4"
+              className="row-start-3"
             />
           ) : null}
         </div>

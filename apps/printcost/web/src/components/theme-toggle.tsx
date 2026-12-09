@@ -7,33 +7,29 @@ import { CHAVE_TEMA } from "./theme-script";
 
 type Tema = "light" | "dark";
 
-const ehTema = (valor: unknown): valor is Tema =>
-  valor === "light" || valor === "dark";
-
-const MIDIA_ESCURA = "(prefers-color-scheme: dark)";
-
-/** Aplica a escolha no `<html>` (`null` = segue o sistema), como o script inline. */
-function aplicar(escolha: Tema | null) {
+/**
+ * Aplica a escolha no `<html>`, como o script inline: `dark` põe o atributo; `null` (o
+ * claro, padrão) o remove.
+ */
+function aplicar(escolha: "dark" | null) {
   const raiz = document.documentElement;
   if (escolha === null) delete raiz.dataset.colorScheme;
   else raiz.dataset.colorScheme = escolha;
 }
 
-const sistema = (): Tema =>
-  window.matchMedia(MIDIA_ESCURA).matches ? "dark" : "light";
-
-/** Tema na tela agora: a escolha no `<html>` ou, sem ela, o do sistema. */
+/** Tema na tela agora: escuro só com o atributo; sem ele, o claro (padrão). */
 function exibido(): Tema {
-  const atual = document.documentElement.dataset.colorScheme;
-  return ehTema(atual) ? atual : sistema();
+  return document.documentElement.dataset.colorScheme === "dark"
+    ? "dark"
+    : "light";
 }
 
 /**
- * O tema exibido muda pelo clique, pela outra aba (`storage`) ou pelo sistema. O
- * `MutationObserver` no atributo cobre as três origens sem estado duplicado.
+ * O tema exibido muda pelo clique ou pela outra aba (`storage`). O `MutationObserver` no
+ * atributo cobre as duas origens sem estado duplicado. A preferência do sistema não é
+ * lida (Clarifications 2026-12-09).
  */
 function assinar(avisar: () => void) {
-  const midia = window.matchMedia(MIDIA_ESCURA);
   const observador = new MutationObserver(avisar);
   observador.observe(document.documentElement, {
     attributes: true,
@@ -42,25 +38,22 @@ function assinar(avisar: () => void) {
   // Escolha feita em outra aba (`key` nulo: armazenamento todo limpo).
   function sincronizar(evento: StorageEvent) {
     if (evento.key !== CHAVE_TEMA && evento.key !== null) return;
-    aplicar(ehTema(evento.newValue) ? evento.newValue : null);
+    aplicar(evento.newValue === "dark" ? "dark" : null);
   }
-  midia.addEventListener("change", avisar);
   window.addEventListener("storage", sincronizar);
   return () => {
     observador.disconnect();
-    midia.removeEventListener("change", avisar);
     window.removeEventListener("storage", sincronizar);
   };
 }
 
 /**
  * Botão "Tema escuro" de dois estados (FR-022; research §13; guia `dark-mode-toggle`):
- * `aria-pressed` verdadeiro quando o escuro está na tela; o clique vai para o oposto do
- * tema exibido. Se o alvo é o do sistema, a chave sai e a página volta a segui-lo; a
- * comparação com o sistema só acontece no clique, nunca depois. Os dois ícones
- * ficam à vista e o realce do tema exibido vem do CSS (globals.css, `.alternar-tema`),
- * certo desde a primeira pintura; `aria-pressed` só
- * existe depois da hidratação, quando o clique passa a funcionar.
+ * `aria-pressed` verdadeiro quando o escuro está na tela. O claro é o padrão: escolher o
+ * escuro grava `dark`; voltar ao claro apaga a chave. Os dois ícones ficam à vista e o
+ * realce do tema exibido vem do CSS (globals.css, `.alternar-tema`), certo desde a
+ * primeira pintura; `aria-pressed` só existe depois da hidratação, quando o clique passa
+ * a funcionar.
  */
 export function ThemeToggle() {
   const escuro = useSyncExternalStore(
@@ -70,8 +63,7 @@ export function ThemeToggle() {
   );
 
   function alternar() {
-    const alvo: Tema = exibido() === "dark" ? "light" : "dark";
-    const escolha = alvo === sistema() ? null : alvo;
+    const escolha = exibido() === "dark" ? null : "dark";
     try {
       if (escolha === null) localStorage.removeItem(CHAVE_TEMA);
       else localStorage.setItem(CHAVE_TEMA, escolha);
