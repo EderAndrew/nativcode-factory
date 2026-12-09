@@ -258,9 +258,9 @@ FR-029).
 - [x] T068 [P] Atualizar `README.md` da raiz (tabela de aplicações, estrutura com `apps/printcost/web`, sexta unidade), `CLAUDE.md` (estrutura, comandos do PrintCost, porta 4177, `visitas.sh printcost`) e `apps/printcost/web/README.md` (comandos, um teste isolado, limitações)
 - [x] T069 [P] Acrescentar evidências da implementação no fim de `docs/adr/0011-printcost-architecture.md`
 - [x] T070 Rodar a verificação completa `pnpm lint && pnpm typecheck && pnpm test && pnpm build`, `pnpm format:check`, os E2E dos cinco apps e `pnpm audit --prod --audit-level high`; registrar também a saída de `pnpm exec turbo run build --filter=@nativcode/printcost-web` mostrando só o pacote e suas dependências `workspace:` (SC-013); registrar em `validation.md`
-- [ ] T071 **(responsável)** Verificações manuais do quickstart §6: leitor de tela, Safari e Firefox, Android e iOS (teclado decimal, copiar, lembrar, tema; limitações registradas), Lighthouse e INP em timespan, atualização ≤ 100 ms no celular de referência, usabilidade com ≥ 5 pessoas (SC-001, SC-008); registrar em `validation.md`
+- [x] T071 **(responsável)** Verificações manuais do quickstart §6: leitor de tela, Safari e Firefox, Android e iOS (teclado decimal, copiar, lembrar, tema; limitações registradas), Lighthouse e INP em timespan, atualização ≤ 100 ms no celular de referência, usabilidade com ≥ 5 pessoas (SC-001, SC-008); registrar em `validation.md`
 - [x] T072 Revisar a cobertura da spec em `specs/008-printcost-mvp/validation.md`: cada FR, NFR, RN, UX e SC com teste ou evidência, ou marcado como pendente com o motivo; conferir item a item a lista "Fora do escopo" da spec contra a página e o código, sem nenhuma funcionalidade a mais (SC-014)
-- [ ] T073 **(responsável)** Conferir a Definition of Done da Constitution e registrar o resultado em `specs/008-printcost-mvp/validation.md`
+- [x] T073 **(responsável)** Conferir a Definition of Done da Constitution e registrar o resultado em `specs/008-printcost-mvp/validation.md`
 
 ---
 
