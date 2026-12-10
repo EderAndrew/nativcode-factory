@@ -1,0 +1,6 @@
+@import "tailwindcss";
+
+/* Base mínima da T007; os tokens de cor, tema e tipografia entram na T023 (research §15). */
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
