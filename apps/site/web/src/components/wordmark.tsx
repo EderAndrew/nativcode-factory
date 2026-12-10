@@ -1,33 +1,38 @@
 /**
- * Marca "nativcode factory." (research.md §9, "Marca"). Com `simbolo`, só no cabeçalho, o
- * "n." do favicon (`src/app/icon.svg`) vem antes do texto. O símbolo é decorativo (`aria-hidden`):
- * o texto já dá o nome. Em `em`, acompanha o tamanho do texto (zoom e texto a 200%).
- * Substituível pelo logotipo definitivo sem mudar o layout. Sem `cn()`: o cabeçalho
- * (componente client) usa esta marca, e `tailwind-merge` não deve ir para o JavaScript.
+ * Marca "nativcode factory.": o logotipo roxo da NativCode (`public/marca/`, gerado de
+ * `docs/marca/nativcode-logos/`) seguido de "factory.". Há uma imagem por tema (texto
+ * preto no claro, branco no escuro) e o CSS (`.logo-claro`/`.logo-escuro` em
+ * `globals.css`) mostra só a do tema ativo. As duas são baixadas no carregamento: trocar
+ * o tema não pode gerar requisição depois dele (privacidade-e-rede.spec.ts, SC-013).
+ * `width`/`height` reservam a área antes da imagem chegar (CLS). A altura é limitada em
+ * px e menor no celular: a 320 px a marca e o botão "Menu" cabem na mesma linha; com
+ * texto a 200%, "factory." quebra para baixo do logotipo quando falta espaço. Sem `cn()`: o cabeçalho (componente client)
+ * usa esta marca, e `tailwind-merge` não deve ir para o JavaScript.
  */
-export function Wordmark({
-  className = "",
-  simbolo = false,
-}: {
-  className?: string;
-  simbolo?: boolean;
-}) {
+const LOGO = "h-[min(1.5em,24px)] w-auto shrink-0 sm:h-[min(1.75em,32px)]";
+
+export function Wordmark({ className = "" }: { className?: string }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 text-lg tracking-tight ${className}`}
+      className={`inline-flex flex-wrap items-center gap-x-1.5 text-lg sm:gap-x-2 tracking-tight ${className}`}
     >
-      {simbolo && (
-        // Imagem de fundo, sem nó de texto: um "n." em texto entraria no texto visível do
-        // link do cabeçalho e não bateria com o nome acessível dele (WCAG 2.5.3).
-        <span
-          aria-hidden="true"
-          className="size-[1.25em] shrink-0 bg-[url(/icon.svg)] bg-contain bg-no-repeat"
-        />
-      )}
-      <span>
-        <span className="font-bold">nativcode</span>{" "}
-        <span className="font-normal text-muted">factory.</span>
-      </span>
+      <img
+        src="/marca/nativcode-roxo-preto.webp"
+        alt="NativCode"
+        width={395}
+        height={96}
+        decoding="async"
+        className={`logo-claro ${LOGO}`}
+      />
+      <img
+        src="/marca/nativcode-roxo-branco.webp"
+        alt="NativCode"
+        width={395}
+        height={96}
+        decoding="async"
+        className={`logo-escuro ${LOGO}`}
+      />
+      <span className="font-normal text-muted">factory.</span>
     </span>
   );
 }

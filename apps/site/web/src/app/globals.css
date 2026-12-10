@@ -82,6 +82,32 @@
   }
 }
 
+/* Logotipo da marca (componente `Wordmark`): texto preto no tema claro, branco no escuro.
+   Mesma lógica dos tokens: claro por padrão, escuro pela mídia e, por cima, a escolha
+   salva no `<html>`. Não usa `light-dark()` com imagens (guia `dark-mode`): ele baixaria a
+   outra imagem só na troca de tema, depois do carregamento (SC-013). */
+.logo-escuro {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-color-scheme="light"]) {
+    .logo-claro {
+      display: none;
+    }
+    .logo-escuro {
+      display: block;
+    }
+  }
+}
+:root[data-color-scheme="dark"] {
+  .logo-claro {
+    display: none;
+  }
+  .logo-escuro {
+    display: block;
+  }
+}
+
 /* Fallback sem `light-dark()`: claro por padrão, escuro pela mídia e, por cima, a escolha
    salva no `<html>` (mesma especificidade da regra de mídia, declarada depois). */
 @supports not (color: light-dark(white, black)) {
