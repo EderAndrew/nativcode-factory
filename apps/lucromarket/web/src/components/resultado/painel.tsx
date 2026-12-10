@@ -5,7 +5,9 @@ import { useEffect, useRef, useState } from "react";
 import { porcentagem, reais } from "../../domain/formatar";
 import type {
   EstadoResultado,
+  MotivoSemPreco,
   ResultadoLucro,
+  ResultadoPreco,
   Simulacao,
 } from "../../domain/tipos";
 import { cn } from "../../lib/utils";
@@ -54,7 +56,10 @@ export function fraseLucro(simulacao: Simulacao<ResultadoLucro>): string {
   }
 }
 
-/** Espera sem mudança antes de anunciar o resultado (research §8). */
+/**
+ * Espera sem mudança antes de anunciar o resultado (research §8). O `role="status"` fica
+ * na calculadora, fora das áreas de cada modo, para a troca de modo também ser anunciada.
+ */
 const ESTAVEL_MS = 1_000;
 
 /**
@@ -118,6 +123,80 @@ function Mensagem({ texto }: { texto: string }) {
   );
 }
 
+// --- Modo "Que preço cobrar" (contracts/ui.md, "Resultado: Que preço cobrar") ---
+
+export const ORIENTACAO_PRECO =
+  "Informe o custo do produto e a margem desejada para ver o preço.";
+export const CORRIJA_PRECO = "Corrija os campos indicados para ver o preço.";
+
+const SEM_PRECO: Record<MotivoSemPreco, string> = {
+  "percentuais-100":
+    "Comissão, impostos e margem desejada somam 100% ou mais. Diminua a margem ou as taxas para calcular um preço.",
+  "custos-zerados":
+    "Informe ao menos um custo por unidade ou a tarifa fixa maior que zero para calcular um preço.",
+  "acima-do-limite":
+    "O preço necessário passa de R$ 1.000.000,00. Revise a margem ou as taxas.",
+};
+
+/** Frase do resultado do modo "preço": a do anúncio e a da área sem preço. */
+export function frasePreco(simulacao: Simulacao<ResultadoPreco>): string {
+  if (simulacao.tipo === "faltam") return ORIENTACAO_PRECO;
+  if (simulacao.tipo === "invalido") return CORRIJA_PRECO;
+  const r = simulacao.resultado;
+  return r.tipo === "ok"
+    ? `Preço sugerido ${reais(r.preco)}.`
+    : SEM_PRECO[r.motivo];
+}
+
+export function ResultadoPrecoArea({
+  simulacao,
+  exemplo,
+  margemZero,
+}: {
+  simulacao: Simulacao<ResultadoPreco>;
+  exemplo: boolean;
+  /** Margem desejada informada como 0%: o preço sugerido é o de equilíbrio. */
+  margemZero: boolean;
+}) {
+  const frase = frasePreco(simulacao);
+  const preco =
+    simulacao.tipo === "ok" && simulacao.resultado.tipo === "ok"
+      ? simulacao.resultado
+      : null;
+  return (
+    <>
+      {preco ? (
+        <>
+          <PainelPrincipal
+            rotulo="Preço de venda sugerido"
+            valor={preco.preco}
+            margemDecimos={preco.resultado.margemDecimos}
+            estado="lucro"
+          />
+          <div className="grid gap-1 rounded-cartao border border-divisoria bg-cartao p-4 sm:px-6">
+            <p className="flex flex-wrap items-baseline justify-between gap-x-3 font-semibold">
+              Lucro líquido estimado
+              <span className="numeros text-marca">
+                {reais(preco.resultado.lucro)}
+              </span>
+            </p>
+            {margemZero ? (
+              <p className="text-nota text-texto-suave">
+                Você escolheu não incluir lucro: este é o preço de equilíbrio.
+              </p>
+            ) : null}
+          </div>
+          <Composicao resultado={preco.resultado} />
+          <CartaoEquilibrio equilibrio={preco.resultado.equilibrio} />
+        </>
+      ) : (
+        <Mensagem texto={frase} />
+      )}
+      <NotaEstimativa exemplo={exemplo} />
+    </>
+  );
+}
+
 export function ResultadoLucroArea({
   simulacao,
   exemplo,
@@ -125,7 +204,6 @@ export function ResultadoLucroArea({
   simulacao: Simulacao<ResultadoLucro>;
   exemplo: boolean;
 }) {
-  const anuncio = useAnuncioResultado(fraseLucro(simulacao));
   return (
     <>
       {simulacao.tipo === "ok" ? (
@@ -142,9 +220,6 @@ export function ResultadoLucroArea({
         <Mensagem texto={fraseLucro(simulacao)} />
       )}
       <NotaEstimativa exemplo={exemplo} />
-      <p id="anuncio-resultado" role="status" className="sr-only">
-        {anuncio}
-      </p>
     </>
   );
 }

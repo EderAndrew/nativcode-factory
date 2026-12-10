@@ -134,9 +134,9 @@ tela (spec US3).
 **Independent Test**: Cenários C, C0, D, I e J; trocar de modo e voltar sem perder valores
 (spec US2, FR-030).
 
-- [ ] T034 [P] [US2] Escrever `apps/lucromarket/web/e2e/us2-preco.spec.ts`: cenários 1–7 da US2 (C: R$ 101,78, lucro R$ 25,45, 25,0%, total R$ 76,33, equilíbrio R$ 70,37; C0 igual ao equilíbrio com o texto de margem 0%; D, I e J com as mensagens de contracts/ui.md; margem vazia → orientação; margem com 2 casas inválida); troca de modo pelas setas no grupo de rádios; valores comuns preservados nas duas direções e o preço sugerido nunca no campo de preço (tabela "Compartilhamento entre modos" da spec)
-- [ ] T035 [US2] Implementar `apps/lucromarket/web/src/components/modo.tsx` (grupo de rádios estilizado como controle segmentado, estado inicial no HTML, indicador além da cor, rolagem interna se não couber; research §7; `data-model.md` EstadoPagina.modo)
-- [ ] T036 [US2] Implementar o cartão "Marketplace e margem" em `apps/lucromarket/web/src/components/formulario/` e o resultado do modo em `apps/lucromarket/web/src/components/resultado/painel.tsx` (estados e mensagens de contracts/ui.md, "Resultado: Que preço cobrar"; `data-model.md` EstadoPagina.margem, ResultadoPreco); rodar T034 até passar e registrar
+- [x] T034 [P] [US2] Escrever `apps/lucromarket/web/e2e/us2-preco.spec.ts`: cenários 1–7 da US2 (C: R$ 101,78, lucro R$ 25,45, 25,0%, total R$ 76,33, equilíbrio R$ 70,37; C0 igual ao equilíbrio com o texto de margem 0%; D, I e J com as mensagens de contracts/ui.md; margem vazia → orientação; margem com 2 casas inválida); troca de modo pelas setas no grupo de rádios; valores comuns preservados nas duas direções e o preço sugerido nunca no campo de preço (tabela "Compartilhamento entre modos" da spec)
+- [x] T035 [US2] Implementar `apps/lucromarket/web/src/components/modo.tsx` (grupo de rádios estilizado como controle segmentado, estado inicial no HTML, indicador além da cor, rolagem interna se não couber; research §7; `data-model.md` EstadoPagina.modo)
+- [x] T036 [US2] Implementar o cartão "Marketplace e margem" em `apps/lucromarket/web/src/components/formulario/` e o resultado do modo em `apps/lucromarket/web/src/components/resultado/painel.tsx` (estados e mensagens de contracts/ui.md, "Resultado: Que preço cobrar"; `data-model.md` EstadoPagina.margem, ResultadoPreco); rodar T034 até passar e registrar
 
 ---
 

@@ -497,3 +497,87 @@ marca do preço perto do fim, excedente hachurado, "Prejuízo" abaixo, linha "Pr
 lado da segunda; legível, mas vale olhar na T055; (2) o tema escuro emulado
 (`prefers-color-scheme: dark`) não muda a página nesta etapa — a troca de tema é da T049,
 então o escuro da composição fica para lá.
+
+## Phase 5 — User Story 2: "Que preço cobrar" (T034–T036)
+
+Guias consultados antes da tela (2026-12-10): modern-web-guidance
+`2026_11_26-0b45137d` (`tabs`, estratégia 1 de transbordamento; busca por "segmented
+control radio group" apontou também `forms` e `brand-consistent-forms`, já seguidos nas
+telas da US1) e `gemini-frontend-design` (controle de seleção não botão para modos;
+transições com propriedades explícitas).
+
+**Decisão interina (registrar para a US4):** o grupo "Modo de cálculo" tem por ora só
+"Quanto eu lucro" e "Que preço cobrar". "Comparar marketplaces" entra com a tela da
+comparação (T041–T042), para não mostrar um modo sem formulário nem resultado. A T042
+deve acrescentar a opção em `src/components/modo.tsx` (`MODOS`).
+
+### T034 — Testes primeiro
+
+`e2e/us2-preco.spec.ts`: cenários C (R$ 101,78; lucro R$ 25,45; 25,0%; total R$ 76,33;
+equilíbrio R$ 70,37; composição; anúncio "Preço sugerido R$ 101,78."), C0 (R$ 70,37 e o
+aviso de margem 0%), D, I e J (mensagens de contracts/ui.md, sem painel), margem vazia
+(orientação) e "25,05" (inválida, mensagem após `blur`); troca de modo (legenda, rádio
+inicial marcado no HTML exportado, setas, foco no rádio, cartão "Marketplace e margem",
+sem campo de preço no modo preço, sem rolagem horizontal, axe); compartilhamento nas duas
+direções (custo, taxas e marketplace iguais; preço digitado e margem preservados). Vistos
+falhando contra a página da Phase 4:
+
+```text
+$ pnpm exec playwright test e2e/us2-preco.spec.ts --project=computador
+  ✘ 6 testes (rádios e campo "Margem desejada" ausentes)
+  6 failed
+```
+
+Correção do próprio teste: a expressão que procurava `checked` no HTML exportado supunha
+a ordem `value` → `checked`; o React grava `checked=""` antes do `value`. Reescrita para
+achar o `<input>` do rádio e depois o atributo, em qualquer ordem.
+
+### T035–T036 — Implementação
+
+- `src/components/modo.tsx`: `<fieldset>` com `<legend>` "Modo de cálculo" (só leitor de
+  tela) e rádios nativos (`name="modo"`, setas nativas); o rádio cobre o segmento e recebe
+  clique e foco; o marcado tem fundo de realce, cor da marca e borda inferior de 3 px por
+  sombra interna (sem mudar dimensões); rolagem interna se não couber; alvos de 44 px.
+- `src/components/formulario/cartoes.tsx`: `CartaoMarketplaceMargem` (Marketplace +
+  Margem desejada; mesma nota do cartão).
+- `src/components/resultado/painel.tsx`: `ResultadoPrecoArea` e `frasePreco` (orientação,
+  "Corrija…", os três motivos sem preço; painel `painel-lucro` "Preço de venda sugerido"
+  com o selo da margem efetiva; linha "Lucro líquido estimado"; aviso de margem 0%;
+  composição e equilíbrio).
+- `src/components/calculadora.tsx`: troca de modo acima das duas colunas; o cartão do
+  marketplace muda com o modo; erros da margem; o `role="status"` do resultado subiu para
+  a calculadora (antes ficava dentro da área do modo e seria desmontado na troca, sem
+  anunciar o novo estado, research §7).
+
+```text
+$ pnpm exec playwright test e2e/us2-preco.spec.ts           # após build
+  6 skipped          # celular-390 (US8)
+  12 passed (4.4s)
+
+$ pnpm lint && pnpm typecheck && pnpm test && pnpm build    # apps/lucromarket/web, Node 24
+$ eslint .
+$ tsc --noEmit
+ Test Files  9 passed (9)
+      Tests  193 passed (193)
+csp-estatica: 4 páginas, 4 hashes
+
+$ pnpm exec playwright test                                  # todos os E2E
+  21 skipped
+  54 passed (9.5s)
+
+$ node scripts/check-boundaries.mjs
+check-boundaries: 10 pacote(s) verificado(s), nenhuma violação.
+
+$ pnpm exec prettier --check "apps/lucromarket/web/**/*.{ts,tsx,css,md}"   # sem filtro rtk
+All matched files use Prettier code style!
+```
+
+**Pré-verificação visual pelo agente** (MCP `chrome-devtools`, build estático, tema
+claro): 1440 px no modo preço com o exemplo e margem 25% (painel "Preço de venda
+sugerido" R$ 136,80, "25,0% de margem", linha de lucro R$ 34,20, composição e equilíbrio
+R$ 92,95); o controle de modo fica numa linha acima de "Dados da venda". Em 320 px os
+dois segmentos passavam 16 px da largura (302 px de conteúdo em 286 px) e mostravam barra
+de rolagem; ajuste: recuo horizontal de 12 px e espaço de 2 px abaixo de 640 px. Depois:
+284 px de conteúdo em 284 px, sem rolagem, segmentos com 44 px de altura. Com o terceiro
+modo (US4), o grupo vai rolar em 320 px: a T042/T040 deve tratar o indício de rolagem
+(guia `tabs`, esmaecimento nas bordas) ou rótulos que caibam.

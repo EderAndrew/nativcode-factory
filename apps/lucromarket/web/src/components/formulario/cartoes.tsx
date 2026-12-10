@@ -13,8 +13,9 @@ import { CampoNumerico, type EventosCampo } from "./campo-numerico";
 import { idCenario, type CampoNumericoId } from "./campos";
 import { Cartao, GradeCampos } from "./cartao";
 
-// Cartões do modo "Quanto eu lucro" (contracts/ui.md, "Campos"; referência visual):
-// "Marketplace e preço", "Taxas da venda" e "Custos por unidade".
+// Cartões dos modos "Quanto eu lucro" e "Que preço cobrar" (contracts/ui.md, "Campos" e
+// "Por modo"; referência visual): "Marketplace e preço" (ou "Marketplace e margem"),
+// "Taxas da venda" e "Custos por unidade".
 
 export type Erros = Partial<Record<CampoNumericoId, string | null>>;
 
@@ -86,6 +87,42 @@ export function CartaoMarketplacePreco({
           id="precoVenda"
           texto={precoVenda}
           erro={erros.precoVenda ?? null}
+          {...eventos}
+        />
+      </GradeCampos>
+    </Cartao>
+  );
+}
+
+/** Modo "Que preço cobrar": a margem desejada no lugar do preço (contracts/ui.md). */
+export function CartaoMarketplaceMargem({
+  marketplace,
+  margem,
+  erros,
+  onEscolher,
+  ...eventos
+}: PropsComuns & {
+  marketplace: Marketplace;
+  margem: string;
+  onEscolher: (indice: IndiceCenario, valor: Marketplace) => void;
+}) {
+  return (
+    <Cartao
+      id="cartao-marketplace"
+      titulo="Marketplace e margem"
+      icone={<IconeLoja />}
+      nota="Também para Shopee, Amazon, Magalu e TikTok Shop."
+    >
+      <GradeCampos className="sm:grid-cols-2">
+        <SeletorMarketplace
+          indice={0}
+          valor={marketplace}
+          onEscolher={onEscolher}
+        />
+        <CampoNumerico
+          id="margem"
+          texto={margem}
+          erro={erros.margem ?? null}
           {...eventos}
         />
       </GradeCampos>

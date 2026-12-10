@@ -9,7 +9,8 @@ import {
   type FormEvent,
 } from "react";
 
-import { simularLucro } from "../domain/calcular";
+import { simularLucro, simularPreco } from "../domain/calcular";
+import { interpretarMargem } from "../domain/entrada";
 import { ESTADO_INICIAL } from "../domain/exemplo";
 import type {
   CampoCenario,
@@ -22,12 +23,20 @@ import type {
 import { definicao, type CampoNumericoId } from "./formulario/campos";
 import {
   CartaoCustos,
+  CartaoMarketplaceMargem,
   CartaoMarketplacePreco,
   CartaoTaxas,
   type Erros,
 } from "./formulario/cartoes";
 import { mensagemCampo } from "./formulario/mensagens";
-import { ResultadoLucroArea } from "./resultado/painel";
+import { TrocaModo } from "./modo";
+import {
+  fraseLucro,
+  frasePreco,
+  ResultadoLucroArea,
+  ResultadoPrecoArea,
+  useAnuncioResultado,
+} from "./resultado/painel";
 
 // Estado da calculadora (data-model.md, "Estado da página"; research §6). Só os textos
 // digitados, o modo, o exemplo e os "tocados" vão para o estado; interpretação,
@@ -145,8 +154,10 @@ function useAnuncioErros() {
 /** Enter num campo não envia nada (contracts/ui.md: `novalidate`, sem recarregar). */
 const naoEnviar = (evento: FormEvent) => evento.preventDefault();
 
-const CAMPOS_LUCRO: readonly CampoNumericoId[] = [
+/** Campos numéricos dos modos "lucro" e "preco"; cada modo mostra só os seus. */
+const CAMPOS: readonly CampoNumericoId[] = [
   "precoVenda",
+  "margem",
   "custoProduto",
   "comissao-0",
   "tarifaFixa-0",
@@ -163,7 +174,7 @@ export function Calculadora() {
   const cenario = estado.cenarios[0];
 
   const erros: Erros = Object.fromEntries(
-    CAMPOS_LUCRO.map((id) => [
+    CAMPOS.map((id) => [
       id,
       estado.tocados.has(id) ? mensagemCampo(id, textoDe(estado, id)) : null,
     ]),
@@ -184,11 +195,30 @@ export function Calculadora() {
   const onEscolher = (indice: IndiceCenario, valor: Marketplace) =>
     despachar({ tipo: "editar", campo: `marketplace-${indice}`, texto: valor });
 
+  // Os três modos leem o mesmo estado: trocar de modo só muda o que aparece (research §6,
+  // "Compartilhamento entre modos").
+  const precoAtivo = estado.modo === "preco";
+  const area = precoAtivo
+    ? ({ modo: "preco", simulacao: simularPreco(estado) } as const)
+    : ({ modo: "lucro", simulacao: simularLucro(estado) } as const);
+  const margem = interpretarMargem(estado.margem);
+  const anuncioResultado = useAnuncioResultado(
+    area.modo === "preco"
+      ? frasePreco(area.simulacao)
+      : fraseLucro(area.simulacao),
+  );
+
   // Uma coluna no celular (formulário, depois resultado); a partir de 1024 px, duas
   // colunas (~ 7/12 e 5/12) com o resultado `sticky` (research §16). A ordem do DOM é a
   // ordem visual e a de foco nas duas disposições.
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start">
+      <div className="min-w-0 lg:col-span-2">
+        <TrocaModo
+          modo={estado.modo}
+          onTrocar={(modo) => despachar({ tipo: "trocarModo", modo })}
+        />
+      </div>
       <section aria-labelledby="titulo-dados" className="grid min-w-0 gap-4">
         <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
           <h2 id="titulo-dados" className="text-xl font-semibold">
@@ -206,13 +236,23 @@ export function Calculadora() {
           aria-labelledby="titulo-dados"
           className="grid gap-4"
         >
-          <CartaoMarketplacePreco
-            marketplace={cenario.marketplace}
-            precoVenda={estado.precoVenda}
-            erros={erros}
-            onEscolher={onEscolher}
-            {...eventos}
-          />
+          {precoAtivo ? (
+            <CartaoMarketplaceMargem
+              marketplace={cenario.marketplace}
+              margem={estado.margem}
+              erros={erros}
+              onEscolher={onEscolher}
+              {...eventos}
+            />
+          ) : (
+            <CartaoMarketplacePreco
+              marketplace={cenario.marketplace}
+              precoVenda={estado.precoVenda}
+              erros={erros}
+              onEscolher={onEscolher}
+              {...eventos}
+            />
+          )}
           <CartaoTaxas cenario={cenario} erros={erros} {...eventos} />
           <CartaoCustos
             cenario={cenario}
@@ -236,10 +276,21 @@ export function Calculadora() {
             </p>
           ) : null}
         </div>
-        <ResultadoLucroArea
-          simulacao={simularLucro(estado)}
-          exemplo={estado.exemplo}
-        />
+        {area.modo === "preco" ? (
+          <ResultadoPrecoArea
+            simulacao={area.simulacao}
+            exemplo={estado.exemplo}
+            margemZero={margem.tipo === "valido" && margem.valor === 0}
+          />
+        ) : (
+          <ResultadoLucroArea
+            simulacao={area.simulacao}
+            exemplo={estado.exemplo}
+          />
+        )}
+        <p id="anuncio-resultado" role="status" className="sr-only">
+          {anuncioResultado}
+        </p>
       </section>
       <div id="anuncio-erros" aria-live="polite" className="sr-only">
         {anuncio.texto}
