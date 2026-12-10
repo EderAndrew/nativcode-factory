@@ -145,7 +145,8 @@ carregamentos com cálculo válido, há demanda para testar, numa spec futura, u
 pago de valor recorrente para quem vende com frequência (por exemplo, guardar conjuntos
 de taxas por marketplace). O teste dessa spec futura mede a conversão de quem usa a
 calculadora. Abaixo desses números, a decisão é manter gratuito, melhorar ou descontinuar,
-conforme as evidências. Os números são propostos e revisáveis pelo responsável.
+conforme as evidências. Números confirmados pelo responsável em 2026-12-10. Os dados ficam no registro de
+acesso do servidor (FR-056, FR-057) e são lidos com `visitas.sh lucromarket 90`.
 
 **Fluxo principal** (Constitution I): informar preço e custos → informar taxas → ver o
 resultado, tudo na mesma tela e sem botão de calcular.
