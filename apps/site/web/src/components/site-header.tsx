@@ -106,13 +106,13 @@ export function SiteHeader() {
         ref={linha}
         className="header-inner mx-auto flex max-w-6xl items-center justify-between gap-x-3 gap-y-2 px-4 py-3 sm:px-6"
       >
-        {/* O nome contém o texto visível "nativcode factory." (WCAG 2.5.3). */}
+        {/* O nome contém o logotipo "nativcode" e o texto visível "factory." (WCAG 2.5.3). */}
         <a
           href={naInicial ? "#conteudo" : "/"}
           aria-label="NativCode factory, início"
           className="inline-flex min-h-11 items-center rounded-md"
         >
-          <Wordmark simbolo />
+          <Wordmark />
         </a>
         <nav aria-label="Principal" className="site-nav">
           <button
