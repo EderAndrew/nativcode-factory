@@ -1,11 +1,30 @@
-// Página mínima da T007: só o título. Calculadora, cabeçalho e rodapé entram na US1
-// (T028–T031).
+import { Cabecalho } from "../components/cabecalho";
+import { Calculadora } from "../components/calculadora";
+import { Rodape } from "../components/rodape";
+
+// Calculadora (contracts/ui.md, "Calculadora: ordem do documento"). O estado inicial é o
+// exemplo (Cenário REF, research §11), já renderizado no HTML exportado.
 export default function Inicio() {
   return (
-    <main className="mx-auto grid w-full max-w-[70rem] grow gap-6 px-4 py-8">
-      <h1 className="text-3xl font-bold text-balance sm:text-4xl">
-        Descubra quanto realmente sobra de cada venda.
-      </h1>
-    </main>
+    <>
+      <Cabecalho />
+      <main className="mx-auto grid w-full max-w-[75rem] gap-10 px-4 pt-10 pb-16 sm:pt-14">
+        <div className="grid max-w-[58rem] gap-4">
+          <p className="flex items-center gap-2 text-sm font-semibold tracking-wider text-marca uppercase">
+            <span aria-hidden="true">—</span>
+            Calculadora de marketplace
+          </p>
+          <h1 className="text-titulo text-balance">
+            Descubra quanto realmente sobra de cada venda.
+          </h1>
+          <p className="max-w-[44rem] text-base text-texto-suave">
+            Simule uma venda e veja seu lucro depois das comissões, dos impostos
+            e de todos os custos.
+          </p>
+        </div>
+        <Calculadora />
+      </main>
+      <Rodape />
+    </>
   );
 }

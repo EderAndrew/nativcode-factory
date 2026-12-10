@@ -2,7 +2,8 @@
 // informação e seta vêm do arquivo do PrintCost (Lucide 0.462.0) e o recibo do ReciboJá
 // (Lucide 1.88.0), por cópia, sem importar código de outro produto (Constitution II);
 // loja (`store`), caixa (`package`), tendência (`trending-up`) e alvo (`target`) seguem o
-// desenho do Lucide. Só os ícones usados; outros entram com as telas que precisarem deles.
+// desenho do Lucide; alerta e círculo confirmado também vêm do PrintCost. Só os ícones
+// usados; outros entram com as telas que precisarem deles.
 //
 // ISC License — Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as
 // part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide
@@ -142,6 +143,27 @@ export function IconeSetaBaixo(props: PropsIcone) {
   return (
     <Icone {...props}>
       <path d="m6 9 6 6 6-6" />
+    </Icone>
+  );
+}
+
+/** circle-alert: mensagem de erro de campo (o texto "Erro" vem do `aria-label`) */
+export function IconeAlerta(props: PropsIcone) {
+  return (
+    <Icone {...props}>
+      <circle cx="12" cy="12" r="10" />
+      <line x1="12" x2="12" y1="8" y2="12" />
+      <line x1="12" x2="12.01" y1="16" y2="16" />
+    </Icone>
+  );
+}
+
+/** circle-check: selo "Grátis · sem cadastro" */
+export function IconeCirculoConfirmado(props: PropsIcone) {
+  return (
+    <Icone {...props}>
+      <circle cx="12" cy="12" r="10" />
+      <path d="m9 12 2 2 4-4" />
     </Icone>
   );
 }

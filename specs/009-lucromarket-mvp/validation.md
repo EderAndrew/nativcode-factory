@@ -337,3 +337,85 @@ check-boundaries: 10 pacote(s) verificado(s), nenhuma violação.
 
 A partir daqui o `test` do app é exigido verde. A nota da T007 sobre o Vitest sem testes
 deixou de valer.
+
+## Phase 3: User Story 1 - Calcular o lucro de uma venda
+
+Guias consultados antes das telas (2026-12-10): modern-web-guidance
+`2026_11_26-0b45137d` (`forms`, `validate-input-after-interaction`,
+`accessible-error-announcement`) e `gemini-frontend-design`. Recomendações da
+`gemini-frontend-design` não seguidas por decisão registrada (research §11, §24):
+sobretítulo "— Calculadora de marketplace" e selos "Grátis · sem cadastro", "Exemplo" e de
+margem, que estão na referência aprovada.
+
+### T026–T027 — Testes primeiro
+
+`e2e/us1-lucro.spec.ts` (cenários 1–7 da US1, FR-011, mensagens, `aria-invalid`,
+`aria-describedby`, anúncio, sem rotas de conta; projetos `celular` e `computador`) e
+`e2e/inicial.spec.ts` ampliado (exemplo no HTML sem JavaScript; selo e nota mudam ao
+editar). `e2e/helpers.ts` ganhou `preencherLucro`, `campo` e `areaResultado`. Vistos
+falhando contra a página mínima da T007:
+
+```text
+$ pnpm exec playwright test e2e/us1-lucro.spec.ts e2e/inicial.spec.ts --project=computador
+  ✘ … 11 testes da US1 e do exemplo
+  ✓ página inicial abre com o título … / o sinal … responde 204 / nenhuma rota de conta
+  11 failed
+  3 passed (1.3m)
+```
+
+Correção do próprio teste durante a implementação: o cenário "obrigatório vazio" passava
+pelo preço com `fill` e saía dele (o que já é interação, logo a mensagem aparecia com
+razão). Reescrito para esvaziar o preço sem sair do campo e conferir a mensagem só depois
+do `blur`.
+
+### T028–T030 — Implementação
+
+- `src/components/calculadora.tsx`: `useReducer` sobre `EstadoPagina` (transições
+  `editar`, `sair`, `trocarModo`); resultados derivados a cada render por `simularLucro`;
+  "tocado" no `blur` ou após 1.000 ms sem digitar; ao editar, a mensagem só continua se já
+  estava visível e o texto segue inválido; região `aria-live="polite"` para os erros;
+  `<form novalidate>` que não envia; `<noscript>`.
+- `src/components/formulario/`: `campos.ts` (rótulos, unidades e ajudas de
+  contracts/ui.md), `mensagens.ts` (+ `mensagens.test.ts`, 16 casos), `campo-numerico.tsx`
+  (subgrid rótulo/caixa/ajuda/erro), `cartao.tsx` e `cartoes.tsx` ("Marketplace e preço",
+  "Taxas da venda", "Custos por unidade"; seletor nativo).
+- `src/components/resultado/`: `painel.tsx` (painéis `painel-lucro`,
+  `painel-equilibrio`, `painel-prejuizo`; orientação e "Corrija…"; `role="status"`
+  `#anuncio-resultado` depois de 1.000 ms estáveis, sem anunciar o exemplo do
+  carregamento), `equilibrio.tsx`, `nota.tsx` e `composicao.tsx` **só com a lista**
+  (Preço, três grupos, Total de despesas, Lucro líquido ou Prejuízo), porque a US1 exige o
+  total de despesas na tela; a barra e os grupos expansíveis ficam para a T033.
+- `src/components/cabecalho.tsx` (sem troca de tema, que é da T049), `rodape.tsx` (links
+  para as páginas de texto, criadas na T046) e `icones.tsx` (+ alerta e círculo
+  confirmado, do PrintCost).
+
+### T031 — Página e verificação
+
+```text
+$ pnpm lint && pnpm typecheck && pnpm test && pnpm build      # apps/lucromarket/web
+ Test Files  9 passed (9)
+      Tests  193 passed (193)
+csp-estatica: 4 páginas, 4 hashes
+
+$ pnpm test:e2e
+  10 skipped          # celular-390 na us1-lucro (fica para a US8)
+  32 passed (7.9s)    # 14 em celular, 14 em computador, 4 em celular-390
+
+$ node scripts/check-boundaries.mjs
+check-boundaries: 10 pacote(s) verificado(s), nenhuma violação.
+
+$ pnpm exec prettier --check "apps/lucromarket/web/**/*.{ts,tsx}" …
+All matched files use Prettier code style!
+```
+
+JS inicial (scripts de `out/index.html`, `gzip -9`): 7 arquivos, **190.884 bytes
+(186 KB)**, dentro da meta de 200 KB (research §20).
+
+**Pré-verificação visual pelo agente** (MCP `chrome-devtools`, build estático, tema claro,
+1440 px e janela mínima do Chrome, ~428 px; os 320 px ficam com os E2E): página com o
+exemplo como na referência (cabeçalho, abertura, três cartões, painel verde com R$ 28,83 e
+"22,2% de margem", composição, equilíbrio R$ 92,95, nota). Ajuste feito: título da
+abertura em duas linhas no computador (largura do bloco 46 → 58 rem). Observações para a
+T040/T055: (1) campos sem ajuda deixam um espaço vazio abaixo da caixa (linhas vazias do
+subgrid); (2) no console, um 404 de recurso ausente (provavelmente o `favicon.ico`, que entra na T053; não conferido); (3) sem o botão
+"Calcular lucro" (diferença deliberada).

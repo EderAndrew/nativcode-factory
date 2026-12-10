@@ -1,0 +1,166 @@
+"use client";
+
+import {
+  ROTULOS_MARKETPLACE,
+  type Cenario,
+  type IndiceCenario,
+  type Marketplace,
+} from "../../domain/tipos";
+import { IconeCaixa, IconeLoja, IconeRecibo } from "../icones";
+import { Label } from "../ui/label";
+import { Select } from "../ui/select";
+import { CampoNumerico, type EventosCampo } from "./campo-numerico";
+import { idCenario, type CampoNumericoId } from "./campos";
+import { Cartao, GradeCampos } from "./cartao";
+
+// Cartões do modo "Quanto eu lucro" (contracts/ui.md, "Campos"; referência visual):
+// "Marketplace e preço", "Taxas da venda" e "Custos por unidade".
+
+export type Erros = Partial<Record<CampoNumericoId, string | null>>;
+
+type PropsComuns = EventosCampo & {
+  erros: Erros;
+};
+
+const OPCOES = Object.entries(ROTULOS_MARKETPLACE) as [Marketplace, string][];
+
+/** Seletor nativo; só um rótulo, sem taxas pré-preenchidas (FR-010, FR-011). */
+export function SeletorMarketplace({
+  indice,
+  valor,
+  onEscolher,
+}: {
+  indice: IndiceCenario;
+  valor: Marketplace;
+  onEscolher: (indice: IndiceCenario, valor: Marketplace) => void;
+}) {
+  const id = idCenario("marketplace", indice);
+  return (
+    <div className="row-span-4 grid min-w-0 grid-rows-subgrid gap-y-1.5">
+      <Label htmlFor={id} className="self-end">
+        Marketplace
+      </Label>
+      <Select
+        id={id}
+        name={id}
+        value={valor}
+        onChange={(evento) =>
+          onEscolher(indice, evento.target.value as Marketplace)
+        }
+      >
+        {OPCOES.map(([chave, rotulo]) => (
+          <option key={chave} value={chave}>
+            {rotulo}
+          </option>
+        ))}
+      </Select>
+    </div>
+  );
+}
+
+export function CartaoMarketplacePreco({
+  marketplace,
+  precoVenda,
+  erros,
+  onEscolher,
+  ...eventos
+}: PropsComuns & {
+  marketplace: Marketplace;
+  precoVenda: string;
+  onEscolher: (indice: IndiceCenario, valor: Marketplace) => void;
+}) {
+  return (
+    <Cartao
+      id="cartao-marketplace"
+      titulo="Marketplace e preço"
+      icone={<IconeLoja />}
+      nota="Também para Shopee, Amazon, Magalu e TikTok Shop."
+    >
+      <GradeCampos className="sm:grid-cols-2">
+        <SeletorMarketplace
+          indice={0}
+          valor={marketplace}
+          onEscolher={onEscolher}
+        />
+        <CampoNumerico
+          id="precoVenda"
+          texto={precoVenda}
+          erro={erros.precoVenda ?? null}
+          {...eventos}
+        />
+      </GradeCampos>
+    </Cartao>
+  );
+}
+
+export function CartaoTaxas({
+  cenario,
+  erros,
+  ...eventos
+}: PropsComuns & { cenario: Cenario }) {
+  const campo = (c: "comissao" | "tarifaFixa" | "impostos") => {
+    const id = idCenario(c, 0);
+    return (
+      <CampoNumerico
+        id={id}
+        texto={cenario[c]}
+        erro={erros[id] ?? null}
+        {...eventos}
+      />
+    );
+  };
+  return (
+    <Cartao
+      id="cartao-taxas"
+      titulo="Taxas da venda"
+      icone={<IconeRecibo />}
+      nota="Os percentuais incidem sobre o preço de venda. Confira as taxas do seu anúncio."
+    >
+      <GradeCampos className="sm:grid-cols-3">
+        {campo("comissao")}
+        {campo("tarifaFixa")}
+        {campo("impostos")}
+      </GradeCampos>
+    </Cartao>
+  );
+}
+
+export function CartaoCustos({
+  cenario,
+  custoProduto,
+  erros,
+  ...eventos
+}: PropsComuns & { cenario: Cenario; custoProduto: string }) {
+  const campo = (c: "frete" | "embalagem" | "publicidade" | "outros") => {
+    const id = idCenario(c, 0);
+    return (
+      <CampoNumerico
+        id={id}
+        texto={cenario[c]}
+        erro={erros[id] ?? null}
+        {...eventos}
+      />
+    );
+  };
+  // 2 + 3 colunas no computador (research §16): grade de 6, os dois primeiros com 3.
+  return (
+    <Cartao
+      id="cartao-custos"
+      titulo="Custos por unidade"
+      icone={<IconeCaixa />}
+    >
+      <GradeCampos className="sm:grid-cols-6 sm:[&>*]:col-span-2 sm:[&>*:nth-child(-n+2)]:col-span-3">
+        <CampoNumerico
+          id="custoProduto"
+          texto={custoProduto}
+          erro={erros.custoProduto ?? null}
+          {...eventos}
+        />
+        {campo("frete")}
+        {campo("embalagem")}
+        {campo("publicidade")}
+        {campo("outros")}
+      </GradeCampos>
+    </Cartao>
+  );
+}
