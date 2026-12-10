@@ -212,7 +212,7 @@ dois limites são "o menor preço a partir do qual a condição vale para todo p
   "Não foi possível copiar", limpo depois de 3 s; na falha, `<textarea readonly>` com o
   texto, selecionado e focado. Disponível só com resultado válido (e no exemplo, com o
   aviso de valores ilustrativos no texto).
-- **Texto**: `textoResumo(modo, estado, resultado)` (contracts/ui.md, "Resumo copiável").
+- **Texto**: `textoResumo(estado)` (contracts/ui.md, "Resumo copiável"; contracts/dominio.md, "Resumo").
 
 ## §13 Tema (FR-006)
 

@@ -94,7 +94,8 @@ Invariantes de `ok`: `1000 × lucro ≥ margem × preco`, e para todo preço mai
 taxasPlataforma + impostos) ou `{ numero, marketplace, tipo: "incompleto" | "invalido" }`;
 `classificacao` é `{ tipo: "maior-lucro", numeros: [n] } | { tipo: "empate", numeros } |
 { tipo: "menor-prejuizo", numeros: [n] } | { tipo: "empate-prejuizo", numeros } |
-{ tipo: "pendente", numeros: [cenários a corrigir] }`.
+{ tipo: "pendente", numeros: [cenários a corrigir] } | { tipo: "comuns", estado: "vazio" |
+"invalido" }` (preço de venda ou custo do produto vazio ou inválido).
 
 ### Estado da área de resultado (por modo)
 

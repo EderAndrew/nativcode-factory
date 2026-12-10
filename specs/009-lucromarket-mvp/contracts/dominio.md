@@ -41,13 +41,22 @@ Os 16 Cenários de entrada da spec são a tabela de teste.
 
 ```ts
 calcularLucro(precoCentavos: number, despesas: Despesas): ResultadoLucro
-calcularPreco(custoProduto: number, despesas: Despesas, margemDecimos: number): ResultadoPreco
-equilibrio(despesas: DespesasComProduto): Equilibrio
+calcularPreco(despesas: Despesas, margemDecimos: number): ResultadoPreco
+equilibrio(despesas: Despesas): Equilibrio
+simularLucro(estado: EstadoPagina): Simulacao<ResultadoLucro>
+simularPreco(estado: EstadoPagina): Simulacao<ResultadoPreco>
+// comparar.ts
 compararCenarios(preco: Interpretado, custo: Interpretado, cenarios: CenarioInterpretado[]): Comparacao
+simularComparacao(estado: EstadoPagina): Comparacao
 ```
 
 `Despesas` tem os valores já interpretados (opcionais vazios = 0): produto, tarifa fixa,
-frete, embalagem, publicidade, outros (centavos), comissão e impostos (pontos-base).
+frete, embalagem, publicidade, outros (centavos), comissão e impostos (pontos-base). O
+custo do produto entra em `Despesas.produto` (no modo "preço" também).
+
+`simular*` leem o estado da página e só usam os campos exibidos no modo (research §6):
+`{ tipo: "faltam" }` com obrigatório vazio e nenhum inválido, `{ tipo: "invalido" }` com
+algum campo do modo inválido, `{ tipo: "ok", resultado }` nos demais casos.
 
 ### Regras
 
@@ -73,10 +82,11 @@ impostos` (pontos-base).
 5. **Margem exibida**: `dividirMeioLongeDoZero(lucro × 1000, P)` décimos de ponto.
 6. **Estado**: sinal de `lucro` (RN-013).
 7. **Comparação**: se preço ou custo não forem válidos, todos os cenários ficam
-   `incompleto` ou `invalido` conforme os campos comuns; cada cenário com campo inválido
-   é `invalido`; os demais são `ok`. Classificação só com todos `ok`: maior lucro; se o
-   maior lucro for < 0, `menor-prejuizo`; mais de um cenário com o mesmo valor →
-   `empate` ou `empate-prejuizo`. Com algum não `ok`: `pendente` com os números a corrigir.
+   `incompleto` ou `invalido` conforme os campos comuns, e a classificação é `comuns`
+   (`vazio` ou `invalido`); cada cenário com campo inválido é `invalido`; os demais são
+   `ok`. Classificação só com todos `ok`: maior lucro; se o maior lucro for < 0,
+   `menor-prejuizo`; mais de um cenário com o mesmo valor → `empate` ou
+   `empate-prejuizo`. Com algum não `ok`: `pendente` com os números a corrigir.
 
 ### Garantias testadas
 
@@ -97,17 +107,24 @@ impostos` (pontos-base).
 | `reais(centavos)`      | `R$ 1.234,56`; negativos `−R$ 5,00` (sinal de menos U+2212) |
 | `reaisDespesa(c)`      | `− R$ 68,50` (linhas de despesa da composição)              |
 | `porcentagem(decimos)` | `22,2%`, `−10,0%`, `0,0%`, `−79.930,0%` (milhar com ponto)  |
+| `taxa(pontosBase)`     | `16,00%` (percentuais das linhas do resumo)                 |
 
 Sem `Intl.NumberFormat` para não depender do ICU do navegador nos números (resultado
 idêntico em qualquer motor, NFR-005); separador de milhar `.` montado à mão.
 
 ## Resumo (`resumo.ts`)
 
-`textoResumo(modo, estado, resultado, exemplo)` → `string` | `null` (sem resultado
-válido). Formato em contracts/ui.md, "Resumo copiável".
+`textoResumo(estado)` → `string` | `null` (sem resultado válido no modo atual; na
+comparação, todos os cenários precisam de resultado). Formato em contracts/ui.md,
+"Resumo copiável"; na comparação, uma linha em branco separa os blocos, e cada cenário
+traz também "Total de taxas". Sem preço de equilíbrio, a frase do cartão (contracts/ui.md)
+ocupa a linha inteira. `textoClassificacao(comparacao)` dá a linha de classificação,
+usada também na tela; `pendente` com mais de um número: "Corrija ou complete os
+Cenários 1 e 3 para comparar."; `comuns` inválido: "Corrija os campos indicados para
+comparar.".
 
 ## Sinal (`sinal.ts`)
 
-`deveEnviarSinal({ modo, resultadoValido, exemplo, sinalEnviado })` → `boolean`: `true`
-só com `resultadoValido && !exemplo && !sinalEnviado`. O envio fica em `src/lib/sinal.ts`
-(research §17).
+`deveEnviarSinal({ resultadoValido, exemplo, sinalEnviado })` → `boolean`: `true` só com
+`resultadoValido && !exemplo && !sinalEnviado`. `temResultadoValido(estado)` aplica a
+definição de research §17 ao modo atual. O envio fica em `src/lib/sinal.ts`.

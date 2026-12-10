@@ -1,6 +1,264 @@
 @import "tailwindcss";
 
-/* Base mínima da T007; os tokens de cor, tema e tipografia entram na T023 (research §15). */
+/* Tokens do LucroMarket (research §14–§15; UX-001). Tema pelos guias modern-web-guidance
+   `dark-mode` e `component-specific-light-dark-theme`, no padrão do PrintCost:
+   1. Valores brutos de cada tema (`--*-claro`, `--*-escuro`).
+   2. Tokens com `light-dark()`, que segue o `color-scheme` da raiz.
+   3. Sem `light-dark()` (Baseline 2024): fallback pelo atributo `data-color-scheme` do
+      `<html>` (gravado pelo script de tema, T049).
+   Claro por padrão (research §13): a preferência do sistema não é lida; só a escolha
+   salva do escuro muda o tema.
+   Os painéis do resultado são escuros nos dois temas, por cor própria (`painel-*`).
+   Contraste de cada par: validation.md, T023. */
+:root {
+  --fundo-claro: #f6f8f9;
+  --fundo-escuro: #0d1412;
+  --cartao-claro: #ffffff;
+  --cartao-escuro: #141c19;
+  --texto-claro: #0f172a;
+  --texto-escuro: #e6edea;
+  --texto-suave-claro: #475569;
+  --texto-suave-escuro: #9daaa4;
+  --marca-claro: #2f7a57;
+  --marca-escuro: #6ccb98;
+  --marca-texto-claro: #ffffff;
+  --marca-texto-escuro: #0b2618;
+  --campo-claro: #64748b;
+  --campo-escuro: #6b7a74;
+  --divisoria-claro: #e2e8f0;
+  --divisoria-escuro: #26312c;
+  /* Fundo de hover e de realce discreto (botões secundário e fantasma). */
+  --realce-claro: #eef6f1;
+  --realce-escuro: #1d2a25;
+  --painel-lucro-claro: #24573f;
+  --painel-lucro-escuro: #1c4a35;
+  --painel-prejuizo-claro: #8f2d21;
+  --painel-prejuizo-escuro: #6b2a20;
+  --painel-equilibrio-claro: #334155;
+  --painel-equilibrio-escuro: #334155;
+  --painel-texto-claro: #ffffff;
+  --painel-texto-escuro: #f2fbf6;
+  --selo-fundo-claro: #e3f4e9;
+  --selo-fundo-escuro: #9be0b9;
+  --selo-texto-claro: #1f5a3e;
+  --selo-texto-escuro: #0b2618;
+  --prejuizo-claro: #b42318;
+  --prejuizo-escuro: #f97066;
+  --seg-operacionais-claro: #475569;
+  --seg-operacionais-escuro: #94a3b8;
+  --seg-plataforma-claro: #7c8ba6;
+  --seg-plataforma-escuro: #6b7fa8;
+  --seg-impostos-claro: #a1621a;
+  --seg-impostos-escuro: #e0a458;
+  --seg-lucro-claro: #2f7a57;
+  --seg-lucro-escuro: #6ccb98;
+
+  /* Claro por padrão; o script de tema só põe o atributo quando há escolha salva. Sem
+     JavaScript, a página fica no claro. */
+  color-scheme: light;
+
+  &[data-color-scheme="dark"] {
+    color-scheme: dark;
+  }
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --fundo: light-dark(var(--fundo-claro), var(--fundo-escuro));
+    --cartao: light-dark(var(--cartao-claro), var(--cartao-escuro));
+    --texto: light-dark(var(--texto-claro), var(--texto-escuro));
+    --texto-suave: light-dark(
+      var(--texto-suave-claro),
+      var(--texto-suave-escuro)
+    );
+    --marca: light-dark(var(--marca-claro), var(--marca-escuro));
+    --marca-texto: light-dark(
+      var(--marca-texto-claro),
+      var(--marca-texto-escuro)
+    );
+    --campo: light-dark(var(--campo-claro), var(--campo-escuro));
+    --divisoria: light-dark(var(--divisoria-claro), var(--divisoria-escuro));
+    --realce: light-dark(var(--realce-claro), var(--realce-escuro));
+    --painel-lucro: light-dark(
+      var(--painel-lucro-claro),
+      var(--painel-lucro-escuro)
+    );
+    --painel-prejuizo: light-dark(
+      var(--painel-prejuizo-claro),
+      var(--painel-prejuizo-escuro)
+    );
+    --painel-equilibrio: light-dark(
+      var(--painel-equilibrio-claro),
+      var(--painel-equilibrio-escuro)
+    );
+    --painel-texto: light-dark(
+      var(--painel-texto-claro),
+      var(--painel-texto-escuro)
+    );
+    --selo-fundo: light-dark(var(--selo-fundo-claro), var(--selo-fundo-escuro));
+    --selo-texto: light-dark(var(--selo-texto-claro), var(--selo-texto-escuro));
+    --prejuizo: light-dark(var(--prejuizo-claro), var(--prejuizo-escuro));
+    --seg-operacionais: light-dark(
+      var(--seg-operacionais-claro),
+      var(--seg-operacionais-escuro)
+    );
+    --seg-plataforma: light-dark(
+      var(--seg-plataforma-claro),
+      var(--seg-plataforma-escuro)
+    );
+    --seg-impostos: light-dark(
+      var(--seg-impostos-claro),
+      var(--seg-impostos-escuro)
+    );
+    --seg-lucro: light-dark(var(--seg-lucro-claro), var(--seg-lucro-escuro));
+  }
+}
+
+/* Fallback sem `light-dark()`: claro por padrão e o escuro pela escolha salva no `<html>`. */
+@supports not (color: light-dark(white, black)) {
+  :root {
+    --fundo: var(--fundo-claro);
+    --cartao: var(--cartao-claro);
+    --texto: var(--texto-claro);
+    --texto-suave: var(--texto-suave-claro);
+    --marca: var(--marca-claro);
+    --marca-texto: var(--marca-texto-claro);
+    --campo: var(--campo-claro);
+    --divisoria: var(--divisoria-claro);
+    --realce: var(--realce-claro);
+    --painel-lucro: var(--painel-lucro-claro);
+    --painel-prejuizo: var(--painel-prejuizo-claro);
+    --painel-equilibrio: var(--painel-equilibrio-claro);
+    --painel-texto: var(--painel-texto-claro);
+    --selo-fundo: var(--selo-fundo-claro);
+    --selo-texto: var(--selo-texto-claro);
+    --prejuizo: var(--prejuizo-claro);
+    --seg-operacionais: var(--seg-operacionais-claro);
+    --seg-plataforma: var(--seg-plataforma-claro);
+    --seg-impostos: var(--seg-impostos-claro);
+    --seg-lucro: var(--seg-lucro-claro);
+  }
+
+  :root[data-color-scheme="dark"] {
+    --fundo: var(--fundo-escuro);
+    --cartao: var(--cartao-escuro);
+    --texto: var(--texto-escuro);
+    --texto-suave: var(--texto-suave-escuro);
+    --marca: var(--marca-escuro);
+    --marca-texto: var(--marca-texto-escuro);
+    --campo: var(--campo-escuro);
+    --divisoria: var(--divisoria-escuro);
+    --realce: var(--realce-escuro);
+    --painel-lucro: var(--painel-lucro-escuro);
+    --painel-prejuizo: var(--painel-prejuizo-escuro);
+    --painel-equilibrio: var(--painel-equilibrio-escuro);
+    --painel-texto: var(--painel-texto-escuro);
+    --selo-fundo: var(--selo-fundo-escuro);
+    --selo-texto: var(--selo-texto-escuro);
+    --prejuizo: var(--prejuizo-escuro);
+    --seg-operacionais: var(--seg-operacionais-escuro);
+    --seg-plataforma: var(--seg-plataforma-escuro);
+    --seg-impostos: var(--seg-impostos-escuro);
+    --seg-lucro: var(--seg-lucro-escuro);
+  }
+}
+
+/* Utilitários do Tailwind sobre os tokens (`bg-cartao`, `text-texto-suave`…). `inline`
+   mantém a referência à variável, para o `light-dark()` continuar resolvendo.
+   Escala do corpo em três tamanhos (research §14, `gemini-frontend-design`): `text-base`
+   (texto), `text-sm` (rótulo) e `text-nota` (13 px, nunca menor); o título da abertura
+   (`text-titulo`) e o valor do cartão principal (`text-valor`) ficam fora da conta. */
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --color-fundo: var(--fundo);
+  --color-cartao: var(--cartao);
+  --color-texto: var(--texto);
+  --color-texto-suave: var(--texto-suave);
+  --color-marca: var(--marca);
+  --color-marca-texto: var(--marca-texto);
+  --color-campo: var(--campo);
+  --color-divisoria: var(--divisoria);
+  --color-realce: var(--realce);
+  --color-painel-lucro: var(--painel-lucro);
+  --color-painel-prejuizo: var(--painel-prejuizo);
+  --color-painel-equilibrio: var(--painel-equilibrio);
+  --color-painel-texto: var(--painel-texto);
+  --color-selo-fundo: var(--selo-fundo);
+  --color-selo-texto: var(--selo-texto);
+  --color-prejuizo: var(--prejuizo);
+  --color-seg-operacionais: var(--seg-operacionais);
+  --color-seg-plataforma: var(--seg-plataforma);
+  --color-seg-impostos: var(--seg-impostos);
+  --color-seg-lucro: var(--seg-lucro);
+  --radius-cartao: 12px;
+  --radius-campo: 8px;
+  --text-nota: 0.8125rem;
+  --text-nota--line-height: 1.25rem;
+  --text-titulo: clamp(2.25rem, 6vw, 3.75rem);
+  --text-titulo--line-height: 1.05;
+  --text-titulo--letter-spacing: -0.03em;
+  --text-titulo--font-weight: 800;
+  --text-valor: clamp(2.25rem, 5vw, 3rem);
+  --text-valor--line-height: 1.1;
+  --text-valor--letter-spacing: -0.02em;
+  --text-valor--font-weight: 800;
+  --ease-saida: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Cor de destaque dos controles nativos (rádios do modo) pelos guias `dark-mode` e
+   `brand-consistent-forms`: aprimoramento progressivo; sem suporte, o navegador usa as
+   cores dele, com o mesmo comportamento. A marca tem 5,20:1 (claro) e 8,79:1 (escuro)
+   sobre o cartão, acima dos 3:1 pedidos. */
+html {
+  background-color: var(--fundo);
+  color: var(--texto);
+  accent-color: var(--marca);
+  /* Palavras longas quebram em vez de alargar a página (WCAG 1.4.10). */
+  overflow-wrap: break-word;
+}
+
+/* Tipografia (guias `typography` e `visually-stable-font-fallbacks`). */
+body {
+  line-height: 1.5;
+  font-size-adjust: from-font;
+}
+
+/* Números alinhados nos valores e nos campos (research §14). */
+input,
+output,
+.numeros {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Foco visível: anel de 2 px na marca com afastamento de 2 px (≥ 3:1 nos dois temas,
+   research §15). Sobre os painéis escuros do resultado, o anel é claro. */
+:focus-visible {
+  outline: 2px solid var(--marca);
+  outline-offset: 2px;
+}
+
+.painel :focus-visible {
+  outline-color: var(--painel-texto);
+}
+
+::selection {
+  background-color: var(--marca);
+  color: var(--marca-texto);
+}
+
+/* Movimento (research §14): só transições curtas de cor e `transform`, 160 ms; nenhuma
+   com `prefers-reduced-motion: reduce`. Os componentes declaram as propriedades; aqui
+   ficam a duração e a curva comuns. */
+.transicao {
+  transition-duration: 160ms;
+  transition-timing-function: var(--ease-saida);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
 }

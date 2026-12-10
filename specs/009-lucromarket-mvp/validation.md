@@ -156,3 +156,184 @@ check-boundaries: 10 pacote(s) verificado(s), nenhuma violação.
 files found, exiting with code 1"). Como no PrintCost, não foi acrescentado
 `passWithNoTests`: uma pasta sem testes deve falhar. Os testes do domínio entram na
 Phase 2 (T008–T014), e a partir dela o `test` passa a ser exigido verde.
+
+## Phase 2: Foundational (domínio e base visual)
+
+### T008–T014 — Testes do domínio, escritos antes do código
+
+Arquivos em `apps/lucromarket/web/src/domain/`: `inteiros`, `entrada`, `calcular`,
+`comparar`, `formatar`, `resumo`, `sinal` e `exemplo` (`.test.ts`). Antes da implementação,
+os oito arquivos falhavam porque os módulos não existiam:
+
+```text
+$ pnpm --filter @nativcode/lucromarket-web exec vitest run
+ FAIL  src/domain/calcular.test.ts [ src/domain/calcular.test.ts ]
+ … (os oito arquivos)
+ Test Files  8 failed (8)
+      Tests  no tests
+```
+
+O que cobrem:
+
+- **Entrada**: os 16 Cenários de entrada da spec como tabela; cada código de erro na ordem
+  do contrato; limites em ±1 na última casa (R$ 1.000.000,00 e 1.000.000,01; 99,99% e
+  100%; margem 99,9 e 99,95); o texto do cenário não é alterado ao interpretar.
+- **Cálculo**: os 12 cenários de lucro e preço (REF, A, B, F, G, G2, H, C, C0, D, I, J)
+  valor a valor, e as garantias 2 a 6 do contrato:
+  - a composição fecha ao centavo em 10.000 entradas;
+  - o equilíbrio e o preço sugerido batem com a força bruta "menor P a partir do qual"
+    numa janela de ±30.000 centavos, em 10.000 entradas cada, com semente fixa;
+  - a margem exibida é ≥ a desejada;
+  - com margem 0%, o preço sugerido é igual ao equilíbrio;
+  - nenhum valor inseguro nas 1.024 combinações dos limites de cada campo;
+  - todos os campos no máximo.
+- **Comparação** (garantia 7): os Cenários E, E2 e E3, o empate dos três, o empate no
+  menor prejuízo, lucro zero contra prejuízo, cenário inválido (`pendente`), campos comuns
+  vazios ou inválidos e marketplace repetido.
+- **Formatação**: milhar com ponto, sinal de menos U+2212, `−79.930,0%`.
+- **Resumo**: os textos de REF (exemplo), A, B, F, H, G, G2, C, E e E3; `null` sem
+  resultado válido; um campo inválido de outro modo não bloqueia o resumo.
+- **Sinal e exemplo**: `deveEnviarSinal` só com resultado válido, fora do exemplo e sem
+  envio anterior; "resultado válido" por modo; o estado inicial reproduz o Cenário REF.
+
+A força bruta começou levando cerca de 9 s por teste (`%` de ponto flutuante em
+3 × 10⁸ iterações) e estourava o limite de 5 s do Vitest. Ela passou a atualizar o
+quociente e o resto a cada centavo, sem `%`, e caiu para cerca de 0,6 s. É a mesma
+verificação, só mais rápida.
+
+### T015–T022 — Implementação
+
+`tipos.ts`, `inteiros.ts` (quociente e resto; recusa argumento não inteiro ou inseguro),
+`entrada.ts`, `formatar.ts` (sem `Intl`), `calcular.ts` (busca "a partir do qual" com a
+cota inferior antes da busca), `comparar.ts`, `resumo.ts`, `sinal.ts` e `exemplo.ts`.
+
+Diferenças de assinatura em relação ao plano. `contracts/dominio.md`, `data-model.md` e
+research §12 foram atualizados para refletir o código:
+
+- `calcularPreco(despesas, margem)` e `equilibrio(despesas)` recebem o custo do produto
+  dentro de `Despesas`.
+- `simularLucro`, `simularPreco` e `simularComparacao` leem o estado e usam só os campos
+  do modo (research §6). Ficam em `calcular.ts` e `comparar.ts`.
+- `textoResumo(estado)` calcula o próprio resultado.
+- `textoClassificacao` e `fraseSemEquilibrio` são reaproveitados pela tela.
+- A classificação ganhou `{ tipo: "comuns", estado: "vazio" | "invalido" }`, para a tela
+  distinguir "Informe o preço de venda e o custo do produto" de um campo comum inválido.
+- `formatar.ts` ganhou `taxa(pontosBase)` ("16,00%"), usada no resumo.
+
+Decisões de texto onde o contrato não detalhava:
+
+- No resumo, sem preço de equilíbrio, a frase do cartão ocupa a linha inteira.
+- Na comparação, cada bloco traz "Total de taxas", e uma linha em branco separa os
+  blocos.
+- `pendente` com mais de um cenário: "Corrija ou complete os Cenários 1 e 3 para
+  comparar.".
+- O marketplace aparece entre parênteses também no empate.
+
+```text
+$ pnpm --filter @nativcode/lucromarket-web exec vitest run
+ Test Files  8 passed (8)
+      Tests  177 passed (177)
+   Duration  1.79s
+
+testes por arquivo: calcular 18, comparar 13, entrada 55, exemplo 3, formatar 27,
+inteiros 37, resumo 16, sinal 8
+```
+
+**Tempo da busca no Node (T019)**, Node v24.23.0, máquina local, `performance.now()`:
+
+| Medida                                                                                          | Tempo   |
+| ----------------------------------------------------------------------------------------------- | ------- |
+| Equilíbrio no pior caso (comissão 99,99%, custo R$ 100,00 → PE R$ 999.950,01), primeira chamada | 3,85 ms |
+| O mesmo, média de 100 chamadas depois do aquecimento                                            | 0,87 ms |
+| 10.000 cálculos de lucro (`calcularLucro`, dados do REF, preços variando)                       | 3,71 ms |
+
+O pior caso fica bem abaixo da meta de atualização (≤ 100 ms com CPU 4×). A medição no
+navegador entra na T054.
+
+### T023 — Tokens
+
+`src/app/globals.css` define:
+
+- os tokens de research §15 com `light-dark()` e o fallback por `data-color-scheme`;
+- `color-scheme` na raiz, claro por padrão, e `accent-color` na marca;
+- foco com anel de 2 px na marca, claro sobre os painéis;
+- `tabular-nums` nos campos e valores;
+- a escala do corpo em três tamanhos (`text-base`, `text-sm`, `text-nota` de 13 px) e,
+  fora da conta, `text-titulo` (`clamp(2.25rem, 6vw, 3.75rem)`, peso 800, −0,03 em) e
+  `text-valor`;
+- a classe `.transicao` (160 ms, `cubic-bezier(0.22, 1, 0.36, 1)`), desligada com
+  `prefers-reduced-motion: reduce`.
+
+Guias consultados na modern-web-guidance (versão `2026_11_26-0b45137d`): `dark-mode`,
+`branded-select-styling`, `forms` e `icons`. Por isso o `<select>` ficou nativo:
+`appearance: base-select` seria só um aprimoramento, e a lista do sistema basta para
+seis opções.
+
+Token novo em relação a research §15: `realce` (`#EEF6F1` / `#1D2A25`), o fundo de hover
+dos botões secundário e fantasma. O texto do painel no escuro é `#F2FBF6` também no
+painel de equilíbrio (10,35:1 → 9,81:1).
+
+Contraste WCAG 2.x recalculado para cada par usado, com um script local (fora do
+repositório) que aplica a fórmula de luminância relativa da WCAG:
+
+| Par                                            | Mínimo | Claro | Escuro |
+| ---------------------------------------------- | ------ | ----- | ------ |
+| texto sobre cartão                             | 4,5:1  | 17,85 | 14,60  |
+| texto sobre fundo                              | 4,5:1  | 16,76 | 15,69  |
+| texto sobre realce (hover)                     | 4,5:1  | 16,23 | 12,53  |
+| texto-suave sobre cartão                       | 4,5:1  | 7,58  | 7,21   |
+| texto-suave sobre fundo                        | 4,5:1  | 7,11  | 7,74   |
+| marca sobre cartão (links, ícones)             | 4,5:1  | 5,20  | 8,79   |
+| marca sobre fundo                              | 4,5:1  | 4,88  | 9,44   |
+| marca sobre realce                             | 4,5:1  | 4,72  | 7,54   |
+| marca-texto sobre marca (botão primário)       | 4,5:1  | 5,20  | 8,15   |
+| borda de campo sobre cartão                    | 3:1    | 4,76  | 3,85   |
+| prejuízo (texto) sobre cartão                  | 4,5:1  | 6,57  | 6,23   |
+| texto do painel sobre painel-lucro             | 4,5:1  | 8,37  | 9,57   |
+| texto do painel sobre painel-prejuízo          | 4,5:1  | 8,19  | 10,07  |
+| texto do painel sobre painel-equilíbrio        | 4,5:1  | 10,35 | 9,81   |
+| selo: texto sobre fundo do selo                | 4,5:1  | 7,10  | 10,54  |
+| selo (fundo) sobre painel-lucro                | 3:1    | 7,32  | 6,61   |
+| selo (fundo) sobre painel-prejuízo             | 3:1    | 7,17  | 6,96   |
+| selo (fundo) sobre painel-equilíbrio           | 3:1    | 9,06  | 6,78   |
+| anel de foco (marca) sobre cartão              | 3:1    | 5,20  | 8,79   |
+| anel de foco (painel-texto) sobre painel-lucro | 3:1    | 8,37  | 9,57   |
+| segmento operacionais sobre cartão             | 3:1    | 7,58  | 6,77   |
+| segmento plataforma sobre cartão               | 3:1    | 3,44  | 4,32   |
+| segmento impostos sobre cartão                 | 3:1    | 4,91  | 7,95   |
+| segmento lucro sobre cartão                    | 3:1    | 5,20  | 8,79   |
+
+Nenhum par abaixo do mínimo. O axe confere de novo nos dois temas a partir da US1.
+
+### T024 — Componentes base
+
+- `src/components/ui/`, no padrão shadcn/ui e sem Radix:
+  - `button.tsx`, com as variantes primária, secundária e fantasma e o tamanho ícone, em
+    44 px;
+  - `input.tsx`, campo de texto com `inputmode="decimal"`, a unidade "R$" ou "%" dentro
+    do campo e um `id` para o `aria-describedby`;
+  - `label.tsx`;
+  - `select.tsx`, nativo, com a seta desenhada por cima.
+- `src/lib/utils.ts` (`cn`).
+- `src/components/icones.tsx`: loja, recibo, caixa, tendência, alvo, desfazer,
+  informação, copiar e a seta do seletor, com a licença ISC do Lucide no topo.
+- `src/components/marca.tsx`: quadrado verde arredondado com a linha de tendência,
+  nas cores dos tokens.
+
+Os componentes ainda não são usados pela página; entram na US1 (T028–T031).
+
+### T025 — Verificação da fase
+
+```text
+$ pnpm exec turbo run lint typecheck test build --filter=@nativcode/lucromarket-web
+@nativcode/lucromarket-web:test:  Test Files  8 passed (8)
+@nativcode/lucromarket-web:build: $ next build && csp-estatica out --form-action none
+@nativcode/lucromarket-web:build: csp-estatica: 4 páginas, 4 hashes
+ Tasks:    4 successful, 4 total
+
+$ node scripts/check-boundaries.mjs
+check-boundaries: 10 pacote(s) verificado(s), nenhuma violação.
+```
+
+A partir daqui o `test` do app é exigido verde. A nota da T007 sobre o Vitest sem testes
+deixou de valer.
