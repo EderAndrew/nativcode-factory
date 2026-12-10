@@ -122,8 +122,8 @@ depender de cor.
 **Independent Test**: exemplo inicial contra a referência; Cenário B; teclado e leitor de
 tela (spec US3).
 
-- [ ] T032 [P] [US3] Escrever `apps/lucromarket/web/e2e/us3-composicao.spec.ts`: cenários 1–5 da US3 (lista com Preço de venda, Custos operacionais − R$ 68,50, Taxas da plataforma − R$ 24,78, Impostos − R$ 7,79, Total de despesas R$ 101,07, Lucro líquido R$ 28,83; soma fecha; grupos expansíveis com os itens; barra `aria-hidden`; no prejuízo, marca do preço, hachura e rótulo "Prejuízo"); axe nos estados lucro e prejuízo
-- [ ] T033 [US3] Implementar `apps/lucromarket/web/src/components/resultado/composicao.tsx` (barra em CSS e lista com `<details>` não exclusivos por grupo; research §9; contracts/ui.md, lista da composição; `data-model.md` ResultadoLucro.custosOperacionais, ResultadoLucro.taxasPlataforma, ResultadoLucro.impostos, ResultadoLucro.totalDespesas, ResultadoLucro.lucro, ResultadoLucro.itens); rodar T032 até passar e registrar
+- [x] T032 [P] [US3] Escrever `apps/lucromarket/web/e2e/us3-composicao.spec.ts`: cenários 1–5 da US3 (lista com Preço de venda, Custos operacionais − R$ 68,50, Taxas da plataforma − R$ 24,78, Impostos − R$ 7,79, Total de despesas R$ 101,07, Lucro líquido R$ 28,83; soma fecha; grupos expansíveis com os itens; barra `aria-hidden`; no prejuízo, marca do preço, hachura e rótulo "Prejuízo"); axe nos estados lucro e prejuízo
+- [x] T033 [US3] Implementar `apps/lucromarket/web/src/components/resultado/composicao.tsx` (barra em CSS e lista com `<details>` não exclusivos por grupo; research §9; contracts/ui.md, lista da composição; `data-model.md` ResultadoLucro.custosOperacionais, ResultadoLucro.taxasPlataforma, ResultadoLucro.impostos, ResultadoLucro.totalDespesas, ResultadoLucro.lucro, ResultadoLucro.itens); rodar T032 até passar e registrar
 
 ---
 

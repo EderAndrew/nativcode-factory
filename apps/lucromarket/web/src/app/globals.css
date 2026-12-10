@@ -254,6 +254,17 @@ output,
   transition-timing-function: var(--ease-saida);
 }
 
+/* Hachura do prejuízo na composição (research §9; guia modern-web-guidance
+   `visual-effects`, "Patterns"): listras diagonais da cor do cartão sobre o segmento,
+   para o excedente não depender só de cor (WCAG 1.4.1). */
+.hachura {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    color-mix(in oklab, var(--cartao) 70%, transparent) 0 2px,
+    transparent 0 5px
+  );
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

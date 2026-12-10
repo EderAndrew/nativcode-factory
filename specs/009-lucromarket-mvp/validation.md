@@ -419,3 +419,81 @@ abertura em duas linhas no computador (largura do bloco 46 → 58 rem). Observa�
 T040/T055: (1) campos sem ajuda deixam um espaço vazio abaixo da caixa (linhas vazias do
 subgrid); (2) no console, um 404 de recurso ausente (provavelmente o `favicon.ico`, que entra na T053; não conferido); (3) sem o botão
 "Calcular lucro" (diferença deliberada).
+
+## Phase 4 — User Story 3: composição (T032–T033)
+
+Guias consultados antes da tela (2026-12-10): modern-web-guidance
+`2026_11_26-0b45137d` (`accordion`, `visual-effects`; a ferramenta avisou que existe a
+versão `2026_12_03-43a3eefc` da skill, não atualizada aqui) e `gemini-frontend-design`.
+Aplicado: `<details>` não exclusivos (sem `name`), marcador do `summary` trocado por
+seta que gira (−90° fechado, 0° aberto; transição só em `rotate`, desligada com
+`prefers-reduced-motion`), hachura com `repeating-linear-gradient` e `color-mix(in
+oklab, …)`, barra `aria-hidden` com a lista como texto. Desvio deliberado da guia
+`accordion`: a seta fica **depois** do nome do grupo (a guia prefere antes), para manter
+os quadrados coloridos alinhados com "Lucro líquido", como na referência.
+
+### T032 — Testes primeiro
+
+`e2e/us3-composicao.spec.ts`: cenários 1–5 da US3 (lista e soma ao centavo; grupos
+expansíveis por clique, Enter e Espaço, vários abertos; barra `aria-hidden` com 4
+segmentos proporcionais; prejuízo do Cenário B com marca em 50/55, excedente hachurado e
+rótulo "Prejuízo", grupo zero sem segmento, sem rolagem horizontal; equilíbrio sem
+segmento de lucro); axe nos estados lucro (com grupos abertos) e prejuízo. Vistos falhando
+contra a composição da US1 (só a lista):
+
+```text
+$ pnpm exec playwright test e2e/us3-composicao.spec.ts --project=computador
+  ✘ cenários 1–5 (element(s) not found: .composicao, .composicao-barra, [data-linha])
+  5 failed
+```
+
+### T033 — Implementação
+
+`src/components/resultado/composicao.tsx`: barra em CSS (larguras exatas em porcentagem
+sobre o preço, ou sobre o total de despesas no prejuízo; espaço de 2 px como borda
+transparente, sem alterar a proporção; marca vertical do preço e excedente `.hachura`
+posicionados pela mesma porcentagem; "Preço de venda" acima da marca e "Prejuízo" abaixo
+do excedente); lista `<ul aria-labelledby>` com "Preço de venda", os três grupos em
+`<details>` (itens de contracts/ui.md, zeros como R$ 0,00), "Total de despesas" e "Lucro
+líquido" ou "Prejuízo" (marcador hachurado). Alvos de 44 px no celular (`min-h-11`, 32 px
+a partir de `lg`). `globals.css`: classe `.hachura`.
+
+```text
+$ node -v
+v24.23.0          # com Node 22 o pnpm recusa (engines >=24 <25); rodar `nvm use`
+
+$ pnpm exec playwright test e2e/us3-composicao.spec.ts      # apps/lucromarket/web, após build
+PASS (10) FAIL (0)    # 5 em celular, 5 em computador; celular-390 pulado (US8)
+
+$ pnpm lint && pnpm typecheck && pnpm test && pnpm build
+$ eslint .
+$ tsc --noEmit
+ Test Files  9 passed (9)
+      Tests  193 passed (193)
+csp-estatica: 4 páginas, 4 hashes
+
+$ pnpm exec playwright test                                  # todos os E2E
+  15 skipped
+  42 passed (7.9s)
+
+$ node scripts/check-boundaries.mjs
+check-boundaries: 10 pacote(s) verificado(s), nenhuma violação.
+
+$ pnpm exec prettier --check "apps/lucromarket/web/**/*.{ts,tsx,css,md}"
+All matched files use Prettier code style!
+```
+
+Nota: a primeira checagem do Prettier, pelo filtro `rtk`, resumiu como "formatado" dois
+arquivos que tinham avisos; com `rtk proxy` os avisos apareceram, foram corrigidos com
+`--write` e a checagem acima é a saída sem filtro.
+
+**Pré-verificação visual pelo agente** (MCP `chrome-devtools`, build estático servido por
+`e2e/serve-static.mjs 4178`, tema claro): 1440 px com o exemplo e "Taxas da plataforma"
+aberto, conforme a referência (barra com quatro segmentos, lista com os mesmos valores,
+itens "Comissão (16,00%) − R$ 20,78" e "Tarifa fixa − R$ 4,00"); 320 px com o Cenário B:
+marca do preço perto do fim, excedente hachurado, "Prejuízo" abaixo, linha "Prejuízo
+−R$ 5,00" com marcador hachurado, sem rolagem horizontal. Observações: (1) em 320 px
+"Custos operacionais" e "Taxas da plataforma" quebram em duas linhas e a seta fica ao
+lado da segunda; legível, mas vale olhar na T055; (2) o tema escuro emulado
+(`prefers-color-scheme: dark`) não muda a página nesta etapa — a troca de tema é da T049,
+então o escuro da composição fica para lá.
