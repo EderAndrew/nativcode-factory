@@ -13,6 +13,7 @@ import { flushSync } from "react-dom";
 
 import { simularLucro, simularPreco } from "../domain/calcular";
 import { simularComparacao } from "../domain/comparar";
+import { textoResumo } from "../domain/resumo";
 import { interpretarMargem } from "../domain/entrada";
 import {
   CENARIO_VAZIO,
@@ -50,6 +51,7 @@ import {
   LinhaClassificacao,
   PeCenario,
 } from "./resultado/comparacao";
+import { Copiar } from "./resultado/copiar";
 import { NotaEstimativa } from "./resultado/nota";
 import {
   fraseLucro,
@@ -333,6 +335,10 @@ export function Calculadora() {
       Exemplo
     </p>
   ) : null;
+  // "Copiar resultado" depois da nota (contracts/ui.md, ordem do documento); ausente sem
+  // resultado válido (User Story 5, cenário 7).
+  const resumo = textoResumo(estado);
+  const copiar = resumo === null ? null : <Copiar texto={resumo} />;
   const status = (
     <p id="anuncio-resultado" role="status" className="sr-only">
       {anuncioResultado.texto}
@@ -428,6 +434,7 @@ export function Calculadora() {
           onAcrescentar={acrescentar}
           onRemover={remover}
           selo={selo}
+          copiar={copiar}
           status={status}
         />
       ) : (
@@ -453,6 +460,7 @@ export function Calculadora() {
               exemplo={estado.exemplo}
             />
           )}
+          {copiar}
           {status}
         </section>
       )}
@@ -476,6 +484,7 @@ function AreaComparacao({
   onAcrescentar,
   onRemover,
   selo,
+  copiar,
   status,
 }: {
   estado: EstadoPagina;
@@ -485,6 +494,7 @@ function AreaComparacao({
   onAcrescentar: () => void;
   onRemover: () => void;
   selo: ReactNode;
+  copiar: ReactNode;
   status: ReactNode;
 }) {
   const comparacao = simularComparacao(estado);
@@ -530,6 +540,7 @@ function AreaComparacao({
         </div>
       )}
       <NotaEstimativa exemplo={estado.exemplo} />
+      {copiar}
       {status}
     </section>
   );

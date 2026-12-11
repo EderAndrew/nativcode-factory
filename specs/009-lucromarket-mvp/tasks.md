@@ -184,8 +184,8 @@ teclado (spec US8).
 
 **Independent Test**: copiar em cada modo e colar; simular falha (spec US5).
 
-- [ ] T043 [P] [US5] Escrever `apps/lucromarket/web/e2e/us5-copiar.spec.ts`: cenários 1–8 da US5 (texto de cada modo igual ao de contracts/ui.md com permissão concedida; "Resultado copiado" no `role="status"`; falha com `writeText` rejeitando → mensagem e `<textarea readonly>` selecionado e focado; botão ausente sem resultado válido; exemplo com "Valores ilustrativos")
-- [ ] T044 [US5] Implementar `apps/lucromarket/web/src/lib/copiar.ts` e `apps/lucromarket/web/src/components/resultado/copiar.tsx` (guia `copy-button`; research §12) usando `textoResumo`; rodar T043 até passar e registrar
+- [x] T043 [P] [US5] Escrever `apps/lucromarket/web/e2e/us5-copiar.spec.ts`: cenários 1–8 da US5 (texto de cada modo igual ao de contracts/ui.md com permissão concedida; "Resultado copiado" no `role="status"`; falha com `writeText` rejeitando → mensagem e `<textarea readonly>` selecionado e focado; botão ausente sem resultado válido; exemplo com "Valores ilustrativos")
+- [x] T044 [US5] Implementar `apps/lucromarket/web/src/lib/copiar.ts` e `apps/lucromarket/web/src/components/resultado/copiar.tsx` (guia `copy-button`; research §12) usando `textoResumo`; rodar T043 até passar e registrar
 
 ---
 

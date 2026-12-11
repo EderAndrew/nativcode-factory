@@ -822,3 +822,72 @@ All files formatted correctly
 $ node scripts/check-boundaries.mjs
 check-boundaries: 10 pacote(s) verificado(s), nenhuma violação.
 ```
+
+## Phase 9 — User Story 5: "Copiar o resultado" (T043–T044)
+
+Guias consultados antes da tela (2026-12-11): modern-web-guidance
+`2026_11_26-0b45137d` (`copy-button`: `type="button"` com o texto visível como nome,
+ícone decorativo trocado no sucesso e na falha, `role="status"` fora do botão e igual para
+quem vê e para o leitor de tela, limpo depois de um tempo, botão nunca desabilitado,
+espaço sem quebra na repetição por causa do VoiceOver, Async Clipboard sem `execCommand`
+porque a página é servida em HTTPS). Adaptação: o clique chama a cópia diretamente, sem
+Invoker Commands, porque o texto vem do estado (`textoResumo`) e não de um elemento da
+página. `gemini-frontend-design`: botão secundário, sem destaque que dispute com o
+resultado.
+
+### T043 — Testes primeiro
+
+`e2e/us5-copiar.spec.ts` (projetos `celular` 320 px e `computador`; `celular-390`
+pulado; permissões `clipboard-read` e `clipboard-write`): cenários 1, 4 e 8 (exemplo em
+"Quanto eu lucro" copia exatamente o texto de contracts/ui.md, com "Valores
+ilustrativos"; editado, termina em "Valores estimados"; sem marketplace, a linha sai);
+cenário 2 (Cenário C em "Que preço cobrar", texto exato); cenário 3 (Cenário E na
+comparação, texto exato); cenário 5 (`#mensagem-copia` com `role="status"` fora do botão,
+"Resultado copiado", repetição com espaço sem quebra, botão sempre ativo, mensagem limpa
+depois de 3 s, axe); cenário 6 (`writeText` rejeitando: mensagem de falha e `<textarea
+readonly>` "Resumo do resultado" com o texto, focado e todo selecionado, axe; sem
+`navigator.clipboard`, a mesma falha); cenário 7 (sem botão com resultado inválido ou
+incompleto nos três modos: custo inválido, margem vazia, comissão de 60% com margem de 50%,
+cenário inválido, preço vazio).
+
+Primeira execução, antes da implementação: `PASS (0) FAIL (12)` (sem o botão).
+
+### T044 — Implementação
+
+- `src/lib/copiar.ts`: `copiarTexto` (Async Clipboard; `false` na recusa ou sem a API)
+  e `diferenciarRepeticao`.
+- `src/components/resultado/copiar.tsx`: `Copiar` (botão `secundaria` com ícone de
+  cópia, que vira confirmação ou alerta; status "Resultado copiado" ou "Não foi possível
+  copiar. Selecione o texto abaixo e copie manualmente.", limpo depois de 3 s; na falha,
+  `<textarea readonly>` selecionado e focado).
+- `calculadora.tsx`: `textoResumo(estado)` uma vez por render; o botão entra depois da
+  nota de estimativa nas três áreas de resultado (contracts/ui.md, ordem do documento) e
+  sai quando não há resumo.
+- **Texto da falha**: research §12 diz "Não foi possível copiar"; a mensagem completa
+  acrescenta o que fazer ("Selecione o texto abaixo e copie manualmente."), como no
+  PrintCost (spec 008).
+
+Pré-verificação pelo agente (Playwright, build estático): em 1440 px, "Copiar resultado"
+abaixo da nota, com "Resultado copiado" ao lado e o ícone de confirmação; em 320 px, com
+`navigator.clipboard` ausente, o `<textarea>` recebe o foco e `scrollWidth` continua 320.
+
+```text
+$ pnpm lint && pnpm typecheck && pnpm test     # apps/lucromarket/web, Node 24
+ESLint: No issues found
+$ tsc --noEmit
+      Tests  193 passed (193)
+
+$ pnpm exec turbo run build --filter=@nativcode/lucromarket-web
+csp-estatica: 4 páginas, 4 hashes
+ Tasks:    1 successful, 1 total
+
+$ pnpm exec playwright test e2e/us5-copiar.spec.ts
+PASS (0) FAIL (12)         # antes da implementação
+PASS (12) FAIL (0)         # depois
+
+$ pnpm exec playwright test                    # todos os E2E do LucroMarket
+PASS (112) FAIL (0)
+
+$ pnpm exec prettier --check "apps/lucromarket/web/**/*.{ts,tsx,css}"
+All files formatted correctly
+```
