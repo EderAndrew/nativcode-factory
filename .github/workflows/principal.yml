@@ -31,7 +31,7 @@ on:
       unidade:
         description: unidade publicável
         type: choice
-        options: [todas, site, site-api, precifica, reciboja, orcapro, printcost]
+        options: [todas, site, site-api, precifica, reciboja, orcapro, printcost, lucromarket]
         default: todas
       versao:
         description: commit de 40 caracteres (só para reverter; vazio = versão anterior)
@@ -92,6 +92,7 @@ jobs:
           node infra/ci/empacotar.mjs reciboja apps/reciboja/web/out "$P/reciboja/reciboja.tar.gz"
           node infra/ci/empacotar.mjs orcapro apps/orcapro/web/out "$P/orcapro/orcapro.tar.gz"
           node infra/ci/empacotar.mjs printcost apps/printcost/web/out "$P/printcost/printcost.tar.gz"
+          node infra/ci/empacotar.mjs lucromarket apps/lucromarket/web/out "$P/lucromarket/lucromarket.tar.gz"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pacote-site-api
@@ -126,6 +127,12 @@ jobs:
         with:
           name: pacote-printcost
           path: ${{ runner.temp }}/pacotes/printcost/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pacote-lucromarket
+          path: ${{ runner.temp }}/pacotes/lucromarket/
           if-no-files-found: error
           retention-days: 7
 
@@ -195,7 +202,8 @@ jobs:
       - name: Navegador dos E2E
         run: pnpm --filter "$PACOTE" exec playwright install --with-deps chromium
       - name: E2E
-        # O teste de desempenho do PrintCost fica de fora: roda sozinho no passo seguinte.
+        # Os testes de desempenho do PrintCost e do LucroMarket ficam de fora: rodam sozinhos
+        # nos passos seguintes.
         env:
           E2E_SEM_DESEMPENHO: "1"
         run: pnpm --filter "$PACOTE" test:e2e
@@ -203,6 +211,10 @@ jobs:
         # Com um worker só (SC-006: até 100 ms com CPU 4×).
         if: matrix.app.unidade == 'printcost'
         run: pnpm --filter @nativcode/printcost-web exec playwright test e2e/desempenho.spec.ts --workers=1
+      - name: Desempenho do LucroMarket
+        # Com um worker só (SC-012: até 100 ms com CPU 4×).
+        if: matrix.app.unidade == 'lucromarket'
+        run: pnpm --filter @nativcode/lucromarket-web exec playwright test e2e/desempenho.spec.ts --workers=1
 
   verificar:
     # Sucesso só com checagens e escolha com sucesso e E2E com sucesso, ou pulado por não
@@ -464,6 +476,24 @@ jobs:
       UNIDADE: printcost
     steps: *passos-de-publicacao
 
+  # spec 009 (contracts/publicacao.md): estático, igual ao PrintCost.
+  publicar-lucromarket:
+    needs: verificar
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' ||
+       (github.event_name == 'workflow_dispatch' && inputs.acao == 'publicar' &&
+        (inputs.unidade == 'todas' || inputs.unidade == 'lucromarket')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    concurrency:
+      group: producao-lucromarket
+      cancel-in-progress: false
+    env:
+      UNIDADE: lucromarket
+    steps: *passos-de-publicacao
+
   # Rollback manual: um app por vez, sem verificar nem empacotar (contracts/workflow.md).
   reverter:
     if: github.event_name == 'workflow_dispatch' && inputs.acao == 'reverter' && github.ref == 'refs/heads/main'
@@ -480,8 +510,8 @@ jobs:
       - name: Pedido
         run: |
           case "$UNIDADE" in
-            site | site-api | precifica | reciboja | orcapro | printcost) ;;
-            *) echo "::error::reverter um app por vez: escolha site, site-api, precifica, reciboja, orcapro ou printcost"; exit 1 ;;
+            site | site-api | precifica | reciboja | orcapro | printcost | lucromarket) ;;
+            *) echo "::error::reverter um app por vez: escolha site, site-api, precifica, reciboja, orcapro, printcost ou lucromarket"; exit 1 ;;
           esac
           if [ -n "$VERSAO" ] && ! [[ "$VERSAO" =~ ^[0-9a-f]{40}$ ]]; then
             echo "::error::versao: commit de 40 caracteres hexadecimais minúsculos, ou vazio"

@@ -2,7 +2,7 @@
 // Verificação depois de publicar, de fora do servidor (spec 005, research §12;
 // contracts/cabecalhos.md "Endereços" e "Certificado").
 //
-//   node infra/ci/smoke.mjs <site|site-api|precifica|reciboja|orcapro|printcost>
+//   node infra/ci/smoke.mjs <site|site-api|precifica|reciboja|orcapro|printcost|lucromarket>
 //
 // Confere, para a unidade, status, Content-Type e um texto esperado de cada página, a
 // página 404 do próprio app num endereço inexistente, a saúde do serviço de envio e o
@@ -13,17 +13,18 @@
 // SMOKE_TENTATIVAS (3) tentativas, com SMOKE_INTERVALO_MS (5000) entre elas. Não envia
 // mensagem pelo formulário (FR-013). Só imprime endereços públicos e resultados. Toda
 // requisição leva `User-Agent: nativcode-smoke/1` (spec 006, research §17): o Nginx do
-// ReciboJá, o do OrçaPro e o do PrintCost a marcam como robô e ela não conta como visita.
-// No PrintCost (spec 008) confere também o sinal de cálculo: `GET /uso/calculo` com 204,
-// sem corpo e `no-store`, e `POST` com 405.
+// ReciboJá, o do OrçaPro, o do PrintCost e o do LucroMarket a marcam como robô e ela não
+// conta como visita. No PrintCost (spec 008) e no LucroMarket (spec 009) confere também o
+// sinal de cálculo: `GET /uso/calculo` com 204, sem corpo e `no-store`, e `POST` com 405.
 //
 // SMOKE_FALHAR=<unidade> (variável do ambiente `production`, só para o teste de rollback,
 // quickstart §2): a unidade nomeada procura um texto que não existe e falha.
 //
 // Só para os testes: SMOKE_BASE_SITE, SMOKE_BASE_WWW, SMOKE_BASE_PRECIFICA,
-// SMOKE_BASE_RECIBOJA, SMOKE_BASE_ORCAPRO, SMOKE_BASE_PRINTCOST, SMOKE_BASE_HTTP_SITE,
-// SMOKE_BASE_HTTP_WWW, SMOKE_BASE_HTTP_PRECIFICA, SMOKE_BASE_HTTP_RECIBOJA,
-// SMOKE_BASE_HTTP_ORCAPRO, SMOKE_BASE_HTTP_PRINTCOST (bases dos endereços) e SMOKE_AGORA (relógio, ISO 8601).
+// SMOKE_BASE_RECIBOJA, SMOKE_BASE_ORCAPRO, SMOKE_BASE_PRINTCOST, SMOKE_BASE_LUCROMARKET,
+// SMOKE_BASE_HTTP_SITE, SMOKE_BASE_HTTP_WWW, SMOKE_BASE_HTTP_PRECIFICA, SMOKE_BASE_HTTP_RECIBOJA,
+// SMOKE_BASE_HTTP_ORCAPRO, SMOKE_BASE_HTTP_PRINTCOST, SMOKE_BASE_HTTP_LUCROMARKET (bases dos
+// endereços) e SMOKE_AGORA (relógio, ISO 8601).
 //
 // Códigos: 0 passou; 1 falhou em todas as tentativas; 2 pedido recusado.
 import { randomBytes } from "node:crypto";
@@ -48,12 +49,14 @@ const base = {
   reciboja: process.env.SMOKE_BASE_RECIBOJA || "https://reciboja.nativcode.com.br",
   orcapro: process.env.SMOKE_BASE_ORCAPRO || "https://orcapro.nativcode.com.br",
   printcost: process.env.SMOKE_BASE_PRINTCOST || "https://printcost.nativcode.com.br",
+  lucromarket: process.env.SMOKE_BASE_LUCROMARKET || "https://lucromarket.nativcode.com.br",
   httpSite: process.env.SMOKE_BASE_HTTP_SITE || "http://nativcode.com.br",
   httpWww: process.env.SMOKE_BASE_HTTP_WWW || "http://www.nativcode.com.br",
   httpPrecifica: process.env.SMOKE_BASE_HTTP_PRECIFICA || "http://precifica.nativcode.com.br",
   httpReciboja: process.env.SMOKE_BASE_HTTP_RECIBOJA || "http://reciboja.nativcode.com.br",
   httpOrcapro: process.env.SMOKE_BASE_HTTP_ORCAPRO || "http://orcapro.nativcode.com.br",
   httpPrintcost: process.env.SMOKE_BASE_HTTP_PRINTCOST || "http://printcost.nativcode.com.br",
+  httpLucromarket: process.env.SMOKE_BASE_HTTP_LUCROMARKET || "http://lucromarket.nativcode.com.br",
 };
 
 /** contracts/cabecalhos.md "Cabeçalhos em toda resposta dos dois domínios". */
@@ -151,6 +154,30 @@ const CONFERENCIAS = {
     certificados: [base.printcost],
     redirecionamentos: [{ de: base.httpPrintcost, para: base.printcost }],
   },
+  // spec 009, contracts/publicacao.md "Smoke test": o padrão do PrintCost, com as perguntas
+  // frequentes e as páginas legais.
+  lucromarket: {
+    paginas: [
+      {
+        base: base.lucromarket,
+        caminho: "/",
+        status: 200,
+        tipo: HTML,
+        textos: [
+          "Descubra quanto realmente sobra de cada venda.",
+          '<link rel="canonical" href="https://lucromarket.nativcode.com.br/"',
+        ],
+      },
+      { base: base.lucromarket, caminho: "/perguntas-frequentes/", status: 200, tipo: HTML, textos: ["Perguntas frequentes"] },
+      { base: base.lucromarket, caminho: "/privacidade/", status: 200, tipo: HTML, textos: ["Privacidade"] },
+      { base: base.lucromarket, caminho: "/termos/", status: 200, tipo: HTML, textos: ["Termos de uso"] },
+      // A 404 do app; a 404 genérica do Nginx (ou a de outro app) não tem o nome.
+      { base: base.lucromarket, caminho: inexistente, status: 404, tipo: HTML, textos: ["LucroMarket"] },
+    ],
+    sinais: [{ base: base.lucromarket, caminho: "/uso/calculo" }],
+    certificados: [base.lucromarket],
+    redirecionamentos: [{ de: base.httpLucromarket, para: base.lucromarket }],
+  },
 };
 
 function inteiro(nome, padrao, minimo) {
@@ -163,7 +190,7 @@ function inteiro(nome, padrao, minimo) {
 
 function recusar(mensagem) {
   console.error(`smoke: pedido recusado: ${mensagem}`);
-  console.error("uso: smoke.mjs <site|site-api|precifica|reciboja|orcapro|printcost>");
+  console.error("uso: smoke.mjs <site|site-api|precifica|reciboja|orcapro|printcost|lucromarket>");
   process.exit(2);
 }
 

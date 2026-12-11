@@ -78,6 +78,21 @@ function pacoteWeb(texto = "versao") {
 }
 
 /** Conteúdo mínimo do ReciboJá e do OrçaPro (specs 006 e 007, contracts/publicacao.md). */
+/** Pacote do LucroMarket (spec 009): as páginas legais e as perguntas frequentes. */
+function pacoteLucromarket(texto = "versao") {
+  return tarGz([
+    { nome: "./", pasta: true },
+    { nome: "./index.html", conteudo: `<!doctype html>${texto}` },
+    { nome: "./404.html", conteudo: "<!doctype html>404" },
+    { nome: "./perguntas-frequentes/", pasta: true },
+    { nome: "./perguntas-frequentes/index.html", conteudo: "<!doctype html>perguntas" },
+    { nome: "./privacidade/", pasta: true },
+    { nome: "./privacidade/index.html", conteudo: "<!doctype html>privacidade" },
+    { nome: "./termos/", pasta: true },
+    { nome: "./termos/index.html", conteudo: "<!doctype html>termos" },
+  ]);
+}
+
 function pacoteComPaginasLegais(texto = "versao") {
   return tarGz([
     { nome: "./", pasta: true },
@@ -184,7 +199,7 @@ function ambiente(t) {
   }
 
   const pacotePadrao = (unidade, c) =>
-    unidade === "site-api" ? pacoteApi() : ["reciboja", "orcapro", "printcost"].includes(unidade)
+    unidade === "site-api" ? pacoteApi() : unidade === "lucromarket" ? pacoteLucromarket(c) : ["reciboja", "orcapro", "printcost"].includes(unidade)
         ? pacoteComPaginasLegais(c)
         : pacoteWeb(c);
 
@@ -401,6 +416,64 @@ for (const [descricao, entradas, unidade] of [
   ],
   ["printcost só com index.html (pacote do precifica)", [{ nome: "index.html", conteudo: "x" }], "printcost"],
   ["printcost sem index.html", [{ nome: "404.html", conteudo: "x" }], "printcost"],
+  [
+    "lucromarket só com index.html e 404.html (pacote do printcost)",
+    [
+      { nome: "index.html", conteudo: "x" },
+      { nome: "404.html", conteudo: "x" },
+    ],
+    "lucromarket",
+  ],
+  [
+    "lucromarket sem index.html",
+    [
+      { nome: "404.html", conteudo: "x" },
+      { nome: "perguntas-frequentes/index.html", conteudo: "x" },
+      { nome: "privacidade/index.html", conteudo: "x" },
+      { nome: "termos/index.html", conteudo: "x" },
+    ],
+    "lucromarket",
+  ],
+  [
+    "lucromarket sem 404.html",
+    [
+      { nome: "index.html", conteudo: "x" },
+      { nome: "perguntas-frequentes/index.html", conteudo: "x" },
+      { nome: "privacidade/index.html", conteudo: "x" },
+      { nome: "termos/index.html", conteudo: "x" },
+    ],
+    "lucromarket",
+  ],
+  [
+    "lucromarket sem perguntas-frequentes/index.html",
+    [
+      { nome: "index.html", conteudo: "x" },
+      { nome: "404.html", conteudo: "x" },
+      { nome: "privacidade/index.html", conteudo: "x" },
+      { nome: "termos/index.html", conteudo: "x" },
+    ],
+    "lucromarket",
+  ],
+  [
+    "lucromarket sem privacidade/index.html",
+    [
+      { nome: "index.html", conteudo: "x" },
+      { nome: "404.html", conteudo: "x" },
+      { nome: "perguntas-frequentes/index.html", conteudo: "x" },
+      { nome: "termos/index.html", conteudo: "x" },
+    ],
+    "lucromarket",
+  ],
+  [
+    "lucromarket sem termos/index.html",
+    [
+      { nome: "index.html", conteudo: "x" },
+      { nome: "404.html", conteudo: "x" },
+      { nome: "perguntas-frequentes/index.html", conteudo: "x" },
+      { nome: "privacidade/index.html", conteudo: "x" },
+    ],
+    "lucromarket",
+  ],
   ["site-api sem node_modules", [{ nome: "package.json", conteudo: "{}" }, { nome: "src/servidor.ts", conteudo: "" }], "site-api"],
 ]) {
   test(`receber: ${descricao} → 6, nada gravado`, (t) => {
@@ -646,6 +719,33 @@ test("printcost: unidade aceita; receber, ativar, reverter e estado, sem pm2 nem
   assert.equal(amb.noAr("orcapro"), `releases/${commit(9)}`);
 });
 
+test("lucromarket: unidade aceita; receber, ativar, reverter e estado, sem pm2 nem saúde (spec 009)", (t) => {
+  const amb = ambiente(t);
+  amb.saude.responder(503);
+  amb.publicar("printcost", commit(9));
+  amb.publicar("lucromarket", commit(1));
+  amb.publicar("lucromarket", commit(2));
+  assert.equal(amb.noAr("lucromarket"), `releases/${commit(2)}`);
+  const versao = path.join(amb.raiz, "lucromarket", "releases", commit(2));
+  for (const arquivo of ["index.html", "404.html", "perguntas-frequentes/index.html", "privacidade/index.html", "termos/index.html"]) {
+    assert.ok(fs.statSync(path.join(versao, arquivo)).isFile(), arquivo);
+  }
+
+  const r = amb.rodar(["reverter", "lucromarket"]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(amb.noAr("lucromarket"), `releases/${commit(1)}`);
+  assert.match(amb.historico("lucromarket").at(-1), new RegExp(`^${DATA} reverter lucromarket ${commit(1)} anterior=${commit(2)} ok$`));
+
+  const estado = JSON.parse(amb.rodar(["estado", "lucromarket"]).stdout);
+  assert.deepEqual(Object.keys(estado), ["lucromarket"]);
+  assert.equal(estado.lucromarket.no_ar, commit(1));
+  assert.deepEqual(amb.chamadasPm2(), [], "sem pm2");
+  assert.deepEqual(amb.saude.pedidos(), [], "sem saúde do serviço");
+  // As outras unidades não foram tocadas (o PrintCost continua na mesma versão).
+  for (const outra of ["site", "site-api", "precifica", "reciboja", "orcapro"]) assert.equal(amb.noAr(outra), null);
+  assert.equal(amb.noAr("printcost"), `releases/${commit(9)}`);
+});
+
 // ------------------------------------------------------------ reverter (T028) ---
 
 test("reverter sem commit: volta à anterior da última ativação e registra o evento", (t) => {
@@ -809,7 +909,8 @@ test("estado: JSON do contrato, inclusive sem nada publicado", (t) => {
   const vazio = amb.rodar(["estado"]);
   assert.equal(vazio.status, 0, vazio.stderr);
   const inicial = JSON.parse(vazio.stdout);
-  assert.deepEqual(Object.keys(inicial).sort(), ["orcapro", "precifica", "printcost", "reciboja", "site", "site-api"]);
+  assert.deepEqual(Object.keys(inicial).sort(), ["lucromarket", "orcapro", "precifica", "printcost", "reciboja", "site", "site-api"]);
+  assert.deepEqual(inicial.lucromarket, { no_ar: null, desde: null, anterior: null, guardadas: [] });
   assert.deepEqual(inicial.orcapro, { no_ar: null, desde: null, anterior: null, guardadas: [] });
   assert.deepEqual(inicial.printcost, { no_ar: null, desde: null, anterior: null, guardadas: [] });
   assert.deepEqual(inicial.reciboja, { no_ar: null, desde: null, anterior: null, guardadas: [] });

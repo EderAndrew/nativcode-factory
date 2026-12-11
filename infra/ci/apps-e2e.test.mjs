@@ -11,7 +11,7 @@ import os from "node:os";
 import path from "node:path";
 
 const SCRIPT = path.join(import.meta.dirname, "apps-e2e.mjs");
-const TODOS = ["site", "precifica", "reciboja", "orcapro", "printcost"];
+const TODOS = ["site", "precifica", "reciboja", "orcapro", "printcost", "lucromarket"];
 
 const pacote = (name, devDependencies = {}, dependencies = {}) =>
   `${JSON.stringify({ name, private: true, dependencies, devDependencies }, null, 2)}\n`;
@@ -51,6 +51,8 @@ const ESTRUTURA = {
   "apps/orcapro/web/src/page.tsx": "orcapro\n",
   "apps/printcost/web/package.json": pacote("@nativcode/printcost-web", comuns),
   "apps/printcost/web/src/page.tsx": "printcost\n",
+  "apps/lucromarket/web/package.json": pacote("@nativcode/lucromarket-web", comuns),
+  "apps/lucromarket/web/src/page.tsx": "lucromarket\n",
   "packages/shared/eslint-config/package.json": pacote("@nativcode/eslint-config"),
   "packages/shared/typescript-config/package.json": pacote("@nativcode/typescript-config"),
   "packages/shared/csp-estatica/package.json": pacote("@nativcode/shared-csp-estatica", {
@@ -135,12 +137,18 @@ test("sem base (push na main ou pedido manual): todos os apps, com pacote e past
     pacote: "@nativcode/printcost-web",
     pasta: "apps/printcost/web",
   });
+  assert.deepEqual(matriz[5], {
+    unidade: "lucromarket",
+    pacote: "@nativcode/lucromarket-web",
+    pasta: "apps/lucromarket/web",
+  });
   for (const app of matriz) assert.equal(app.pasta, `apps/${app.unidade}/web`);
 });
 
 test("só um app mudou: só ele", (t) => {
   assert.deepEqual(escolhidos(t, { "apps/printcost/web/src/page.tsx": "novo\n" }), ["printcost"]);
   assert.deepEqual(escolhidos(t, { "apps/orcapro/web/src/page.tsx": "novo\n" }), ["orcapro"]);
+  assert.deepEqual(escolhidos(t, { "apps/lucromarket/web/src/page.tsx": "novo\n" }), ["lucromarket"]);
 });
 
 test("site-api mudou: entra o site (os E2E do site sobem o serviço de envio)", (t) => {
@@ -165,6 +173,7 @@ test("só documentação: nenhum app, matriz vazia", (t) => {
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(lerSaida(r.gravado), { matriz: [], vazia: "true" });
   assert.match(r.stdout, /^não: printcost: sem mudança/m);
+  assert.match(r.stdout, /^não: lucromarket: sem mudança/m);
 });
 
 test("pedido inválido: código 2 e nada gravado", (t) => {

@@ -151,12 +151,14 @@ function smoke(unidade, base, env = {}) {
         SMOKE_BASE_RECIBOJA: base,
         SMOKE_BASE_ORCAPRO: base,
         SMOKE_BASE_PRINTCOST: base,
+        SMOKE_BASE_LUCROMARKET: base,
         SMOKE_BASE_HTTP_SITE: baseHttp,
         SMOKE_BASE_HTTP_WWW: baseHttp,
         SMOKE_BASE_HTTP_PRECIFICA: baseHttp,
         SMOKE_BASE_HTTP_RECIBOJA: baseHttp,
         SMOKE_BASE_HTTP_ORCAPRO: baseHttp,
         SMOKE_BASE_HTTP_PRINTCOST: baseHttp,
+        SMOKE_BASE_HTTP_LUCROMARKET: baseHttp,
         SMOKE_INTERVALO_MS: "10",
         ...env,
       },
@@ -533,6 +535,81 @@ test("SMOKE_FALHAR=printcost: falha só o printcost", async (t) => {
   assert.equal(outra.status, 0, outra.saida);
 });
 
+/** Respostas do LucroMarket que passam no smoke (spec 009, contracts/publicacao.md). */
+const CANONICA_LUCROMARKET = '<link rel="canonical" href="https://lucromarket.nativcode.com.br/"/>';
+const TEXTO_LUCROMARKET = "Descubra quanto realmente sobra de cada venda.";
+const lucromarket = () => ({
+  "/": html(`<title>LucroMarket</title>${CANONICA_LUCROMARKET}<h1>${TEXTO_LUCROMARKET}</h1>`),
+  "/perguntas-frequentes/": html("<title>Perguntas frequentes — LucroMarket</title><h1>Perguntas frequentes</h1>"),
+  "/privacidade/": html("<title>Privacidade — LucroMarket</title><h1>Privacidade</h1>"),
+  "/termos/": html("<title>Termos de uso — LucroMarket</title><h1>Termos de uso</h1>"),
+  "/uso/calculo": (_n, metodo) => sinal(metodo),
+  404: naoEncontrada("<title>Página não encontrada — LucroMarket</title>"),
+});
+
+test("lucromarket: páginas, canônica, 404 do app, sinal (204 e POST 405), estático, 301 e certificado → 0", async (t) => {
+  const { base, pedidos } = await servidor(t, lucromarket());
+  const r = await smoke("lucromarket", base);
+  assert.equal(r.status, 0, r.saida);
+  for (const caminho of ["/", "/perguntas-frequentes/", "/privacidade/", "/termos/", "/uso/calculo", "POST /uso/calculo"]) {
+    assert.ok(pedidos.includes(caminho), caminho);
+  }
+  assert.ok(pedidos.some((p) => p.startsWith("/nao-existe-")));
+  assert.ok(pedidos.some((p) => p.startsWith("/_next/static/")));
+  // Sem fonte de PDF (contracts/publicacao.md).
+  assert.ok(!pedidos.includes("/fontes/Inter-Regular.ttf"));
+  // Só http:// → https:// (sem www).
+  assert.equal(pedidos.filter((p) => p.startsWith("http:/smoke-")).length, 1);
+  assert.equal(pedidos.filter((p) => p.startsWith("/smoke-")).length, 0);
+  assert.match(r.saida, /uso\/calculo 204/);
+  assert.match(r.saida, /certificado/);
+  assert.match(r.saida, /smoke lucromarket: ok/);
+});
+
+for (const [descricao, mudar, esperado] of [
+  ["sem o texto da página inicial", (r) => (r["/"] = html(`<title>LucroMarket</title>${CANONICA_LUCROMARKET}`)), /Descubra quanto realmente sobra de cada venda\./],
+  ["sem a canônica", (r) => (r["/"] = html(`<h1>${TEXTO_LUCROMARKET}</h1>`)), /canonical/],
+  ["sem /perguntas-frequentes/", (r) => delete r["/perguntas-frequentes/"], /perguntas-frequentes/],
+  ["sem /privacidade/", (r) => delete r["/privacidade/"], /privacidade/],
+  ["sem /termos/", (r) => delete r["/termos/"], /termos/],
+  ["/termos/ sem o <h1>", (r) => (r["/termos/"] = html("<title>LucroMarket</title>")), /Termos de uso/],
+  ["404 genérico do Nginx", (r) => delete r["404"], /nao-existe-/],
+  ["404 do PrintCost", (r) => (r["404"] = naoEncontrada("<title>Página não encontrada — PrintCost</title>")), /LucroMarket/],
+  ["sem /uso/calculo (404 do app)", (r) => delete r["/uso/calculo"], /uso\/calculo: status 404, esperado 204/],
+  [
+    "/uso/calculo sem no-store",
+    (r) => (r["/uso/calculo"] = (_n, m) => (m === "GET" ? { status: 204 } : sinal(m))),
+    /uso\/calculo: Cache-Control "no-cache", esperado "no-store"/,
+  ],
+  ["POST /uso/calculo aceito", (r) => (r["/uso/calculo"] = () => sinal("GET")), /POST .*uso\/calculo: status 204, esperado 405/],
+]) {
+  test(`lucromarket: ${descricao} → falha`, async (t) => {
+    const rotas = lucromarket();
+    mudar(rotas);
+    const { base } = await servidor(t, rotas);
+    const r = await smoke("lucromarket", base, { SMOKE_TENTATIVAS: "1" });
+    assert.equal(r.status, 1, r.saida);
+    assert.match(r.saida, esperado);
+  });
+}
+
+test("lucromarket: http:// sem 301 para o mesmo caminho e consulta em https:// → falha", async (t) => {
+  const { base } = await servidor(t, lucromarket(), { redirecionar: () => ({ status: 301, location: "https://localhost/" }) });
+  const r = await smoke("lucromarket", base, { SMOKE_TENTATIVAS: "1" });
+  assert.equal(r.status, 1, r.saida);
+  assert.match(r.saida, /redireciona/);
+});
+
+test("SMOKE_FALHAR=lucromarket: falha só o lucromarket", async (t) => {
+  const { base } = await servidor(t, { ...producao(), ...lucromarket() });
+  const env = { SMOKE_FALHAR: "lucromarket", SMOKE_TENTATIVAS: "1" };
+  const falha = await smoke("lucromarket", base, env);
+  assert.equal(falha.status, 1, falha.saida);
+  assert.match(falha.saida, /SMOKE_FALHAR/);
+  const outra = await smoke("site-api", base, env);
+  assert.equal(outra.status, 0, outra.saida);
+});
+
 test("User-Agent nativcode-smoke/1 em todas as requisições, de todas as unidades", async (t) => {
   for (const [unidade, rotas] of [
     ["site", site()],
@@ -540,6 +617,7 @@ test("User-Agent nativcode-smoke/1 em todas as requisições, de todas as unidad
     ["reciboja", reciboja()],
     ["orcapro", orcapro()],
     ["printcost", printcost()],
+    ["lucromarket", lucromarket()],
   ]) {
     const { base, agentes } = await servidor(t, rotas);
     const r = await smoke(unidade, base);

@@ -66,6 +66,7 @@ mudam a decisão e podem ser feitas diretamente.
 | [0010](0010-orcapro-architecture.md)                | Arquitetura do OrçaPro                     | Aceito | 2026-12-06 |
 | [0011](0011-printcost-architecture.md)              | Arquitetura do PrintCost                   | Aceito | 2026-12-08 |
 | [0012](0012-ci-e2e-per-app.md)                      | E2E em um runner por app e só nos afetados | Aceito | 2026-12-09 |
+| [0013](0013-lucromarket-architecture.md)            | Arquitetura do LucroMarket                 | Aceito | 2026-12-10 |
 
 A arquitetura progressiva (níveis A, B e C) não tem ADR próprio: a decisão já está na
 Constitution, e o README resume e aponta para ela (decisão D2 da spec 001).
