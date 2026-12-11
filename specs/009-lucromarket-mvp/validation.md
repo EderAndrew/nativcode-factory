@@ -980,6 +980,9 @@ ReciboJá fica para uma branch `chore/` a partir da `main`.
 
 ### T047 — Aprovação dos textos (responsável)
 
-Pendente: aprovar os textos de Perguntas frequentes, Privacidade e Termos
-(`src/content/paginas.ts`) e das ajudas dos campos (`src/components/formulario/campos.ts`,
-contracts/ui.md, "Campos").
+**Aprovada pelo responsável em 2026-12-11**, sem alterações: textos de Perguntas
+frequentes, Privacidade e Termos de uso (`src/content/paginas.ts`, commit `5c92811`) e
+ajudas dos campos (`src/components/formulario/campos.ts`, contracts/ui.md, "Campos"),
+revisados no build estático servido em `http://127.0.0.1:4178/`. A aprovação inclui os dois
+pontos acrescentados aos Termos (custos não informados; sem vínculo com os marketplaces) e
+o texto de Privacidade que antecipa o tema escuro e o sinal de cálculo (T049, T051).
