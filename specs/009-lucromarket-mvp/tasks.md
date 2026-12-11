@@ -246,7 +246,7 @@ Seguir a skill `nova-unidade-estatica`.
 **Purpose**: o LucroMarket no portfólio, só depois da verificação em produção (FR-058).
 
 - [x] T067 Depois de T065 e T066 registrados: acrescentar a entrada `lucromarket` em `apps/site/web/src/content/produtos.ts` (research §23), o ícone novo em `IconeProduto` e no componente de ícones do site, e atualizar os testes do site para cinco produtos (carrossel incluído); rodar lint, typecheck, test, build e `test:e2e` do site; registrar em `validation.md`
-- [ ] T068 **(responsável)** Aprovar descrição e benefício do card; fazer o merge; conferir a publicação do `site` (smoke ok, demais unidades "sem mudança") e o link do card em produção; registrar em `validation.md` (SC-015)
+- [x] T068 **(responsável)** Aprovar descrição e benefício do card; fazer o merge; conferir a publicação do `site` (smoke ok, demais unidades "sem mudança") e o link do card em produção; registrar em `validation.md` (SC-015)
 
 ---
 
