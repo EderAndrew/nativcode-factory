@@ -5,12 +5,13 @@ const LINKS = [
   { href: "https://nativcode.com.br/", rotulo: "NativCode" },
 ] as const;
 
+// A página atual fica em negrito e sem sublinhado (não só pela cor, WCAG 1.4.1).
 const LINK =
-  "inline-flex min-h-11 items-center underline underline-offset-4 hover:text-texto";
+  "inline-flex min-h-11 items-center underline underline-offset-4 hover:text-texto aria-[current=page]:font-semibold aria-[current=page]:text-texto aria-[current=page]:no-underline";
 
 /**
- * Rodapé de todas as páginas (contracts/ui.md, "Páginas"). As páginas de texto entram na
- * US7 (T046); `atual` marca o link da página aberta com `aria-current="page"`.
+ * Rodapé de todas as páginas (contracts/ui.md, "Páginas"). `atual` marca o link da página
+ * aberta com `aria-current="page"`.
  */
 export function Rodape({ atual }: { atual?: string }) {
   return (

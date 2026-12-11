@@ -15,11 +15,7 @@ import { simularLucro, simularPreco } from "../domain/calcular";
 import { simularComparacao } from "../domain/comparar";
 import { textoResumo } from "../domain/resumo";
 import { interpretarMargem } from "../domain/entrada";
-import {
-  CENARIO_VAZIO,
-  ESTADO_INICIAL,
-  ESTADO_LIMPO,
-} from "../domain/exemplo";
+import { CENARIO_VAZIO, ESTADO_INICIAL, ESTADO_LIMPO } from "../domain/exemplo";
 import type {
   CampoCenario,
   EstadoPagina,
@@ -354,7 +350,8 @@ export function Calculadora() {
     <div
       className={cn(
         "grid gap-8",
-        !comparar && "lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start",
+        !comparar &&
+          "lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start",
       )}
     >
       <div className={cn("min-w-0", !comparar && "lg:col-span-2")}>
@@ -534,7 +531,11 @@ function AreaComparacao({
       </div>
       {estado.terceiroAtivo ? null : (
         <div>
-          <Button id={ID_ACRESCENTAR} variante="secundaria" onClick={onAcrescentar}>
+          <Button
+            id={ID_ACRESCENTAR}
+            variante="secundaria"
+            onClick={onAcrescentar}
+          >
             Acrescentar cenário
           </Button>
         </div>

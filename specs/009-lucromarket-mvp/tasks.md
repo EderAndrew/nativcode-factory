@@ -196,8 +196,8 @@ teclado (spec US8).
 **Independent Test**: ajudas acessíveis; Perguntas frequentes pelo rodapé com os temas
 obrigatórios (spec US7).
 
-- [ ] T045 [P] [US7] Escrever `apps/lucromarket/web/e2e/paginas.spec.ts`: rodapé com Perguntas frequentes, Privacidade, Termos e NativCode em todas as páginas, `aria-current` na atual; cada página com seu `<h1>`, um único `<h1>`, metadados próprios, axe; Perguntas frequentes cobre os quatro temas da US7, cenário 2, e a explicação do centavo (spec, "Conflitos", item 4); ajudas dos campos presentes e ligadas por `aria-describedby`
-- [ ] T046 [US7] Escrever os textos de Perguntas frequentes, Privacidade (FR-052) e Termos (FR-053) em `apps/lucromarket/web/src/content/paginas.ts` e as páginas `src/app/perguntas-frequentes/page.tsx`, `src/app/privacidade/page.tsx`, `src/app/termos/page.tsx` com `components/pagina-de-texto.tsx`; rodar T045 até passar
+- [x] T045 [P] [US7] Escrever `apps/lucromarket/web/e2e/paginas.spec.ts`: rodapé com Perguntas frequentes, Privacidade, Termos e NativCode em todas as páginas, `aria-current` na atual; cada página com seu `<h1>`, um único `<h1>`, metadados próprios, axe; Perguntas frequentes cobre os quatro temas da US7, cenário 2, e a explicação do centavo (spec, "Conflitos", item 4); ajudas dos campos presentes e ligadas por `aria-describedby`
+- [x] T046 [US7] Escrever os textos de Perguntas frequentes, Privacidade (FR-052) e Termos (FR-053) em `apps/lucromarket/web/src/content/paginas.ts` e as páginas `src/app/perguntas-frequentes/page.tsx`, `src/app/privacidade/page.tsx`, `src/app/termos/page.tsx` com `components/pagina-de-texto.tsx`; rodar T045 até passar
 - [ ] T047 **(responsável)** Aprovar os textos das três páginas e das ajudas dos campos; registrar a aprovação em `validation.md`
 
 ---

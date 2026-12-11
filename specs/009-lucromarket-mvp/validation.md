@@ -891,3 +891,95 @@ PASS (112) FAIL (0)
 $ pnpm exec prettier --check "apps/lucromarket/web/**/*.{ts,tsx,css}"
 All files formatted correctly
 ```
+
+## Phase 10 — User Story 7: termos financeiros e páginas de texto (T045–T047)
+
+Guias consultados antes da tela (CLAUDE.md, "Interface web"): `modern-web-guidance`
+(`navbar`, seção "Indicating the Current Page": `aria-current="page"` como gancho de
+estilo e indicação que não depende só da cor) e `gemini-frontend-design` (páginas de
+conteúdo abrem direto no `<h1>`, sem sobretítulo; prosa de até 65 caracteres; três tamanhos
+de texto no corpo).
+
+### T045 — Testes primeiro
+
+`e2e/paginas.spec.ts` (20 testes × 3 projetos):
+
+- rodapé em `/` e nas três páginas: texto da marca, "Um produto independente da NativCode
+  Factory.", os quatro links com seus `href`, `aria-current="page"` só no link da página
+  aberta (nenhum em `/`); navegação pelo rodapé da calculadora até cada página;
+- cada página: status 200, título "<página> — LucroMarket", `lang="pt-BR"`, um único
+  `<h1>`, descrição própria e diferente das outras, marca do cabeçalho levando a `/`,
+  "Voltar para a calculadora", axe;
+- Perguntas frequentes: uma pergunta `<h2>` por tema da US7, cenário 2 (receita, lucro e
+  margem; comissão e tarifa fixa; preço de equilíbrio; taxas informadas pela pessoa e que
+  mudam), mais a do centavo ("Conflitos", item 4), cada resposta num `<section>` rotulado
+  pela pergunta;
+- Privacidade (FR-052) e Termos (FR-053): os trechos obrigatórios;
+- ajudas dos campos (US7, cenário 1): as sete ajudas do modo lucro e a da margem desejada
+  visíveis e ligadas por `aria-describedby`; embalagem e outros custos só com a unidade;
+  a descrição acessível chega com o foco do teclado.
+
+Antes da implementação: 15 passaram (rodapé em `/` e ajudas, já existentes desde as
+fases anteriores) e 45 falharam (páginas inexistentes).
+
+### T046 — Implementação
+
+- `src/content/paginas.ts`: textos das três páginas (título, descrição, seções), como
+  dados; aguardam a aprovação da T047.
+- `src/components/pagina-de-texto.tsx`: cabeçalho, `<main>` com `<article>` de até 65ch,
+  `<h1>`, cada seção num `<section aria-labelledby>` com `<h2>`, link de volta e rodapé com
+  `atual`; `metadadosDaPagina` dá título e descrição (canônica e Open Graph ficam para a
+  T053).
+- `src/app/perguntas-frequentes/page.tsx`, `privacidade/page.tsx`, `termos/page.tsx`.
+- `src/components/rodape.tsx`: o link atual fica em negrito, na cor do texto e sem
+  sublinhado (não só pela cor, WCAG 1.4.1).
+
+Interpretações (para a revisão do responsável na T047):
+
+- **Exemplo numérico**: a resposta sobre margem usa o exemplo inicial (R$ 129,90 → R$ 28,83,
+  22,2%), já conferido pelos E2E de `inicial.spec.ts`; a de comissão usa 16% de R$ 100,00.
+- **Privacidade antecipa a Phase 11**: o texto descreve o tema escuro guardado e o sinal de
+  cálculo como a spec os define (FR-057, research §13 e §17), que só serão implementados
+  nas T049 e T051. Se a implementação mudar, o texto muda junto.
+- **Termos**: acrescentei dois pontos que a FR-053 não lista, para a pessoa entender o
+  limite da estimativa: custos não informados (devoluções, cupons, parcelamento) ficam de
+  fora, e os nomes dos marketplaces só identificam o canal, sem vínculo (uso nominativo,
+  research §21). Podem sair na aprovação.
+- **Sem acordeão**: as respostas ficam sempre visíveis, como decidiu a research §21.
+
+```text
+$ pnpm lint && pnpm typecheck                   # apps/lucromarket/web, Node 24
+ESLint: No issues found
+$ tsc --noEmit
+
+$ pnpm build
+csp-estatica: 7 páginas, 7 hashes
+
+$ pnpm exec playwright test e2e/paginas.spec.ts
+15 passed (45 falharam)    # antes da implementação
+60 passed (5.0s)           # depois
+
+$ pnpm test
+      Tests  193 passed (193)
+
+$ pnpm exec playwright test                    # todos os E2E do LucroMarket
+PASS (172) FAIL (0)
+
+$ node scripts/check-boundaries.mjs
+check-boundaries: 10 pacote(s) verificado(s), nenhuma violação.
+
+$ pnpm format:check                            # raiz
+[warn] specs/006-reciboja-mvp/validation.md   # de outro produto, fora desta feature
+```
+
+Achado: o `pnpm format:check` da raiz apontava também `calculadora.tsx` e
+`e2e/us4-comparar.spec.ts`, commitados nas Phases 8 e 9 sem formatar (a conferência da
+Phase 9 usou um glob mais estreito). Foram formatados nesta fase, só espaços e quebras de
+linha; lint, typecheck, build e os 172 E2E rodaram de novo depois disso, sem falhas. O aviso do
+ReciboJá fica para uma branch `chore/` a partir da `main`.
+
+### T047 — Aprovação dos textos (responsável)
+
+Pendente: aprovar os textos de Perguntas frequentes, Privacidade e Termos
+(`src/content/paginas.ts`) e das ajudas dos campos (`src/components/formulario/campos.ts`,
+contracts/ui.md, "Campos").

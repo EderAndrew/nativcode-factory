@@ -119,9 +119,9 @@ test('cenário 1: preço e custo comuns num cartão "Produto"; cada cenário com
     page.getByRole("heading", { level: 2, name: "Comparação" }),
   ).toBeVisible();
   const produto = page.getByRole("group", { name: "Produto" });
-  await expect(produto.getByLabel("Preço de venda", { exact: true })).toHaveValue(
-    "129,90",
-  );
+  await expect(
+    produto.getByLabel("Preço de venda", { exact: true }),
+  ).toHaveValue("129,90");
   await expect(
     produto.getByLabel("Custo do produto", { exact: true }),
   ).toHaveValue("48,00");
@@ -344,7 +344,10 @@ test("sem rolagem horizontal com 3 cenários, cenários um abaixo do outro no ce
 }) => {
   await cenarioE(page);
   await page.getByRole("button", { name: "Acrescentar cenário" }).click();
-  await preencherCenario(page, 3, { marketplace: "tiktok-shop", comissao: "x" });
+  await preencherCenario(page, 3, {
+    marketplace: "tiktok-shop",
+    comissao: "x",
+  });
   await campoCenario(page, "Comissão", 3).blur();
 
   const { rolagem, janela } = await page.evaluate(() => ({
