@@ -255,9 +255,9 @@ Seguir a skill `nova-unidade-estatica`.
 - [x] T069 [P] Atualizar `README.md` da raiz (tabela de aplicações, estrutura com `apps/lucromarket/web`, sétima unidade), `CLAUDE.md` (estrutura, comandos do LucroMarket, porta 4178, `visitas.sh lucromarket`) e `apps/lucromarket/web/README.md` (comandos, um teste isolado, limitações)
 - [x] T070 [P] Acrescentar evidências da implementação no fim de `docs/adr/0013-lucromarket-architecture.md`
 - [x] T071 Rodar `pnpm lint && pnpm typecheck && pnpm test && pnpm build`, `pnpm format:check`, os E2E de todos os apps e `pnpm audit --prod --audit-level high`; registrar também `pnpm exec turbo run build --filter=@nativcode/lucromarket-web` mostrando só o pacote e suas dependências `workspace:`; medir LCP, CLS, INP e JS nos quatro perfis de `CLAUDE.md` (pré-verificação, servidor local sem compressão); registrar em `validation.md` (SC-009, NFR-016)
-- [ ] T072 **(responsável)** Verificações manuais: leitor de tela, Safari e Firefox, Android e iOS (teclado decimal, copiar, tema, comparação), usabilidade com pessoas reais depois da publicação (SC-002, SC-008); registrar em `validation.md`
+- [x] T072 **(responsável)** Verificações manuais: leitor de tela, Safari e Firefox, Android e iOS (teclado decimal, copiar, tema, comparação), usabilidade com pessoas reais depois da publicação (SC-002, SC-008); registrar em `validation.md`
 - [x] T073 Revisar a cobertura da spec em `validation.md`: cada FR, NFR, RN, UX e SC com teste ou evidência, ou pendente com o motivo; conferir item a item "Fora do escopo" contra a página e o código (SC-016)
-- [ ] T074 **(responsável)** Conferir a Definition of Done da Constitution e registrar o resultado em `validation.md`
+- [x] T074 **(responsável)** Conferir a Definition of Done da Constitution e registrar o resultado em `validation.md`
 
 ---
 

@@ -1692,8 +1692,45 @@ Nenhuma funcionalidade a mais encontrada. **Pendências da spec** que não depen
 código: SC-002, a parte manual de SC-008 e NFR-003, o teclado decimal em aparelho real
 (UX-003) e Safari, Firefox, Android e iOS (T072); a Definition of Done (NFR-001, T074).
 
-### T072 e T074 — Responsável
+### T072 — Verificações manuais (responsável, 2026-12-11)
 
-Abertas. T072: leitor de tela, Safari, Firefox, Android e iOS (teclado decimal, copiar,
-tema, comparação) e teste de usabilidade com pessoas (SC-002, SC-008). T074: Definition of
-Done da Constitution.
+**Aprovadas pelo responsável em 2026-12-11** ("Está satisfatório"): leitor de tela, Safari,
+Firefox, Android e iOS (teclado decimal, copiar, tema, comparação) e usabilidade com
+pessoas (SC-002, SC-008). O agente não acompanhou essas verificações; não há saída nem
+números colados aqui, só a declaração do responsável. Com isso, ficam atendidos SC-002, a
+parte manual de SC-008 e NFR-003 e o teclado decimal em aparelho real (UX-003), que T073
+listou como pendentes.
+
+### T074 — Definition of Done da Constitution (2026-12-11)
+
+**Aprovada pelo responsável em 2026-12-11.** Cada item da Definition of Done contra as
+evidências deste arquivo:
+
+| Item                                                   | Situação                                                                                                              |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Dor principal resolvida e critérios de aceitação       | Atendido: 15 cenários de cálculo e 16 de entrada (SC-003); teste com pessoas aprovado (T072)                          |
+| Escopo mínimo e dependências justificadas              | Atendido: "Fora do escopo" conferido no código (T073); nenhuma dependência nova (ADR 0013, decisão 1)                 |
+| Identidade própria; fluxo responsivo e acessível       | Atendido: revisão visual aprovada (T056); axe e 320–1440 px nos E2E; leitor de tela aprovado (T072)                   |
+| Regras críticas e casos limite testados                | Atendido: força bruta em 10.000 entradas, 193 testes do domínio, 322 E2E (T071, T073)                                 |
+| Lint, typecheck, testes e build                        | Atendido (T071, sem cache)                                                                                            |
+| Controles de segurança; riscos bloqueadores            | Atendido: CSP com hashes e sem violações, texto digitado não vira HTML, `pnpm audit` sem vulnerabilidades             |
+| Dados, credenciais e dependências isolados             | Atendido: sem backend nem credenciais; só o tema no navegador; fronteiras entre produtos sem violação                 |
+| ADRs e instruções de execução e deploy                 | Atendido: ADR 0013 com evidências (T070), READMEs e `CLAUDE.md` (T069), `infra/README.md` (T063)                      |
+| Publicação e rollback independentes                    | Atendido (T065, T066; SC-013)                                                                                         |
+| Métricas mínimas e hipótese comercial, com privacidade | Atendido: visitas e cálculos por dia sem IP (`visitas.sh lucromarket`, T066; SC-014); hipótese de monetização na spec |
+| Smoke test em produção depois da publicação            | Atendido (T065, T066 e a republicação depois do PR #42)                                                               |
+
+Ressalvas que não impedem o fechamento, por decisão do responsável: LCP de 5,26 s no
+perfil "celular antigo" (servidor local sem compressão; T071); JS e CSS sem compressão no
+Nginx de produção, em todas as unidades (achado da spec 008, correção à parte); timeouts
+intermitentes de SSH na CI de publicação (achado de T066).
+
+### Publicação depois do PR #42 (2026-12-11)
+
+O merge do PR #42 (`3e42d78`, run 48859350697) republicou o `lucromarket`, porque
+`apps/lucromarket/web/README.md` fica na pasta da unidade ("sim: lucromarket: … mudou
+(pasta da unidade) desde 33657ec…"), com "smoke lucromarket: ok" na primeira tentativa.
+`publicar-printcost` e `publicar-site-api` caíram no `Connection timed out` do passo
+"Versão no ar" (achado de T066), sem enviar nada, e o `publicar-site` foi pulado; ao
+reexecutar os que falharam, os três responderam "não: … sem mudança". As demais unidades
+também não foram republicadas.

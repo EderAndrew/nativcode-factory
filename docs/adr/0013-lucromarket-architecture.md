@@ -106,5 +106,7 @@ Nota de evidência; as decisões acima não mudam. Saídas completas em
 - **Achado de CI** (fora destas decisões): timeouts intermitentes de SSH no passo "Versão
   no ar" dos jobs de publicação, resolvidos ao reexecutar; a decisão sobre tentativas ou
   espera maior fica com o responsável (T066).
-- **Pendente** (T072 e T074, responsável): leitor de tela, Safari, Firefox, Android e iOS
-  reais, teste de usabilidade com pessoas (SC-002) e Definition of Done.
+- **Verificações manuais** (T072): leitor de tela, Safari, Firefox, Android e iOS reais e
+  usabilidade com pessoas (SC-002), aprovados pelo responsável em 2026-12-11.
+- **Definition of Done** (T074): aprovada pelo responsável em 2026-12-11, com as ressalvas
+  de desempenho no celular antigo, compressão no Nginx e timeouts de SSH na CI.
