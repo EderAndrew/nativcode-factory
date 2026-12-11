@@ -237,7 +237,7 @@ Seguir a skill `nova-unidade-estatica`.
 - [x] T063 Atualizar `infra/README.md` (seção do LucroMarket com os 12 passos, cada um com fazer, conferir e desfazer; `visitas.sh lucromarket`); registrar em `validation.md`
 - [x] T064 **(responsável)** Preparar o servidor: passos 1–9 de contracts/publicacao.md (levantamento, DNS `A lucromarket` sem `AAAA`, pasta, `publicar.mjs` novo com SHA-256 antes do merge, certificado, pasta de registros, snapshot autorizado e Nginx com `nginx -t`, logrotate, `visitas.sh`); colar as saídas e registrá-las em `validation.md`
 - [x] T065 **(responsável)** Abrir o PR, conferir o `verificar` verde, fazer o merge e a primeira publicação (`workflow_dispatch` com `lucromarket`); conferir `/uso/calculo` → 204 e a linha no registro sem IP; registrar o job e o smoke em `validation.md` (SC-013)
-- [ ] T066 **(responsável)** Rollback de verificação (`reverter lucromarket`, depois `publicar lucromarket`), conferindo que as outras unidades não mudaram; `sudo bash visitas.sh lucromarket 7` sem IP nem valores; levantamento depois; registrar em `validation.md` (SC-013, SC-014)
+- [x] T066 **(responsável)** Rollback de verificação (`reverter lucromarket`, depois `publicar lucromarket`), conferindo que as outras unidades não mudaram; `sudo bash visitas.sh lucromarket 7` sem IP nem valores; levantamento depois; registrar em `validation.md` (SC-013, SC-014)
 
 ---
 
