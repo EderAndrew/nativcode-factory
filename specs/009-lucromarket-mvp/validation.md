@@ -1397,3 +1397,18 @@ gzip), aberto no Chrome pelo MCP `chrome-devtools`.
 **Aprovação**: o responsável viu o card e aprovou a descrição, o benefício e o ícone
 ("Ficou bom. Pode seguir dessa maneira."). Falta conferir a publicação do `site` depois
 do merge e o link em produção (SC-015).
+
+### T068 — Merge e publicação do `site` (2026-12-11)
+
+- **PR #40** (`feat(site): LucroMarket no portfólio`): `checagens`, `e2e (site)` e
+  `verificar` verdes; squash merge como `575fdc7`.
+- **Push na `main`** (run 48849944251): `publicar-site` → "sim: site:
+  apps/site/web/e2e/carrossel.spec.ts mudou (pasta da unidade) desde 537f155…", "smoke
+  site: ok". Demais unidades: "não: … sem mudança" (precifica, site-api, orcapro e
+  printcost desde `537f155`; lucromarket desde `33657ec`). O `publicar-reciboja` caiu no
+  `Connection timed out` do passo "Versão no ar" (achado de T066); reexecutado, deu "não:
+  reciboja: sem mudança desde 537f155…".
+- **Produção** (`https://nativcode.com.br/`, 200): `article#lucromarket`,
+  `data-icone="grafico-alta"`, `aria-label="Acessar LucroMarket, site externo"`, dois
+  links para `https://lucromarket.nativcode.com.br` (card e rodapé) e cinco slides no
+  carrossel. O destino `https://lucromarket.nativcode.com.br/` responde 200 (SC-015).
