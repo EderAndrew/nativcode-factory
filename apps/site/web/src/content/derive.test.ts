@@ -67,13 +67,13 @@ describe("secaoProdutos", () => {
     expect(secaoProdutos([])).toEqual({ estado: "vazia" });
   });
 
-  it("com o registro real (Precifica, spec 005 FR-027; ReciboJá, spec 006 FR-094; OrçaPro, spec 007 FR-069; PrintCost, spec 008 FR-028), lista os quatro na ordem", () => {
+  it("com o registro real (Precifica, spec 005 FR-027; ReciboJá, spec 006 FR-094; OrçaPro, spec 007 FR-069; PrintCost, spec 008 FR-028; LucroMarket, spec 009 FR-058), lista os cinco na ordem", () => {
     const precifica = produtos.find((p) => p.id === "precifica");
     expect(precifica?.situacao).toBe("disponivel");
     expect(precifica?.url).toBe("https://precifica.nativcode.com.br");
     const secao = secaoProdutos(produtos);
     expect(secao.estado === "lista" && secao.produtos.map((p) => p.id)).toEqual(
-      ["precifica", "reciboja", "orcapro", "printcost"],
+      ["precifica", "reciboja", "orcapro", "printcost", "lucromarket"],
     );
   });
 
@@ -132,6 +132,27 @@ describe("secaoProdutos", () => {
     });
     expect(printcost && linkDeAcesso(printcost).texto).toBe(
       "Acessar PrintCost",
+    );
+  });
+
+  it("o LucroMarket no registro real tem os dados de FR-058 (spec 009, research §23)", () => {
+    const lucromarket = produtos.find((p) => p.id === "lucromarket");
+    expect(lucromarket).toEqual({
+      id: "lucromarket",
+      nome: "LucroMarket",
+      categoria: "Marketplace",
+      descricao:
+        "Descubra quanto sobra de cada venda em marketplace, depois de comissões, frete e impostos, de graça e sem cadastro.",
+      beneficio:
+        "Lucro, margem e preço de equilíbrio na hora, e o preço certo para a margem que você quer.",
+      gratuito: true,
+      categoriaAplicacao: "BusinessApplication",
+      url: "https://lucromarket.nativcode.com.br",
+      situacao: "disponivel",
+      identidade: { cor: "#2f7a57", icone: "grafico-alta" },
+    });
+    expect(lucromarket && linkDeAcesso(lucromarket).texto).toBe(
+      "Acessar LucroMarket",
     );
   });
 });
@@ -274,7 +295,7 @@ describe("registro de teste com dois produtos (US7)", () => {
     });
   });
 
-  it("estado real: o Precifica, o ReciboJá, o OrçaPro e o PrintCost em makesOffer e nunca com email (spec 004; spec 005 FR-027; spec 006 FR-094; spec 007 FR-069; spec 008 FR-028)", () => {
+  it("estado real: o Precifica, o ReciboJá, o OrçaPro, o PrintCost e o LucroMarket em makesOffer e nunca com email (spec 004; spec 005 FR-027; spec 006 FR-094; spec 007 FR-069; spec 008 FR-028; spec 009 FR-058)", () => {
     const dados = dadosEstruturados(site, produtos);
     expect(dados).not.toHaveProperty("email");
     expect(dados.makesOffer?.map((o) => o.itemOffered.url)).toEqual([
@@ -282,6 +303,7 @@ describe("registro de teste com dois produtos (US7)", () => {
       "https://reciboja.nativcode.com.br",
       "https://orcapro.nativcode.com.br",
       "https://printcost.nativcode.com.br",
+      "https://lucromarket.nativcode.com.br",
     ]);
   });
 

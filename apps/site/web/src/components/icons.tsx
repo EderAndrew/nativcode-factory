@@ -113,6 +113,16 @@ export function Impressora3dIcon(props: IconProps) {
   );
 }
 
+/** Linha de gráfico em alta com a seta, como o ícone do app (LucroMarket, spec 009 FR-058). */
+export function GraficoAltaIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="m3 17 6-6 4 4 8-8" />
+      <path d="M15 7h6v6" />
+    </Icon>
+  );
+}
+
 export function SetaEsquerdaIcon(props: IconProps) {
   return (
     <Icon {...props}>

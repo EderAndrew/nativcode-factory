@@ -69,7 +69,7 @@ test.describe("<head> de /", () => {
     expect(bytes.readUInt32BE(20)).toBe(630);
   });
 
-  test("JSON-LD válido, sem email, com o Precifica, o ReciboJá, o OrçaPro e o PrintCost em makesOffer", async ({
+  test("JSON-LD válido, sem email, com o Precifica, o ReciboJá, o OrçaPro, o PrintCost e o LucroMarket em makesOffer", async ({
     page,
   }) => {
     const scripts = page.locator('script[type="application/ld+json"]');
@@ -132,6 +132,19 @@ test.describe("<head> de /", () => {
             applicationCategory: "BusinessApplication",
             description:
               "Calcule o custo de uma peça impressa em 3D e descubra por quanto vender, de graça e sem cadastro.",
+          },
+        },
+        {
+          "@type": "Offer",
+          price: "0",
+          priceCurrency: "BRL",
+          itemOffered: {
+            "@type": "WebApplication",
+            name: "LucroMarket",
+            url: "https://lucromarket.nativcode.com.br",
+            applicationCategory: "BusinessApplication",
+            description:
+              "Descubra quanto sobra de cada venda em marketplace, depois de comissões, frete e impostos, de graça e sem cadastro.",
           },
         },
       ],

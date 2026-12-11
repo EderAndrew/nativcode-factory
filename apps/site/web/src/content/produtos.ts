@@ -9,7 +9,7 @@ export type SituacaoProduto =
 
 /** Conjunto fechado de ícones inline; amplie quando houver outro produto. */
 export type IconeProduto =
-  "etiqueta-preco" | "recibo" | "orcamento" | "impressora-3d";
+  "etiqueta-preco" | "recibo" | "orcamento" | "impressora-3d" | "grafico-alta";
 
 export type Produto = {
   /** Único, minúsculas e hífens; chave e `id` do card. */
@@ -96,5 +96,22 @@ export const produtos: readonly Produto[] = [
     // Publicado e verificado em produção em 2026-12-09 (spec 008, T064, T065 e FR-028).
     situacao: "disponivel",
     identidade: { cor: "#0f766e", icone: "impressora-3d" },
+  },
+  {
+    id: "lucromarket",
+    nome: "LucroMarket",
+    categoria: "Marketplace",
+    // Descrição e benefício propostos na spec 009 (research §23), para aprovação do
+    // responsável (T068).
+    descricao:
+      "Descubra quanto sobra de cada venda em marketplace, depois de comissões, frete e impostos, de graça e sem cadastro.",
+    beneficio:
+      "Lucro, margem e preço de equilíbrio na hora, e o preço certo para a margem que você quer.",
+    gratuito: true,
+    categoriaAplicacao: "BusinessApplication",
+    url: "https://lucromarket.nativcode.com.br",
+    // Publicado e verificado em produção em 2026-12-11 (spec 009, T065, T066 e FR-058).
+    situacao: "disponivel",
+    identidade: { cor: "#2f7a57", icone: "grafico-alta" },
   },
 ];

@@ -1329,3 +1329,71 @@ rede antes do VPS. O snapshot do VPS desta fase não está relacionado (foi às 
 primeira falha, às 16:34). Fica para o responsável decidir (com ADR, se mudar a
 publicação): por exemplo, mais tentativas ou espera maior no `ssh` da CI, ou conferir com
 a Hostinger uma proteção de rede contra os IPs dos runners.
+
+## Phase 13 — Site institucional (T067–T068)
+
+### T067 — Card do LucroMarket no registro de produtos (2026-12-11)
+
+Pré-condição cumprida: T065 (primeira publicação) e T066 (rollback de verificação)
+registrados acima (FR-058).
+
+Testes primeiro: com os testes do site atualizados para cinco produtos e o registro ainda
+com quatro, `vitest run` deu `Tests  6 failed | 51 passed (57)` (ordem dos cinco, dados de
+FR-058, `makesOffer`, títulos dos cards, card do LucroMarket e os cinco slides do
+carrossel).
+
+- `apps/site/web/src/content/produtos.ts`: entrada `lucromarket` depois do PrintCost, com
+  os dados de research §23: "LucroMarket", categoria "Marketplace", descrição e benefício
+  propostos (aprovação do responsável em T068), `BusinessApplication`,
+  `https://lucromarket.nativcode.com.br` (a mesma URL do smoke), cor `#2f7a57`, `situacao`
+  `disponivel`. `IconeProduto` ganhou `"grafico-alta"`.
+- `src/components/icons.tsx` e `product-card.tsx`: `GraficoAltaIcon` em SVG inline com
+  `aria-hidden`, no padrão dos outros ícones (a linha em alta com a seta, o mesmo desenho
+  do `icon.svg` do app). Branco sobre `#2f7a57` dá 5,20:1, acima do mínimo de 3:1 para
+  ícones (Modern Web Guidance, `icons`, consultado em 2026-12-11).
+- Testes para cinco produtos: `derive.test.ts` (ordem, dados de FR-058, `makesOffer`),
+  `render.test.tsx` (card completo do LucroMarket, slides "1 de 5" a "5 de 5"),
+  `e2e/us2-produtos.spec.ts` (card e o novo teste "o card e o rodapé levam ao
+  LucroMarket"), `e2e/carrossel.spec.ts` (computador: duas páginas, o próximo leva a
+  "Produtos 3 a 5 de 5"; celular: cinco marcadores, "Produto 5 de 5" e, voltando, "Produto
+  4 de 5"), `e2e/seo.spec.ts` (JSON-LD com cinco ofertas) e o comentário de
+  `e2e/us3-acessar.spec.ts` ("sem cadastro").
+
+Verificação (Node 24.23.0):
+
+```text
+$ pnpm --filter @nativcode/site-web lint        → ok
+$ pnpm --filter @nativcode/site-web typecheck   → ok
+$ pnpm --filter @nativcode/site-web exec vitest run
+ Test Files  5 passed (5)
+      Tests  57 passed (57)
+
+$ pnpm exec turbo run test:e2e --filter=@nativcode/site-web
+@nativcode/site-web:build: csp-estatica: 8 páginas, 9 hashes
+  15 skipped
+  213 passed (29.1s)
+```
+
+Os 15 ignorados são os testes de um só projeto (ex.: carrossel no computador ou no
+celular), como antes.
+
+Fica para T068 (responsável): aprovar a descrição, o benefício e o ícone do card, fazer o
+merge e conferir a publicação do `site` (smoke ok, demais unidades "sem mudança") e o link
+em produção (SC-015).
+
+### T068 — Pré-verificação pelo agente e aprovação do card (2026-12-11)
+
+Alvo: o `out/` do build de T067 servido por `e2e/serve-static.mjs 4174` (local, sem
+gzip), aberto no Chrome pelo MCP `chrome-devtools`.
+
+- **Computador (1440 px, tema escuro)**: o botão "Próximos produtos" leva a OrçaPro,
+  PrintCost e LucroMarket; status "Produtos 3 a 5 de 5". Card com ícone de gráfico em alta
+  sobre o verde, "Marketplace", "Gratuito", descrição, benefício e "Acessar LucroMarket".
+- **Celular (390 px, temas claro e escuro)**: um card por vez, cinco marcadores; o quinto
+  leva ao LucroMarket ("Produto 5 de 5"); sem rolagem horizontal.
+- **Link**: `https://lucromarket.nativcode.com.br/`, `aria-label` "Acessar LucroMarket,
+  site externo", sem `target`. Console sem mensagens.
+
+**Aprovação**: o responsável viu o card e aprovou a descrição, o benefício e o ícone
+("Ficou bom. Pode seguir dessa maneira."). Falta conferir a publicação do `site` depois
+do merge e o link em produção (SC-015).
