@@ -8,13 +8,11 @@ import type { Modo } from "../domain/tipos";
 // borda inferior de 3 px (sombra interna, sem mudar dimensões), além da cor. Se os
 // segmentos não couberem, o grupo rola na horizontal dentro de si (guia `tabs`,
 // estratégia 1), nunca quebra em duas linhas.
-//
-// "Comparar marketplaces" entra com a User Story 4 (T041–T042): até lá, o grupo tem só os
-// dois modos com tela.
 
 const MODOS: readonly { valor: Modo; rotulo: string }[] = [
   { valor: "lucro", rotulo: "Quanto eu lucro" },
   { valor: "preco", rotulo: "Que preço cobrar" },
+  { valor: "comparar", rotulo: "Comparar marketplaces" },
 ];
 
 export function TrocaModo({

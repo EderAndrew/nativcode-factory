@@ -4,8 +4,9 @@ import { areaResultado, campo, verificarAcessibilidade } from "./helpers";
 
 // T039 — User Story 8 (spec): celular (320 e 390 px) e computador (1440 px) nos modos já
 // existentes. Layout de research §16; acessibilidade de contracts/ui.md
-// ("Acessibilidade"). A comparação (cenário 3) e a troca de tema (cenário 5) entram com
-// a US4 e a US7.
+// ("Acessibilidade"). A comparação (cenário 3) é coberta em `us4-comparar.spec.ts` (sem
+// rolagem em 320 px, cenários empilhados no celular e lado a lado no computador); a troca
+// de tema (cenário 5) entra com a US7.
 
 const MODOS = ["Quanto eu lucro", "Que preço cobrar"] as const;
 
@@ -85,6 +86,29 @@ test("cenário 2: uma coluna no celular com o resultado depois do formulário; d
     await expect
       .poll(() => resultado.evaluate((el) => el.getBoundingClientRect().top))
       .toBe(16);
+  }
+});
+
+test("rótulos dos campos alinhados à esquerda do campo nos três modos", async ({
+  page,
+}) => {
+  // Regressão: no celular o campo é uma pilha flex, e um `self-end` no rótulo o levava
+  // para a direita (achado da Phase 8).
+  await page.goto("/");
+  for (const nome of [...MODOS, "Comparar marketplaces"]) {
+    await modo(page, nome).check();
+    const desvios = await page
+      .locator("form label, article label")
+      .evaluateAll((rotulos) =>
+        rotulos.map((l) =>
+          Math.abs(
+            l.getBoundingClientRect().left -
+              l.parentElement!.getBoundingClientRect().left,
+          ),
+        ),
+      );
+    expect(desvios.length).toBeGreaterThan(0);
+    for (const desvio of desvios) expect(desvio).toBeLessThan(1);
   }
 });
 

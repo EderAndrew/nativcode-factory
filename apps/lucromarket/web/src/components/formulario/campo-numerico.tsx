@@ -23,6 +23,8 @@ export type PropsCampo = EventosCampo & {
   texto: string;
   /** Mensagem visível (já filtrada pelo "tocado"); `null` sem erro. */
   erro: string | null;
+  /** Texto oculto que completa o rótulo acessível (", Cenário 2"; contracts/ui.md). */
+  complementoRotulo?: string;
 };
 
 /**
@@ -40,6 +42,7 @@ export function CampoNumerico({
   id,
   texto,
   erro,
+  complementoRotulo,
   onDigitar,
   onSair,
   onPausa,
@@ -56,8 +59,11 @@ export function CampoNumerico({
 
   return (
     <div className={CLASSE_CAMPO}>
-      <Label htmlFor={id} className="self-end">
+      <Label htmlFor={id} className="sm:self-end">
         {def.rotulo}
+        {complementoRotulo ? (
+          <span className="sr-only">{complementoRotulo}</span>
+        ) : null}
       </Label>
       <Input
         id={id}

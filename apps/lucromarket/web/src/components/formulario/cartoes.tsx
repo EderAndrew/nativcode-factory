@@ -30,16 +30,22 @@ export function SeletorMarketplace({
   indice,
   valor,
   onEscolher,
+  complementoRotulo,
 }: {
   indice: IndiceCenario;
   valor: Marketplace;
   onEscolher: (indice: IndiceCenario, valor: Marketplace) => void;
+  /** Texto oculto que completa o rótulo acessível (", Cenário 2"). */
+  complementoRotulo?: string;
 }) {
   const id = idCenario("marketplace", indice);
   return (
     <div className={CLASSE_CAMPO}>
-      <Label htmlFor={id} className="self-end">
+      <Label htmlFor={id} className="sm:self-end">
         Marketplace
+        {complementoRotulo ? (
+          <span className="sr-only">{complementoRotulo}</span>
+        ) : null}
       </Label>
       <Select
         id={id}

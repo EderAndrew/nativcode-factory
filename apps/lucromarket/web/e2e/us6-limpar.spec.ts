@@ -10,7 +10,7 @@ import {
 
 // T037 — User Story 6 (spec): "Limpar" esvazia os modos sem confirmação, mantém tema e
 // modo, leva o foco ao primeiro campo do modo e anuncia "Simulação limpa" (research §8;
-// contracts/ui.md, "Limpar"). O modo de comparação entra na Phase 8.
+// contracts/ui.md, "Limpar"). "Limpar" na comparação está em `us4-comparar.spec.ts`.
 
 const ORIENTACAO_LUCRO =
   "Informe o preço de venda e o custo do produto para ver o resultado.";

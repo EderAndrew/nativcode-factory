@@ -725,3 +725,100 @@ $ pnpm exec playwright test                    # todos os E2E do LucroMarket
 $ pnpm exec prettier --check "apps/lucromarket/web/**/*.{ts,tsx,css,md}"
 All matched files use Prettier code style!
 ```
+
+## Phase 8 — User Story 4: "Comparar marketplaces" (T041–T042)
+
+Guias consultados antes da tela (2026-12-11): modern-web-guidance
+`2026_11_26-0b45137d` (`card`: `<article>` como raiz, `<header>` quando há mais que o
+título, `<footer>` no fim, layout pelo espaço do próprio cartão com `container-type:
+inline-size`). `gemini-frontend-design`: sem recomendação nova; o texto "Maior lucro" /
+"Menor prejuízo" / "Empate" no cartão é estado semântico exigido pela spec (destaque não
+só por cor), não selo decorativo.
+
+### T041 — Testes
+
+`e2e/us4-comparar.spec.ts` (projetos `celular` 320 px e `computador`; `celular-390`
+pulado; qualquer `dialog` falha o teste): cenário 1 (cartão "Produto" com preço e custo
+comuns; dois `<article>` "Cenário N" com rótulos acessíveis "Comissão, Cenário 2" etc.;
+Cenário 1 = exemplo de "Quanto eu lucro", ida e volta entre os modos; campos do 2º
+cenário fora de "Quanto eu lucro"); cenário 2 (Cenário E: "Maior lucro: Cenário 1 (Mercado
+Livre)", pés R$ 40,00 / 40,0% / R$ 20,00 / R$ 60,00 e R$ 38,00 / 38,0% / R$ 22,00 /
+R$ 62,00, destaque em texto, anúncio "Maior lucro: Cenário 1 (Mercado Livre)." depois da
+pausa); cenário 3 (E2, empate sem vencedor); cenário 4 (cenário inválido identificado,
+válido com resultado, sem classificação, erro anunciado como "Comissão, Cenário 2: …";
+sem preço e custo, orientação dos comuns); cenário 5 (E3, "Menor prejuízo: Cenário 2");
+cenário 6 (acrescentar e remover o 3º, foco de research §10, valores descartados);
+cenário 7 (marketplace repetido); "Limpar" na comparação; sem rolagem horizontal com 3
+cenários, empilhados no celular e lado a lado no computador; axe.
+
+O teste foi escrito numa sessão anterior, antes da implementação, mas não há registro de
+uma execução falhando contra a página da Phase 7; a cobertura vale pela execução abaixo.
+
+### T042 — Implementação
+
+- `formulario/cenario.tsx`: `CartaoProduto` (Preço de venda e Custo do produto) e
+  `CartaoCenario` (`<article aria-labelledby>`, `<h3>`, destaque em texto, "Remover
+  Cenário 3", marketplace + sete campos em `@container` com duas colunas a partir de
+  `@md`, resultado no `<footer>`). `campo-numerico.tsx` e `cartoes.tsx` aceitam
+  `complementoRotulo` (", Cenário N" em texto oculto dentro do `<label>`).
+- `resultado/comparacao.tsx`: `destaqueDo`, `fraseComparacao`, `PeCenario` (lucro ou
+  prejuízo, margem, total de taxas, total de despesas; ou o motivo de não haver
+  resultado) e `LinhaClassificacao`.
+- `calculadora.tsx`: transições `acrescentarCenario` e `removerCenario` (3º cenário vazio;
+  remover também descarta os "tocados" dele); `flushSync` + foco no marketplace do
+  Cenário 3 ao acrescentar e em "Acrescentar cenário" ao remover; "Limpar" leva o foco ao
+  primeiro campo do modo ("Preço de venda" na comparação); erros anunciados com o número
+  do cenário; frase do anúncio por modo (`fraseDo`). `modo.tsx`: o terceiro rádio.
+- **Disposição**: na comparação a página tem uma coluna larga: "Dados da venda" (cartão
+  "Produto", no `<form>`), depois a região "Comparação" com a linha de classificação, a
+  grade `repeat(auto-fit, minmax(min(18rem, 100%), 1fr))` com os cenários, "Acrescentar
+  cenário" e a nota. Assim valem ao mesmo tempo a ordem do documento (`<h2>` "Comparação"
+  depois do formulário) e "linha de classificação acima dos cenários" (contracts/ui.md).
+  Os campos dos cenários ficam fora do `<form>` (o formulário não envia nada; Enter não
+  tem efeito em nenhum dos dois casos).
+- **Interpretação** (contracts/ui.md, "`role="status"` do modo"; T042, "linha de
+  classificação com `role="status"`"): o anúncio é o `#anuncio-resultado` da área, com a
+  mesma frase depois de 1.000 ms sem mudança (research §8). A linha visual
+  `#classificacao` não é uma segunda região viva: com as duas, o leitor de tela leria a
+  frase duas vezes, e a linha mudaria a cada tecla. Se o responsável preferir a linha como
+  região viva, a mudança é pequena.
+- **Corrigido** (achado da Phase 7, fora da US4): no celular os rótulos dos campos
+  ficavam alinhados à direita (`self-end` numa pilha flex). Agora `sm:self-end` (só no
+  `subgrid`); novo teste em `us8-dispositivos.spec.ts` confere o rótulo alinhado à
+  esquerda do campo nos três modos. Antes: "Marketplace" em x = 203 px em 320 px.
+- **Achado (para o responsável)**: com o exemplo inicial, o Cenário 2 vem vazio, e campos
+  vazios valem zero (RN da spec); a comparação mostra então "Maior lucro: Cenário 2" com
+  R$ 81,90, sem taxas. As regras estão corretas, mas o primeiro contato com o modo pode
+  confundir. Opções: preencher o Cenário 2 no exemplo (ex.: Shopee) ou tratar um cenário
+  sem nenhum campo como incompleto. Não foi mudado: é decisão de spec.
+
+Pré-verificação pelo agente (Playwright, build estático): em 1440 px, dois cenários lado
+a lado (576 px cada; três colunas com o 3º cenário), "Produto" com duas colunas, destaque
+no cartão com borda e texto; em 320 px, `scrollWidth` 320, cenários empilhados, foco no
+marketplace do Cenário 3 ao acrescentar; o grupo "Modo de cálculo" (472 px) rola dentro de
+si (286 px), como em research §7.
+
+```text
+$ pnpm lint && pnpm typecheck && pnpm test     # apps/lucromarket/web, Node 24
+ESLint: No issues found
+$ tsc --noEmit
+ Test Files  9 passed (9)
+      Tests  193 passed (193)
+
+$ pnpm exec turbo run build --filter=@nativcode/lucromarket-web
+csp-estatica: 4 páginas, 4 hashes
+ Tasks:    1 successful, 1 total
+
+$ pnpm exec playwright test e2e/us4-comparar.spec.ts
+PASS (17) FAIL (1)         # 1ª execução: cenários empilhados no computador
+                           # (`lg:col-span-2` da troca de modo criava 2 colunas)
+PASS (18) FAIL (0)         # depois da correção
+
+$ pnpm exec playwright test                    # todos os E2E do LucroMarket
+PASS (100) FAIL (0)
+
+$ pnpm exec prettier --check "apps/lucromarket/web/**/*.{ts,tsx,css}"
+All files formatted correctly
+$ node scripts/check-boundaries.mjs
+check-boundaries: 10 pacote(s) verificado(s), nenhuma violação.
+```
