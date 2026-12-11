@@ -1294,3 +1294,38 @@ timed out`, mesmo com as 3 tentativas do `ssh`: a conexão não chegou ao VPS (s
   `no-store` e `POST` 405, 301, certificado até 2027-03-11), "smoke lucromarket: ok".
 - Registro: `… GET /uso/calculo 204 1` (o smoke é robô), sem IP (`grep -cE` de IPv4 → 0)
   e sem consulta (`grep -c '?'` → 0).
+
+### T066 — Rollback de verificação e levantamento "depois" (2026-12-11)
+
+Feito pelo agente com autorização do responsável nesta sessão ("depois faça o teste de
+rollback").
+
+- **Segunda versão**: o PR #38 (só documentação, `33657ec`) não republicou nada (as
+  unidades responderam "sem mudança"); `workflow_dispatch` `acao=publicar`,
+  `unidade=lucromarket` (run 48830571133) publicou `33657ec`, com smoke `success`.
+  `estado lucromarket`: no ar `33657ec`, anterior `537f155`, 2 guardadas.
+- **Reverter** (run 48832758066, `acao=reverter`, `unidade=lucromarket`, sem versão):
+  "Antes" `33657ec…`, "Depois" `537f1558…`; "smoke lucromarket: ok". `estado` das outras seis
+  unidades idêntico ao de antes (todas em `537f155`).
+- **Publicar de novo** (run 48833223592, `acao=publicar`, `unidade=lucromarket`):
+  `33657ec` de volta no ar, anterior `537f155`, smoke `success`; as outras seis, idênticas.
+- **Visitas e registro**: `sudo bash visitas.sh lucromarket 7` mostra o cabeçalho e
+  `# data visitas calculos`, sem linhas (só robôs até agora). Nos registros
+  (`visitas.log*`): IPv4 → 0, `?` → 0 (sem IP, sem valores nem consulta).
+- **Levantamento "depois"** comparado com `~/levantamento-antes-lucromarket.txt`: mudaram só
+  a data; o hash do `nginx -T` e o `server_name` `lucromarket.nativcode.com.br`; o
+  certificado novo; memória; e `nativcode-site-api` com `reinícios=1`, que é o reinício da
+  publicação do `site-api` no merge do PR #37 (o merge mudou `infra/` e republicou todas as
+  unidades). Nenhuma outra diferença.
+
+**Achado (CI, timeouts de SSH)**: além das falhas do merge do PR #37 (T065), o push do PR
+#38 teve `publicar-lucromarket`, `publicar-site-api` e `publicar-reciboja` com o mesmo
+`Connection timed out` no passo "Versão no ar" (sem efeito: não havia o que publicar), e
+houve um timeout em cada um destes, que passaram ao reexecutar: o primeiro `publicar
+lucromarket` e a primeira tentativa do `reverter`. Até um job sozinho falhou, então não é
+só o paralelismo. No servidor, na janela das falhas: nenhum `[UFW BLOCK]` na porta 22 (o
+ufw libera a 22 sem `limit`), sem fail2ban, e o `sshd` não viu a conexão. A perda está na
+rede antes do VPS. O snapshot do VPS desta fase não está relacionado (foi às 16:12 UTC; a
+primeira falha, às 16:34). Fica para o responsável decidir (com ADR, se mudar a
+publicação): por exemplo, mais tentativas ou espera maior no `ssh` da CI, ou conferir com
+a Hostinger uma proteção de rede contra os IPs dos runners.
