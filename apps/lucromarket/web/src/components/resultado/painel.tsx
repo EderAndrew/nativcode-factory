@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { porcentagem, reais } from "../../domain/formatar";
 import type {
@@ -62,22 +62,41 @@ export function fraseLucro(simulacao: Simulacao<ResultadoLucro>): string {
  */
 const ESTAVEL_MS = 1_000;
 
+/** Espera do aviso para não falar por cima do campo que recebe o foco (research §8). */
+const ATRASO_AVISO_MS = 500;
+
 /**
  * Texto do `role="status"` do resultado: a frase só entra depois de 1.000 ms estável e se
  * mudou desde o último anúncio. O exemplo do carregamento não é anunciado.
+ *
+ * `avisar(mensagem, fraseSeguinte)` põe um aviso no lugar da frase (ex.: "Simulação
+ * limpa", User Story 6) e dá `fraseSeguinte` como já anunciada, para a orientação do
+ * estado novo não tomar o lugar do aviso. Esvaziar antes de escrever repete o aviso
+ * quando a ação se repete.
  */
-export function useAnuncioResultado(frase: string): string {
+export function useAnuncioResultado(frase: string) {
   const [texto, setTexto] = useState("");
   const ultimo = useRef(frase);
+  const aviso = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => {
     const timer = setTimeout(() => {
       if (frase === ultimo.current) return;
       ultimo.current = frase;
+      clearTimeout(aviso.current);
       setTexto(frase);
     }, ESTAVEL_MS);
     return () => clearTimeout(timer);
   }, [frase]);
-  return texto;
+  useEffect(() => () => clearTimeout(aviso.current), []);
+
+  const avisar = useCallback((mensagem: string, fraseSeguinte: string) => {
+    ultimo.current = fraseSeguinte;
+    clearTimeout(aviso.current);
+    setTexto("");
+    aviso.current = setTimeout(() => setTexto(mensagem), ATRASO_AVISO_MS);
+  }, []);
+
+  return { texto, avisar };
 }
 
 /** Cartão principal: rótulo, valor, selo de margem e "por unidade". */

@@ -147,8 +147,8 @@ tela (spec US3).
 **Independent Test**: preencher os três modos, limpar e conferir campos, cenários, tema e
 modo (spec US6).
 
-- [ ] T037 [P] [US6] Escrever `apps/lucromarket/web/e2e/us6-limpar.spec.ts`: cenários 1–4 da US6 nos modos "Quanto eu lucro" e "Que preço cobrar" (tudo vazio, marketplace "Não informado", sem resultado; tema e modo mantidos; foco no primeiro campo do modo; "Simulação limpa" anunciado; exemplo não volta; sem diálogo)
-- [ ] T038 [US6] Implementar o botão "Limpar" (secundário, ao lado de "Dados da venda", ícone + texto) e a transição `limpar` em `apps/lucromarket/web/src/components/calculadora.tsx` (`data-model.md` EstadoPagina.terceiroAtivo, EstadoPagina.tocados, EstadoPagina.exemplo); rodar T037 até passar e registrar
+- [x] T037 [P] [US6] Escrever `apps/lucromarket/web/e2e/us6-limpar.spec.ts`: cenários 1–4 da US6 nos modos "Quanto eu lucro" e "Que preço cobrar" (tudo vazio, marketplace "Não informado", sem resultado; tema e modo mantidos; foco no primeiro campo do modo; "Simulação limpa" anunciado; exemplo não volta; sem diálogo)
+- [x] T038 [US6] Implementar o botão "Limpar" (secundário, ao lado de "Dados da venda", ícone + texto) e a transição `limpar` em `apps/lucromarket/web/src/components/calculadora.tsx` (`data-model.md` EstadoPagina.terceiroAtivo, EstadoPagina.tocados, EstadoPagina.exemplo); rodar T037 até passar e registrar
 
 ---
 

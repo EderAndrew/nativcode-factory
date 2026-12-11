@@ -581,3 +581,64 @@ de rolagem; ajuste: recuo horizontal de 12 px e espaço de 2 px abaixo de 640 px
 284 px de conteúdo em 284 px, sem rolagem, segmentos com 44 px de altura. Com o terceiro
 modo (US4), o grupo vai rolar em 320 px: a T042/T040 deve tratar o indício de rolagem
 (guia `tabs`, esmaecimento nas bordas) ou rótulos que caibam.
+
+## Phase 6 — User Story 6: "Limpar" (T037–T038)
+
+Guias consultados antes da tela (2026-12-11): modern-web-guidance
+`2026_11_26-0b45137d` (`accessibility`, §5 "Manage focus correctly to and from updated
+content" e §8 "Live Regions": uma região `polite`, pequena espera quando o foco está sendo
+movido). `gemini-frontend-design` sem recomendação nova: botão secundário já existente
+(`buttonVariants` `secundaria`) com o ícone `undo-2`.
+
+### T037 — Testes
+
+`e2e/us6-limpar.spec.ts` (tema escuro emulado; qualquer `dialog` falha o teste):
+cenários 1 e 2 em "Quanto eu lucro" (nove campos e margem preenchidos, Shopee; depois de
+"Limpar", campos vazios nos dois modos, marketplace "Não informado", sem `.painel`,
+orientação; modo e tema iguais; foco no "Marketplace"; `#anuncio-resultado` "Simulação
+limpa", que continua depois de 1,5 s, sem a orientação por cima); cenários 1 e 2 em "Que
+preço cobrar" (erro de campo visível antes; depois, nenhum `aria-invalid`, `#anuncio-erros`
+vazio, modo mantido); cenário 3 (selo "Exemplo" sai, não volta ao trocar de modo nem ao
+digitar; recarregar volta ao Cenário REF); cenário 4 (botão `type="button"` dentro da
+região "Dados da venda", na linha do título, contorno de campo e sem fundo da marca, ícone
+`aria-hidden`, nenhum botão no grupo "Modo de cálculo", axe sem violações).
+
+O teste foi escrito antes da implementação, mas **não** foi executado contra a página da
+Phase 5 (não há registro de falha vista); a cobertura vale pela execução abaixo.
+
+### T038 — Implementação
+
+- `src/components/calculadora.tsx`: ação `limpar` no reducer (`ESTADO_LIMPO` com
+  `tocados` novo; preserva `modo` e `sinalEnviado`); botão "Limpar" (`Button`
+  `secundaria`, `IconeDesfazer` + texto) ao lado do `<h2>` "Dados da venda"; ao limpar,
+  zera os erros anunciados (`useAnuncioErros().zerar`), pede o aviso e põe o foco no
+  seletor de marketplace (primeiro campo dos dois modos; o modo não muda, então ele já está
+  no DOM).
+- `src/components/resultado/painel.tsx`: `useAnuncioResultado` devolve `{ texto, avisar }`;
+  `avisar("Simulação limpa", fraseSeguinte)` escreve o aviso depois de 500 ms (não fala por
+  cima do foco) e dá a frase do estado limpo como já anunciada, para a orientação não
+  substituir o aviso após a pausa de 1.000 ms. Esvaziar antes de escrever repete o aviso
+  num segundo "Limpar".
+- O modo "Comparar marketplaces" ainda não existe (Phase 8): a volta a 2 cenários vazios
+  já está no reducer (`terceiroAtivo = false`, cenários vazios) e entra no E2E da US4.
+
+```text
+$ pnpm lint && pnpm typecheck && pnpm test     # apps/lucromarket/web, Node 24
+ESLint: No issues found
+$ tsc --noEmit
+ Test Files  9 passed (9)
+      Tests  193 passed (193)
+
+$ pnpm exec turbo run build --filter=@nativcode/lucromarket-web
+csp-estatica: 4 páginas, 4 hashes
+ Tasks:    1 successful, 1 total
+
+$ pnpm exec playwright test e2e/us6-limpar.spec.ts
+PASS (8) FAIL (0)          # celular e computador; celular-390 pulado (US8)
+
+$ pnpm exec playwright test                    # todos os E2E do LucroMarket
+PASS (62) FAIL (0)
+
+$ pnpm exec prettier --check <arquivos alterados>
+All matched files use Prettier code style!
+```
