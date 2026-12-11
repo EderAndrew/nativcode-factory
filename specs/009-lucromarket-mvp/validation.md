@@ -1412,3 +1412,288 @@ do merge e o link em produção (SC-015).
   `data-icone="grafico-alta"`, `aria-label="Acessar LucroMarket, site externo"`, dois
   links para `https://lucromarket.nativcode.com.br` (card e rodapé) e cinco slides no
   carrossel. O destino `https://lucromarket.nativcode.com.br/` responde 200 (SC-015).
+
+## Final Phase — Polish & Cross-Cutting Concerns (T069–T074)
+
+Branch `feat/009-final`, a partir da `main` em `b875414`. Node v24.23.0, pnpm 11.25.0.
+
+### T069 — Documentação
+
+- `README.md` da raiz: o LucroMarket na tabela de aplicações, nos comandos de E2E e na
+  estrutura (`apps/lucromarket/web`, ADR 0013); `lucromarket` na seção "Publicação" (sete
+  unidades no mesmo VPS) e em `visitas.sh <…|lucromarket>`, com a coluna dos cálculos.
+- `CLAUDE.md`: estrutura, a unidade na lista de publicação e no `visitas.sh`, o pacote na
+  lista das tarefas do Turborepo e um bloco de comandos do LucroMarket (porta 4178,
+  projetos, `--form-action none`, `E2E_SEM_DESEMPENHO` no CI, um teste isolado).
+- `apps/lucromarket/web/README.md`: "Um único teste", "Limitações" e "Publicação"; sai o
+  aviso "completado na fase final".
+
+### T070 — ADR 0013
+
+Seção "Evidências da implementação" no fim de `docs/adr/0013-lucromarket-architecture.md`,
+com uma linha por decisão (as decisões não mudam) e as pendências de T072 e T074.
+
+### T071 — Verificação completa (2026-12-11)
+
+Sem cache do Turborepo (`--force`), para que os números sejam desta execução:
+
+```text
+$ node scripts/check-boundaries.mjs
+check-boundaries: 10 pacote(s) verificado(s), nenhuma violação.
+$ node --test scripts/check-boundaries.test.mjs      → tests 14, pass 14, fail 0
+$ node --test "infra/**/*.test.mjs"                  → tests 283, pass 283, fail 0
+
+$ pnpm exec turbo run lint typecheck test build --force
+test: precifica-web 177 · reciboja-web 251 · orcapro-web 359 · printcost-web 177
+      lucromarket-web 193 (9 arquivos) · site-web 57 · site-api 83
+      shared-csp-estatica 18   (todos passed)
+build csp-estatica: precifica 3 páginas/4 hashes · reciboja 6/7 · orcapro 6/7
+      printcost 7/8 · lucromarket 7/8 · site 8/9
+Tasks:    30 successful, 30 total
+Cached:    0 cached, 30 total
+```
+
+A mesma sequência pelos scripts da raiz (`pnpm lint && pnpm typecheck && pnpm test &&
+pnpm build`) também terminou com código 0.
+
+```text
+$ pnpm format:check
+[warn] specs/006-reciboja-mvp/validation.md
+
+$ pnpm audit --prod --audit-level high
+No known vulnerabilities found
+
+$ pnpm exec turbo run build --filter=@nativcode/lucromarket-web... --force
+• Packages in scope: @nativcode/eslint-config, @nativcode/lucromarket-web,
+  @nativcode/shared-csp-estatica, @nativcode/typescript-config
+• Running build in 4 packages
+@nativcode/lucromarket-web:build: csp-estatica: 7 páginas, 8 hashes
+Tasks: 1 successful, 1 total
+```
+
+O aviso do Prettier é o arquivo da spec 006, desalinhado também na `main` (já registrado
+nas specs 008 e 009); nenhum arquivo desta fase aparece. O `--filter` envolve só o
+LucroMarket e as três dependências `workspace:`.
+
+E2E de todos os apps, um por vez (`pnpm exec turbo run test:e2e --concurrency=1`, para os
+testes de desempenho não disputarem CPU):
+
+| App         | Resultado                        |
+| ----------- | -------------------------------- |
+| Precifica   | 130 passed (16,2 s)              |
+| ReciboJá    | 184 passed, 6 skipped (34,2 s)   |
+| OrçaPro     | 386 passed, 10 skipped (1,6 min) |
+| PrintCost   | 397 passed, 5 skipped (1,3 min)  |
+| LucroMarket | 322 passed, 41 skipped (1,0 min) |
+| Site        | 213 passed, 15 skipped (28,3 s)  |
+
+`Tasks: 12 successful, 12 total` (os 6 builds vieram do cache da execução anterior; os
+6 `test:e2e` rodaram). Os skipped são os `test.skip` por projeto já registrados; nos outros
+apps, os números são os da spec 008 (site: 213 desde T067). SC-009: os demais produtos e o
+site continuam passando.
+
+JS inicial (mesmo método de T054, gzip nível 9 dos `<script src>` de `out/index.html`,
+sem o `noModule`, que navegadores atuais não baixam): **7 scripts, 521,5 KB brutos,
+154,8 KB gzip**, igual a T054 (meta 200 KB).
+
+**Velocidade nos quatro perfis** (pré-verificação pelo agente, MCP `chrome-devtools`,
+contexto isolado, recarga sem cache). Alvo: cópia do `out/` desta verificação servida por
+`e2e/serve-static.mjs` na porta 4198, depois dos E2E (CPU livre). **O servidor local não
+comprime**: o HTML vai com 53,9 KB (9,6 KB com gzip), o CSS com 26,6 KB (6,4 KB) e o JS
+com 523,6 KB transferidos (154,8 KB com gzip). Os tempos com rede lenta saem pessimistas.
+
+"Atualização" é o tempo entre mudar o campo "Outros custos" (valor e evento `input`) e a
+mudança do texto do cartão principal (MutationObserver), em 6 amostras: 50, 5, 57, 5, 59, 5. É o tempo da interação principal; o INP com toques reais não foi medido (o evento
+sintético não gera entrada de Event Timing).
+
+| Perfil                | Viewport | Rede       | CPU | LCP      | CLS  | Atualização (ms)         | JS                   |
+| --------------------- | -------- | ---------- | --- | -------- | ---- | ------------------------ | -------------------- |
+| Computador atual      | 1440 px  | sem limite | 1×  | 131 ms   | 0,00 | 4,4 2,4 3,4 3,3 3,9 3,1  | 7 arquivos, 523,6 KB |
+| Computador antigo     | 1440 px  | Fast 4G    | 4×  | 545 ms   | 0,00 | 13,2 5,1 3,8 3,9 4,2 3,5 | 7 arquivos, 523,6 KB |
+| Celular intermediário | 390 px   | Slow 4G    | 4×  | 1.549 ms | 0,00 | 11,8 4,3 4,0 3,3 4,0 3,6 | 7 arquivos, 523,6 KB |
+| Celular antigo        | 320 px   | 3G (Slow)  | 6×  | 5.260 ms | 0,00 | 14,8 6,5 5,5 6,1 5,4 5,4 | 7 arquivos, 523,6 KB |
+
+Metas (NFR-016): LCP ≤ 2,5 s, CLS ≤ 0,1, INP ≤ 200 ms, atualização ≤ 100 ms com CPU 4×.
+Largura do documento igual à da tela nos dois perfis de celular (390 e 320). A primeira
+amostra é sempre a maior (primeira renderização depois da hidratação e o sinal de cálculo).
+Uma primeira medição do computador atual, feita com os E2E rodando ao mesmo tempo, deu
+LCP de 664 ms e primeira amostra de 43,5 ms; foi descartada pela disputa de CPU.
+
+**Achado (celular antigo, LCP 5,26 s > 2,5 s)**: o HTML só termina de chegar em 3,1 s (TTFB
+de 2 s da emulação de 3G lento) e o CSS, que bloqueia a renderização, em 5,1 s; o FCP é
+5,26 s, o mesmo momento do LCP. Os três outros perfis atendem às metas. Em produção o
+Nginx comprime o HTML (`Content-Encoding: gzip` em `/`), mas **ainda não comprime JS nem
+CSS** (conferido em 2026-12-11 em três arquivos `_next/static/chunks/*.js` do LucroMarket,
+sem `Content-Encoding`): é o achado da T070 da spec 008, que continua aberto para todas as
+unidades (`gzip_types` em `infra/nginx/`, aplicado pelo responsável). Nada foi alterado
+nesta fase; fica para o responsável decidir junto com aquele achado.
+
+### T073 — Cobertura da spec (2026-12-11)
+
+Revisão de cada FR, NFR, RN, UX e SC contra os testes (citados pelo arquivo) e as
+evidências deste arquivo. Os testes do app ficam em `apps/lucromarket/web/`
+(`src/domain/*.test.ts`, `src/components/formulario/mensagens.test.ts` e `e2e/*.spec.ts`);
+os de publicação, em `infra/`. Os números da última execução estão em T071.
+
+**Requisitos funcionais**
+
+| ID     | Cobertura                                                                                                                        |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| FR-001 | `us1-lucro` ("nenhuma rota de conta, cadastro ou login"), `inicial.spec` (calculadora na primeira tela)                          |
+| FR-002 | `inicial.spec` (`lang="pt-BR"`); textos aprovados em T047 e telas em T056                                                        |
+| FR-003 | `formatar.test` (reais, `reaisDespesa`, porcentagem e taxa), `resumo.test`                                                       |
+| FR-004 | `us8-dispositivos` (cenários 1, 2 e 4, alvos de toque), projetos `celular`, `celular-390` e `computador`                         |
+| FR-005 | `check-boundaries` (nenhum import de outro produto); `--filter` em T071 só com o app e três dependências `workspace:`            |
+| FR-006 | `tema.spec` (sete testes: primeira visita, lembrar, páginas de texto, armazenamento bloqueado, outra aba, primeira pintura, axe) |
+| FR-007 | `us1-lucro` (Cenário A "sem botão de calcular"), `desempenho.spec`                                                               |
+| FR-008 | `inicial.spec` (nota muda ao editar), `us5-copiar` (linha final do texto copiado), `paginas.spec` (Termos)                       |
+| FR-009 | `us1-lucro` (marketplace só como rótulo), `us6-limpar` (volta a "Não informado")                                                 |
+| FR-010 | `us1-lucro` (lista das opções, FR-011)                                                                                           |
+| FR-011 | `us1-lucro` ("o marketplace é só um rótulo: nenhuma opção muda campos nem resultado")                                            |
+| FR-012 | `us1-lucro` (obrigatório vazio), `entrada.test` ("zero só é erro no preço de venda"), `calcular.test`                            |
+| FR-013 | `us1-lucro`, `us2-preco`, `calcular.test` (H, I)                                                                                 |
+| FR-014 | `calcular.test` (REF, A–J), `entrada.test` (taxa com 2 casas, limite 99,99)                                                      |
+| FR-015 | `calcular.test`, `us3-composicao` (grupo Taxas da plataforma)                                                                    |
+| FR-016 | `calcular.test`, `us3-composicao` (grupo Impostos)                                                                               |
+| FR-017 | `calcular.test` (REF com publicidade em R$), `us5-copiar` ("Publicidade: R$ 5,00")                                               |
+| FR-018 | `calcular.test`, `us3-composicao` (itens de Custos operacionais)                                                                 |
+| FR-019 | Idem FR-018                                                                                                                      |
+| FR-020 | Idem FR-018                                                                                                                      |
+| FR-021 | `us1-lucro` ("opcionais vazios valem zero"), `comparar.test` ("cenário todo vazio é válido")                                     |
+| FR-022 | `us1-lucro`, `us2-preco` (troca de modo por rádios)                                                                              |
+| FR-023 | `us2-preco` (cenários 1–7)                                                                                                       |
+| FR-024 | `calcular.test` (REF, A, B, F, G, H), `us1-lucro`                                                                                |
+| FR-025 | Idem FR-024 (margem com uma casa)                                                                                                |
+| FR-026 | `calcular.test` (garantia 3: equilíbrio igual à força bruta em 10.000 entradas), `us1-lucro` (A, F, G), `us2-preco` (cenário 1)  |
+| FR-027 | `us2-preco` (cenário 6: duas casas inválidas), `entrada.test` (margem até 99,9)                                                  |
+| FR-028 | `us2-preco` (cenário 6: "margem vazia orienta e não vale 0%"), `exemplo.test`                                                    |
+| FR-029 | `us2-preco` (cenários 4, 7 e limite: D, I, J), `calcular.test` (D, J)                                                            |
+| FR-030 | `us2-preco` ("compartilhamento entre modos: valores comuns preservados nas duas direções")                                       |
+| FR-031 | `us1-lucro` (A, B), `resumo.test`                                                                                                |
+| FR-032 | `formatar.test` (porcentagem em décimos), `us1-lucro` (A, B)                                                                     |
+| FR-033 | `us1-lucro` (Cenário A), `us3-composicao` (cenário 1)                                                                            |
+| FR-034 | `us1-lucro` (A, F, G), `calcular.test` (G, G2)                                                                                   |
+| FR-035 | `us3-composicao` (cenários 1 e 2, grupos expansíveis por mouse e teclado)                                                        |
+| FR-036 | `us3-composicao` (cenários 3–5: barra com lucro, com prejuízo, e lista em texto)                                                 |
+| FR-037 | `us1-lucro` (B "prejuízo dito em texto e com sinal", F), `us3-composicao` (cenário 5)                                            |
+| FR-038 | `us5-copiar` (cenários 1–7), `resumo.test` (16 testes)                                                                           |
+| FR-039 | `us6-limpar` (cenários 1–3), `us4-comparar` (limpar volta a 2 cenários vazios), `exemplo.test` (estado limpo)                    |
+| FR-040 | `us4-comparar` (cenário 6: acrescentar e remover o 3º, nunca menos de 2)                                                         |
+| FR-041 | `us4-comparar` (cenário 1: preço e custo comuns num cartão)                                                                      |
+| FR-042 | `us4-comparar` (cenários 1 e 2), `comparar.test`                                                                                 |
+| FR-043 | `us4-comparar` (cenário 2, Cenário E), `comparar.test` (E)                                                                       |
+| FR-044 | `us4-comparar` (cenários 2–5), `comparar.test` (E, E3, "lucro zero contra prejuízo", inválido sem classificação)                 |
+| FR-045 | `us4-comparar` (cenário 3, E2), `comparar.test` (E2, "empate dos três", empate no menor prejuízo)                                |
+| FR-046 | `us4-comparar` ("sem rolagem horizontal com 3 cenários … e axe"), `us8-dispositivos` (cenário 1)                                 |
+| FR-047 | `paginas.spec` ("ajudas dos campos": visível, `aria-describedby`, margem, teclado)                                               |
+| FR-048 | `inicial.spec` e `us5-copiar` ("taxas informadas por você"), nota do resultado (`resultado/nota.tsx`), Termos em `paginas.spec`  |
+| FR-049 | `inicial.spec` (nota do exemplo e nota após editar), `us5-copiar` (linha final)                                                  |
+| FR-050 | `paginas.spec` ("o rodapé leva da calculadora a cada página de texto")                                                           |
+| FR-051 | `paginas.spec` ("Perguntas frequentes", US7 cenário 2; sitemap com as quatro páginas)                                            |
+| FR-052 | `paginas.spec` ("Privacidade cobre o que fica no dispositivo, o tema e as métricas")                                             |
+| FR-053 | `paginas.spec` ("Termos cobre gratuidade, estimativas, taxas e decisão")                                                         |
+| FR-054 | `inicial.spec` (exemplo no HTML exportado, selo "Exemplo"), `exemplo.test`, `calcular.test` (REF)                                |
+| FR-055 | `infra/ci/*.test.mjs` e `infra/servidor/publicar.test.mjs` (T057–T058); produção em T065 e T066                                  |
+| FR-056 | `infra/servidor/visitas.test.mjs` (unidade `lucromarket`); `visitas.sh lucromarket 7` em T066                                    |
+| FR-057 | `privacidade.spec` (sinal uma vez, nunca no exemplo; recarregar; comparação; falha do sinal), `sinal.test`; 204 em produção T065 |
+| FR-058 | `derive.test`, `render.test` e E2E do site (T067); produção em T068                                                              |
+
+**Requisitos não funcionais**
+
+| ID      | Cobertura                                                                                                                         |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| NFR-001 | Definition of Done da Constitution: **pendente** (T074, responsável)                                                              |
+| NFR-002 | `us1-lucro` (Cenário A só com os campos básicos; opcionais vazios valem zero)                                                     |
+| NFR-003 | axe em todos os E2E (WCAG 2.2 AA), nos dois temas (`tema.spec`); revisão com leitor de tela **pendente** (T072)                   |
+| NFR-004 | `us8-dispositivos` (cenário 4: só teclado, ordem visual, foco visível), anúncios em `painel.tsx` e `comparacao.tsx` (research §8) |
+| NFR-005 | Domínio em inteiros (`inteiros.test`, `calcular.test` garantia 6: nenhum NaN, Infinity ou inteiro inseguro)                       |
+| NFR-006 | Nenhum campo de dado pessoal; `privacidade.spec` (nada enviado além do sinal), `us1-lucro` (sem rotas de conta)                   |
+| NFR-007 | `privacidade.spec` (fluxo completo: só o sinal e arquivos do build; armazenamento vazio sem trocar o tema)                        |
+| NFR-008 | Exportação estática (`output: "export"`); nenhum backend nem banco (ADR 0013)                                                     |
+| NFR-009 | `csp.spec` (nenhuma violação; `<script>` digitado não vira HTML), cabeçalhos no smoke (T065), `pnpm audit` em T071                |
+| NFR-010 | E2E dos outros apps sem mudança de resultado (T071); só `lucromarket` publicada quando só ela muda (T065, T066)                   |
+| NFR-011 | `paginas.spec` ("metadados e SEO": título, descrição, canônica, Open Graph, JSON-LD, 404, robots, sitemap, ícones)                |
+| NFR-012 | Projetos `celular` (320 px), `celular-390` e `computador` (1440 px) em todos os E2E                                               |
+| NFR-013 | `us8-dispositivos` (cenário 1) e `us4-comparar` (3 cenários a 320 px)                                                             |
+| NFR-014 | `privacidade.spec` (nenhum terceiro); o único `fetch` do código é o sinal (`src/lib/sinal.ts`)                                    |
+| NFR-015 | Textos aprovados em T047; `paginas.spec` (Termos: estimativas e taxas); nota "Valores estimados" em todos os modos                |
+| NFR-016 | `desempenho.spec` (atualização ≤ 100 ms com CPU 4×); LCP, CLS e INP nos quatro perfis em T071                                     |
+
+**Regras de negócio**: RN-001 a RN-005 (`calcular.test`, cenários REF, A, B, F, H e
+garantia 2, "a composição fecha ao centavo"), RN-006 e RN-007 (`calcular.test`, garantia 3:
+equilíbrio e preço sugerido iguais à força bruta em 10.000 entradas cada; G, G2, C, C0, D,
+I, J), RN-008 (`entrada.test` margem, `us2-preco` cenário 6), RN-009 (`inteiros.test`:
+divisões com arredondamento em inteiros; `calcular.test` garantias 3 e 6), RN-010
+(`entrada.test`: os 16 cenários de entrada, cada código de erro na ordem, limites em ±1 na
+última casa, "o texto digitado nunca é reescrito"; `mensagens.test`), RN-011
+(`us1-lucro` FR-011; nenhuma taxa pré-preenchida fora do exemplo), RN-012 (`comparar.test`,
+regra 7 e empates), RN-013 (`us1-lucro` A, B e F; `resumo.test`) e RN-014
+(`us3-composicao` cenários 1 e 2).
+
+**Experiência**: UX-001 (tokens e contraste AA em T023; revisão visual aprovada em T056;
+axe nos dois temas), UX-002 (`us1-lucro` B e F, `us3-composicao` cenário 5: rótulo, sinal
+e texto, não só cor), UX-003 (`us8-dispositivos`: alvos de 44 px no celular; o teclado
+decimal vem de `inputmode="decimal"`, padrão de `ui/input.tsx`, sem teste automático; o
+teclado real do aparelho fica para T072) e UX-004 (`paginas.spec`: ajudas curtas junto aos
+campos; o conteúdo longo nas Perguntas frequentes).
+
+**Critérios de sucesso**
+
+| ID     | Situação                                                                                                     |
+| ------ | ------------------------------------------------------------------------------------------------------------ |
+| SC-001 | `inicial.spec` (calculadora na primeira tela), `us1-lucro` (sem rotas de conta), `privacidade.spec`          |
+| SC-002 | **Pendente**: teste de usabilidade com pessoas (T072)                                                        |
+| SC-003 | `calcular.test` (REF, A, B, F, G, G2, H, C, C0, D, I, J) + `comparar.test` (E, E2, E3) e `entrada.test` (16) |
+| SC-004 | `us2-preco` (cenários 1 e 2, Cenário C: R$ 101,78), `calcular.test` (C)                                      |
+| SC-005 | `us4-comparar` (cenários 2, 3, 5 e 6), `comparar.test` (E, E2, E3)                                           |
+| SC-006 | `us1-lucro` (A, B, F), `resumo.test` e `us5-copiar` (estado no texto copiado)                                |
+| SC-007 | `us8-dispositivos` (cenários 1 e 4, nos três modos), `us4-comparar` (3 cenários sem rolagem)                 |
+| SC-008 | Parte automática: axe em todos os E2E, nos dois temas. Parte manual (leitor de tela): **pendente** (T072)    |
+| SC-009 | T071 (todos os testes e E2E); T065 e T068 (só a unidade que mudou foi publicada)                             |
+| SC-010 | `privacidade.spec` (só o sinal, uma vez; armazenamento sem valores), `csp.spec` (`connect-src 'self'`), T065 |
+| SC-011 | `calcular.test` (garantia 6), `us1-lucro` (inválido sem valor), `us4-comparar` (cenário 4), `us5-copiar` (7) |
+| SC-012 | `desempenho.spec` (lucro e pior caso da busca com CPU 4×); T071                                              |
+| SC-013 | T065 e T066 (publicação, smoke, reverter e publicar de novo sem tocar as outras seis unidades)               |
+| SC-014 | T066 (`visitas.sh lucromarket 7` com a coluna `calculos`; registros com 0 IPv4 e 0 `?`)                      |
+| SC-015 | T068 (card no ar em `nativcode.com.br` depois de T066, link conferido)                                       |
+| SC-016 | Conferido abaixo                                                                                             |
+
+**"Fora do escopo" (SC-016)**, conferido item a item no código (`apps/lucromarket/web/src`,
+sem os testes), nas dependências e nas páginas:
+
+- Dependências do app: `next`, `react`, `react-dom`, `class-variance-authority`, `clsx`,
+  `tailwind-merge`. Nenhuma de autenticação, banco, PDF, planilha, pagamento, analytics,
+  IA ou i18n.
+- Cadastro, autenticação e contas: nenhuma rota nem formulário; "cadastro" só em "Grátis ·
+  sem cadastro" (cabeçalho), nos metadados e nas Perguntas frequentes.
+- Sincronização em nuvem, histórico e catálogo de produtos: o único `fetch` é o sinal
+  `/uso/calculo` (`src/lib/sinal.ts`); o `localStorage` guarda só o tema (`lucromarket-tema`,
+  valor `dark`); nenhum `sessionStorage`, `indexedDB` nem cookie.
+- Estoque, ERP, relatórios avançados, documentos fiscais e regime tributário automático:
+  nenhum campo nem texto; "regime" aparece só na ajuda do campo Impostos ("conforme seu
+  regime"), que a pessoa preenche.
+- Integração com APIs de marketplace e taxas oficiais: nenhuma chamada externa; nomes de
+  marketplace são só rótulos (`us1-lucro`, FR-011); os campos começam vazios fora do
+  exemplo.
+- Exportação em PDF ou planilha: nenhuma biblioteca, botão nem `download`; só "Copiar
+  resultado" (texto).
+- Pagamentos, assinaturas e anúncios; inteligência artificial; aplicativo nativo; outras
+  moedas: nada; a única moeda é BRL (`formatar.ts` e o JSON-LD). "Anúncio" no código é o
+  anúncio ao leitor de tela, e nos textos, o anúncio da pessoa no marketplace.
+- Integração com o Precifica ou outros produtos: nenhum import (`check-boundaries`); o
+  link para `nativcode.com.br` no rodapé é só um link.
+- Nome livre para cenários: os cenários se chamam "Cenário 1" a "Cenário 3", com o
+  marketplace escolhido na lista (`us4-comparar` cenário 7).
+- Vendas com várias unidades ou vários produtos: nenhum campo de quantidade; os valores são
+  por unidade (ajuda da Publicidade: "por unidade vendida").
+- Publicidade em percentual: o campo é em reais (FR-017, `us5-copiar`).
+
+Nenhuma funcionalidade a mais encontrada. **Pendências da spec** que não dependem de
+código: SC-002, a parte manual de SC-008 e NFR-003, o teclado decimal em aparelho real
+(UX-003) e Safari, Firefox, Android e iOS (T072); a Definition of Done (NFR-001, T074).
+
+### T072 e T074 — Responsável
+
+Abertas. T072: leitor de tela, Safari, Firefox, Android e iOS (teclado decimal, copiar,
+tema, comparação) e teste de usabilidade com pessoas (SC-002, SC-008). T074: Definition of
+Done da Constitution.

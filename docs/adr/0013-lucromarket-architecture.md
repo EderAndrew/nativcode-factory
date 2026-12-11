@@ -67,3 +67,44 @@ de carregamentos com cálculo válido.
 - O padrão do sinal passa a valer em dois produtos; uma mudança nele deve ser feita nos
   dois, cada um no próprio código.
 - Mais uma unidade nas listas de `infra/`, no workflow e no `visitas.sh`.
+
+## Evidências da implementação
+
+Nota de evidência; as decisões acima não mudam. Saídas completas em
+[validation.md da 009](../../specs/009-lucromarket-mvp/validation.md).
+
+- **Nível A, sem dependência nova** (decisão 1): `apps/lucromarket/web` com exportação
+  estática; nenhum pacote nem snapshot novo no lockfile (só o importer do app, e a linha do
+  peer opcional `@babel/core` do OrçaPro, já registrada na T004); `pnpm audit --prod
+--audit-level high` sem vulnerabilidades conhecidas. O build com
+  `--filter=@nativcode/lucromarket-web...` envolve só o app e as três dependências
+  `workspace:` (T071).
+- **Inteiros seguros** (decisão 2): Vitest com 9 arquivos e 193 testes, incluindo os 15
+  cenários de cálculo e os 16 de entrada da spec (SC-003) e a garantia de nenhum NaN,
+  Infinity ou inteiro inseguro nos limites de cada campo.
+- **Limites "a partir do qual"** (decisão 3): equilíbrio e preço sugerido iguais à força
+  bruta em 10.000 entradas cada (±30.000 centavos). Com CPU 4×, a atualização do lucro
+  leva até 4,9 ms e o pior caso da busca (comissão + impostos = 99,99%) até 6,8 ms (meta
+  100 ms, SC-012; T054).
+- **Nada guardado além do tema** (decisão 4): `privacidade.spec` confere o armazenamento
+  vazio sem trocar o tema e nenhum valor em endereço ou requisição; `tema.spec` cobre o
+  armazenamento bloqueado.
+- **Sinal anônimo** (decisões 5 e 9): `GET /uso/calculo` → 204 em produção pelo smoke
+  (T065); `visitas.sh lucromarket` com a coluna `calculos` (T066); registros com 0 IPv4 e
+  0 `?` (SC-014).
+- **CSP** (decisão 6): `csp-estatica: 7 páginas, 8 hashes`, `form-action 'none'`; nenhuma
+  violação no fluxo completo (`csp.spec`).
+- **Qualidade**: E2E (Playwright + axe) nos projetos `celular` (320 px), `celular-390` e
+  `computador`: 322 passaram (41 pulados por tamanho de tela) na verificação final (T071). Precifica, ReciboJá, OrçaPro,
+  PrintCost e site sem mudança de resultado.
+- **JS inicial**: 7 arquivos, 154,8 KB gzip (meta 200 KB; T054).
+- **Publicação** (decisão 8): merge do PR #37 (`537f155`, run `48824768749`) com
+  `publicar-lucromarket` e `smoke lucromarket: ok`. Rollback de verificação:
+  `reverter lucromarket` (run `48832758066`) e `publicar lucromarket` (run `48833223592`),
+  com smoke ok e sem tocar nas outras seis unidades (SC-013). Card no site institucional
+  publicado depois disso (PR #40, `575fdc7`; SC-015).
+- **Achado de CI** (fora destas decisões): timeouts intermitentes de SSH no passo "Versão
+  no ar" dos jobs de publicação, resolvidos ao reexecutar; a decisão sobre tentativas ou
+  espera maior fica com o responsável (T066).
+- **Pendente** (T072 e T074, responsável): leitor de tela, Safari, Firefox, Android e iOS
+  reais, teste de usabilidade com pessoas (SC-002) e Definition of Done.
