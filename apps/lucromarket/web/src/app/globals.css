@@ -254,6 +254,20 @@ output,
   transition-timing-function: var(--ease-saida);
 }
 
+/* Botão "Tema escuro" (research §13): os dois ícones à vista; o do tema na tela fica
+   realçado desde a primeira pintura, pelo atributo que o script inline grava. O realce
+   não depende só da cor: o ícone ativo ganha fundo. */
+.alternar-tema .tema-claro,
+:root[data-color-scheme="dark"] .alternar-tema .tema-escuro {
+  background-color: var(--realce);
+  color: var(--marca);
+}
+
+:root[data-color-scheme="dark"] .alternar-tema .tema-claro {
+  background-color: transparent;
+  color: inherit;
+}
+
 /* Hachura do prejuízo na composição (research §9; guia modern-web-guidance
    `visual-effects`, "Patterns"): listras diagonais da cor do cartão sobre o segmento,
    para o excedente não depender só de cor (WCAG 1.4.1). */

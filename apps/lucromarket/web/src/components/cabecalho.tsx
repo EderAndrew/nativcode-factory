@@ -1,9 +1,10 @@
 import { IconeCirculoConfirmado } from "./icones";
 import { Marca } from "./marca";
+import { ThemeToggle } from "./theme-toggle";
 
 /**
  * Cabeçalho de todas as páginas (contracts/ui.md, "Páginas"): marca com link para `/`,
- * slogan e o selo "Grátis · sem cadastro". A troca de tema entra na T049 (research §13).
+ * slogan, o selo "Grátis · sem cadastro" e a troca de tema (research §13).
  */
 export function Cabecalho() {
   return (
@@ -21,10 +22,13 @@ export function Cabecalho() {
             </span>
           </span>
         </a>
-        <p className="flex items-center gap-1.5 rounded-full bg-selo-fundo px-3 py-1 text-sm font-semibold text-selo-texto">
-          <IconeCirculoConfirmado className="size-4 shrink-0" />
-          Grátis · sem cadastro
-        </p>
+        <div className="flex items-center gap-3">
+          <p className="flex items-center gap-1.5 rounded-full bg-selo-fundo px-3 py-1 text-sm font-semibold text-selo-texto">
+            <IconeCirculoConfirmado className="size-4 shrink-0" />
+            Grátis · sem cadastro
+          </p>
+          <ThemeToggle />
+        </div>
       </div>
     </header>
   );

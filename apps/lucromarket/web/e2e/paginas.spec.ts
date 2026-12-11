@@ -245,3 +245,178 @@ test.describe("ajudas dos campos (US7, cenário 1; FR-047)", () => {
     );
   });
 });
+
+// T053 — Metadados e SEO (NFR-011, FR-051; research §21; contracts/ui.md, "Páginas"):
+// canônica, Open Graph, ícones, JSON-LD `WebApplication`, `robots.txt`, `sitemap.xml`,
+// imagens derivadas da marca e a 404.
+
+const URL_PUBLICA = "https://lucromarket.nativcode.com.br";
+const TITULO = "LucroMarket — Calculadora de lucro para marketplace";
+const NAO_EXISTE = "/nao-existe-lucromarket-teste/";
+
+const meta = (page: Page, seletor: string) =>
+  page.locator(seletor).getAttribute("content");
+
+/** Largura e altura de um PNG, lidas do cabeçalho IHDR. */
+function dimensoesPng(bytes: Buffer): { largura: number; altura: number } {
+  expect(bytes.subarray(1, 4).toString("ascii")).toBe("PNG");
+  return { largura: bytes.readUInt32BE(16), altura: bytes.readUInt32BE(20) };
+}
+
+test.describe("metadados e SEO (T053)", () => {
+  test("inicial: título, descrição, canônica, Open Graph e ícones", async ({
+    page,
+  }) => {
+    const resposta = await page.goto("/");
+    expect(resposta?.status()).toBe(200);
+    await expect(page).toHaveTitle(TITULO);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+
+    const descricao = await meta(page, 'meta[name="description"]');
+    for (const termo of [
+      "calculadora de lucro",
+      "Mercado Livre",
+      "Shopee",
+      "taxas",
+      "margem",
+    ])
+      expect(descricao).toContain(termo);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      `${URL_PUBLICA}/`,
+    );
+    expect(await meta(page, 'meta[property="og:url"]')).toBe(`${URL_PUBLICA}/`);
+    expect(await meta(page, 'meta[property="og:type"]')).toBe("website");
+    expect(await meta(page, 'meta[property="og:locale"]')).toBe("pt_BR");
+    expect(await meta(page, 'meta[property="og:site_name"]')).toBe(NOME);
+    expect(await meta(page, 'meta[property="og:title"]')).toBe(TITULO);
+    expect(await meta(page, 'meta[property="og:description"]')).toBe(descricao);
+    expect(await meta(page, 'meta[property="og:image"]')).toMatch(
+      new RegExp(`^${URL_PUBLICA}/opengraph-image\\.png`),
+    );
+    expect(await meta(page, 'meta[property="og:image:width"]')).toBe("1200");
+    expect(await meta(page, 'meta[property="og:image:height"]')).toBe("630");
+    expect(await meta(page, 'meta[property="og:image:alt"]')).toBeTruthy();
+    expect(await meta(page, 'meta[name="twitter:card"]')).toBe(
+      "summary_large_image",
+    );
+    await expect(
+      page.locator('link[rel="icon"][type="image/svg+xml"]'),
+    ).toHaveCount(1);
+    await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+  });
+
+  test("inicial: JSON-LD WebApplication gratuito", async ({ page }) => {
+    await page.goto("/");
+    const blocos = await page
+      .locator('script[type="application/ld+json"]')
+      .allTextContents();
+    expect(blocos).toHaveLength(1);
+    const dados = JSON.parse(blocos[0]!) as Record<string, unknown>;
+    expect(dados).toMatchObject({
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: NOME,
+      url: `${URL_PUBLICA}/`,
+      description: await meta(page, 'meta[name="description"]'),
+      applicationCategory: "BusinessApplication",
+      inLanguage: "pt-BR",
+      isAccessibleForFree: true,
+      offers: { "@type": "Offer", price: 0, priceCurrency: "BRL" },
+    });
+  });
+
+  for (const { rota, titulo } of PAGINAS) {
+    test(`${rota}: canônica e Open Graph próprios, com a imagem da marca`, async ({
+      page,
+    }) => {
+      await page.goto(rota);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        "href",
+        `${URL_PUBLICA}${rota}`,
+      );
+      expect(await meta(page, 'meta[property="og:url"]')).toBe(
+        `${URL_PUBLICA}${rota}`,
+      );
+      expect(await meta(page, 'meta[property="og:title"]')).toBe(
+        `${titulo} — ${NOME}`,
+      );
+      expect(await meta(page, 'meta[property="og:description"]')).toBe(
+        await descricaoMeta(page),
+      );
+      expect(await meta(page, 'meta[property="og:image"]')).toMatch(
+        new RegExp(`^${URL_PUBLICA}/opengraph-image\\.png`),
+      );
+      await expect(
+        page.locator('script[type="application/ld+json"]'),
+      ).toHaveCount(0);
+      await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+    });
+  }
+
+  test("404: status, título, noindex, volta à calculadora e axe", async ({
+    page,
+  }) => {
+    const resposta = await page.goto(NAO_EXISTE);
+    expect(resposta?.status()).toBe(404);
+    await expect(page).toHaveTitle(`Página não encontrada — ${NOME}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Página não encontrada" }),
+    ).toBeVisible();
+    expect(await meta(page, 'meta[name="robots"]')).toContain("noindex");
+    await expect(
+      page.getByRole("main").getByRole("link", {
+        name: "Voltar para a calculadora",
+      }),
+    ).toHaveAttribute("href", "/");
+    await expect(navRodape(page)).toBeVisible();
+    await verificarAcessibilidade(page);
+  });
+
+  test("robots.txt permite tudo e aponta o sitemap", async ({ request }) => {
+    const resposta = await request.get("/robots.txt");
+    expect(resposta.status()).toBe(200);
+    const texto = await resposta.text();
+    expect(texto).toMatch(/User-Agent: \*/i);
+    expect(texto).toMatch(/Allow: \//);
+    expect(texto).not.toMatch(/Disallow: \//);
+    expect(texto).toContain(`Sitemap: ${URL_PUBLICA}/sitemap.xml`);
+  });
+
+  test("sitemap.xml com as quatro páginas", async ({ request }) => {
+    const resposta = await request.get("/sitemap.xml");
+    expect(resposta.status()).toBe(200);
+    const texto = await resposta.text();
+    const enderecos = [...texto.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+      (m) => m[1],
+    );
+    expect(enderecos).toEqual([
+      `${URL_PUBLICA}/`,
+      ...PAGINAS.map(({ rota }) => `${URL_PUBLICA}${rota}`),
+    ]);
+  });
+
+  test("ícones e imagem de compartilhamento nas medidas certas", async ({
+    request,
+  }) => {
+    const icone = await request.get("/icon.svg");
+    expect(icone.status()).toBe(200);
+    expect(await icone.text()).toContain("<svg");
+
+    const apple = await request.get("/apple-icon.png");
+    expect(apple.status()).toBe(200);
+    expect(dimensoesPng(await apple.body())).toEqual({
+      largura: 180,
+      altura: 180,
+    });
+
+    const og = await request.get("/opengraph-image.png");
+    expect(og.status()).toBe(200);
+    expect(dimensoesPng(await og.body())).toEqual({
+      largura: 1200,
+      altura: 630,
+    });
+  });
+});

@@ -155,10 +155,11 @@ test("cenário 4: só teclado alcança todos os controles na ordem visual, com f
     await page.goto("/");
     const passos = await percursoTeclado(page, nome);
     const chaves = passos.map((p) => p.chave);
-    // Ordem do documento: marca, modo (só o rádio marcado), Limpar, marketplace, campos,
-    // links do rodapé.
+    // Ordem do documento: marca, tema, modo (só o rádio marcado), Limpar, marketplace,
+    // campos, links do rodapé.
     const esperados = [
       "/",
+      "Tema escuro",
       nome === "Quanto eu lucro" ? "modo-lucro" : "modo-preco",
       "Limpar",
       "marketplace-0",

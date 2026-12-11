@@ -1,6 +1,7 @@
 import { Cabecalho } from "../components/cabecalho";
 import { Calculadora } from "../components/calculadora";
 import { Rodape } from "../components/rodape";
+import { JSON_LD } from "./metadados";
 
 // Calculadora (contracts/ui.md, "Calculadora: ordem do documento"). O estado inicial é o
 // exemplo (Cenário REF, research §11), já renderizado no HTML exportado.
@@ -25,6 +26,8 @@ export default function Inicio() {
         <Calculadora />
       </main>
       <Rodape />
+      {/* Dados estruturados (research §21): texto filho, só constantes do código. */}
+      <script type="application/ld+json">{JSON_LD}</script>
     </>
   );
 }

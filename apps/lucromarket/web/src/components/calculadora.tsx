@@ -14,6 +14,7 @@ import { flushSync } from "react-dom";
 import { simularLucro, simularPreco } from "../domain/calcular";
 import { simularComparacao } from "../domain/comparar";
 import { textoResumo } from "../domain/resumo";
+import { deveEnviarSinal, temResultadoValido } from "../domain/sinal";
 import { interpretarMargem } from "../domain/entrada";
 import { CENARIO_VAZIO, ESTADO_INICIAL, ESTADO_LIMPO } from "../domain/exemplo";
 import type {
@@ -56,6 +57,7 @@ import {
   ResultadoPrecoArea,
   useAnuncioResultado,
 } from "./resultado/painel";
+import { enviarSinal } from "../lib/sinal";
 import { cn } from "../lib/utils";
 import { Button } from "./ui/button";
 
@@ -69,7 +71,8 @@ export type Acao =
   | { tipo: "trocarModo"; modo: Modo }
   | { tipo: "limpar" }
   | { tipo: "acrescentarCenario" }
-  | { tipo: "removerCenario" };
+  | { tipo: "removerCenario" }
+  | { tipo: "sinalEnviado" };
 
 const COMUNS = new Set<IdCampo>(["precoVenda", "custoProduto", "margem"]);
 
@@ -149,6 +152,8 @@ export function reducer(estado: EstadoPagina, acao: Acao): EstadoPagina {
         terceiroAtivo: acao.tipo === "acrescentarCenario",
       };
     }
+    case "sinalEnviado":
+      return { ...estado, sinalEnviado: true };
     case "limpar":
       // User Story 6: tudo vazio, 2 cenários, sem exemplo; o modo e o sinal do
       // carregamento ficam (data-model.md, "Transições").
@@ -268,6 +273,22 @@ const ID_ACRESCENTAR = "acrescentar-cenario";
 
 export function Calculadora() {
   const [estado, despachar] = useReducer(reducer, ESTADO_INICIAL);
+  const resultadoValido = temResultadoValido(estado);
+
+  // Sinal anônimo (FR-057; research §17): uma vez por carregamento, no primeiro render
+  // com resultado válido fora do exemplo.
+  useEffect(() => {
+    if (
+      deveEnviarSinal({
+        resultadoValido,
+        exemplo: estado.exemplo,
+        sinalEnviado: estado.sinalEnviado,
+      })
+    ) {
+      enviarSinal();
+      despachar({ tipo: "sinalEnviado" });
+    }
+  }, [resultadoValido, estado.exemplo, estado.sinalEnviado]);
   const anuncio = useAnuncioErros();
   const cenario = estado.cenarios[0];
 

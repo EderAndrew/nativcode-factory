@@ -1,16 +1,6 @@
-import type { Metadata } from "next";
-
 import type { PaginaTexto } from "../content/paginas";
 import { Cabecalho } from "./cabecalho";
 import { Rodape } from "./rodape";
-
-/** Título e descrição próprios da página (canônica e Open Graph entram na T053). */
-export function metadadosDaPagina({
-  titulo,
-  descricao,
-}: PaginaTexto): Metadata {
-  return { title: `${titulo} — LucroMarket`, description: descricao };
-}
 
 /**
  * Páginas de texto (contracts/ui.md, "Páginas"): mesmo cabeçalho e rodapé da

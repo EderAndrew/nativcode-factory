@@ -206,15 +206,15 @@ obrigatórios (spec US7).
 
 **Purpose**: FR-006, FR-057, NFR-011 e identidade (UX-001).
 
-- [ ] T048 [P] Escrever `apps/lucromarket/web/e2e/tema.spec.ts`: claro sem escolha (mesmo com o sistema escuro), escuro guardado e mantido ao recarregar sem piscar, voltar ao claro remove a chave, armazenamento bloqueado sem erro, axe nos dois temas
-- [ ] T049 Implementar `apps/lucromarket/web/src/components/theme-script.ts`, `theme-toggle.tsx` e `src/lib/tema.ts` (research §13; guia `dark-mode-toggle`) até T048 passar
-- [ ] T050 [P] Escrever `apps/lucromarket/web/e2e/privacidade.spec.ts`: requisições do fluxo completo (três modos, limpar, copiar, tema) — só `/uso/calculo`, uma vez, sem consulta nem corpo, nunca com o exemplo; `localStorage`, `sessionStorage`, IndexedDB e cookies só com `lucromarket-tema`; nada no endereço
-- [ ] T051 Implementar `apps/lucromarket/web/src/lib/sinal.ts` e o disparo em `calculadora.tsx` (research §17; `data-model.md` EstadoPagina.sinalEnviado) até T050 passar
-- [ ] T052 [P] Escrever `apps/lucromarket/web/e2e/csp.spec.ts`: nenhuma violação de CSP nas quatro páginas e na 404; texto com `<script>` digitado em campos não executa
-- [ ] T053 [P] Metadados e SEO: `src/app/metadados.ts`, `robots.ts`, `sitemap.ts` (quatro páginas), dados estruturados `WebApplication`, `icon.svg`, `apple-icon.png`, `opengraph-image.png` e `.alt.txt` derivados da marca (research §14, §21); `not-found.tsx`
-- [ ] T054 [P] Escrever `apps/lucromarket/web/e2e/desempenho.spec.ts`: atualização ≤ 100 ms com CPU 4× (digitar → texto do lucro), também no pior caso da busca (comissão + impostos = 99,99%); soma do JS inicial ≤ 200 KB gzip
-- [ ] T055 Revisão visual completa contra `referencia-visual.png` e as "Diferenças deliberadas" (estados vazio, exemplo, preenchido, erro, prejuízo, equilíbrio, preço, comparação, copiado), nos dois temas, em 320, 390 e 1440 px, pelo MCP `chrome-devtools` sobre o build estático; registrar como pré-verificação em `validation.md`
-- [ ] T056 **(responsável)** Aprovar a revisão visual da T055 (identidade, marca e telas); registrar em `validation.md`
+- [x] T048 [P] Escrever `apps/lucromarket/web/e2e/tema.spec.ts`: claro sem escolha (mesmo com o sistema escuro), escuro guardado e mantido ao recarregar sem piscar, voltar ao claro remove a chave, armazenamento bloqueado sem erro, axe nos dois temas
+- [x] T049 Implementar `apps/lucromarket/web/src/components/theme-script.ts`, `theme-toggle.tsx` e `src/lib/tema.ts` (research §13; guia `dark-mode-toggle`) até T048 passar
+- [x] T050 [P] Escrever `apps/lucromarket/web/e2e/privacidade.spec.ts`: requisições do fluxo completo (três modos, limpar, copiar, tema) — só `/uso/calculo`, uma vez, sem consulta nem corpo, nunca com o exemplo; `localStorage`, `sessionStorage`, IndexedDB e cookies só com `lucromarket-tema`; nada no endereço
+- [x] T051 Implementar `apps/lucromarket/web/src/lib/sinal.ts` e o disparo em `calculadora.tsx` (research §17; `data-model.md` EstadoPagina.sinalEnviado) até T050 passar
+- [x] T052 [P] Escrever `apps/lucromarket/web/e2e/csp.spec.ts`: nenhuma violação de CSP nas quatro páginas e na 404; texto com `<script>` digitado em campos não executa
+- [x] T053 [P] Metadados e SEO: `src/app/metadados.ts`, `robots.ts`, `sitemap.ts` (quatro páginas), dados estruturados `WebApplication`, `icon.svg`, `apple-icon.png`, `opengraph-image.png` e `.alt.txt` derivados da marca (research §14, §21); `not-found.tsx`
+- [x] T054 [P] Escrever `apps/lucromarket/web/e2e/desempenho.spec.ts`: atualização ≤ 100 ms com CPU 4× (digitar → texto do lucro), também no pior caso da busca (comissão + impostos = 99,99%); soma do JS inicial ≤ 200 KB gzip
+- [x] T055 Revisão visual completa contra `referencia-visual.png` e as "Diferenças deliberadas" (estados vazio, exemplo, preenchido, erro, prejuízo, equilíbrio, preço, comparação, copiado), nos dois temas, em 320, 390 e 1440 px, pelo MCP `chrome-devtools` sobre o build estático; registrar como pré-verificação em `validation.md`
+- [x] T056 **(responsável)** Aprovar a revisão visual da T055 (identidade, marca e telas); registrar em `validation.md`
 
 ---
 

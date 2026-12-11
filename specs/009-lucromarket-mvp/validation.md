@@ -986,3 +986,135 @@ ajudas dos campos (`src/components/formulario/campos.ts`, contracts/ui.md, "Camp
 revisados no build estático servido em `http://127.0.0.1:4178/`. A aprovação inclui os dois
 pontos acrescentados aos Termos (custos não informados; sem vínculo com os marketplaces) e
 o texto de Privacidade que antecipa o tema escuro e o sinal de cálculo (T049, T051).
+
+## Phase 11 — Tema, sinal, SEO e marca (T048–T056)
+
+Guias consultados antes da tela: `modern-web-guidance` `dark-mode-toggle` e
+`gemini-frontend-design`. **Divergência registrada**: o guia recomenda seguir o sistema
+por padrão e evitar botão fixo no cabeçalho. A spec (FR-006) e a research §13 decidiram o
+claro por padrão, sem ler o sistema, e o botão no cabeçalho, como no PrintCost. Segui a
+decisão (CLAUDE.md, "Direção visual"). Do guia, foram aplicados: o script inline mínimo
+antes da primeira pintura, o `try/catch`, a sincronização pelo evento `storage` e o botão
+de dois estados com os dois ícones e o nome acessível fixo.
+
+### Testes primeiro (T048, T050, T052, T054 e metadados da T053)
+
+- `e2e/tema.spec.ts` (22 testes): claro com o sistema claro ou escuro; escuro guardado,
+  mantido ao recarregar sem piscar (cor lida no `DOMContentLoaded`) e na primeira pintura
+  sem os bundles; voltar ao claro remove a chave; vale nas páginas de texto; armazenamento
+  bloqueado sem erro; outra aba (`storage`); "Limpar" não muda o tema; valores `light` e
+  desconhecido ignorados; axe nos dois temas nos três modos, com prejuízo, com erro de
+  campo e nas três páginas de texto.
+- `e2e/privacidade.spec.ts` (5 testes): fluxo completo (três modos com o exemplo, copiar,
+  tema, limpar, cálculo próprio, outros modos, segundo cálculo): só arquivos do build e
+  `/uso/calculo`, uma vez, `GET` sem corpo, consulta, cookie nem referer, nunca com o
+  exemplo; nada no endereço; armazenamento só com `lucromarket-tema`; novo sinal ao
+  recarregar; sinal na comparação com o primeiro cenário calculado; falha no sinal sem
+  efeito.
+- `e2e/csp.spec.ts` (12 testes): `<meta>` de CSP (hashes, sem `unsafe-inline`,
+  `connect-src 'self'`, `form-action 'none'`) e nenhuma violação nas quatro páginas e na
+  404, nos dois temas; fluxo completo sem violação; `<script>` digitado não executa.
+- `e2e/desempenho.spec.ts` (3 testes): CPU 4× pelo CDP, `keydown` → mudança do cartão
+  principal; pior caso da busca (comissão 99% + impostos 0,99%); JS inicial com gzip.
+- `e2e/paginas.spec.ts` (+9 testes): canônica, Open Graph, Twitter, ícones, JSON-LD
+  `WebApplication`, metadados próprios das páginas de texto, 404 (status, `noindex`,
+  axe), `robots.txt`, `sitemap.xml` com as quatro páginas e as medidas dos PNG.
+
+Antes da implementação (projeto `computador`): 33 falharam e 37 passaram (desempenho e
+os testes de privacidade e CSP que não dependiam do tema nem do sinal).
+
+### Implementação (T049, T051, T053)
+
+- **Tema**: `src/lib/tema.ts` (chave, aplicar, ler, guardar), `components/theme-script.ts`
+  (só aceita `dark`; o `light` antigo do PrintCost não existe aqui) e
+  `components/theme-toggle.tsx` (botão "Tema escuro" com `aria-pressed`) no cabeçalho;
+  realce do ícone ativo em `globals.css` (`.alternar-tema`); ícones sol e lua copiados do
+  PrintCost. O script entra no `<head>` do `layout.tsx` (única exceção à regra de lint,
+  ADR 0013) e o `csp-estatica` passou de 7 para 8 hashes.
+- **Sinal**: `src/lib/sinal.ts` e um efeito em `calculadora.tsx` que usa
+  `deveEnviarSinal`/`temResultadoValido` (já testados no domínio) e a ação
+  `sinalEnviado`; "Limpar" mantém o sinal do carregamento.
+- **SEO e marca**: `src/app/metadados.ts` (título, descrição com os termos de research §21,
+  JSON-LD, metadados das páginas de texto com a imagem herdada do layout), `layout.tsx`
+  (`metadataBase`, canônica, Open Graph, Twitter), JSON-LD só na calculadora
+  (`page.tsx`), `robots.ts`, `sitemap.ts`, `not-found.tsx`, `icon.svg` (a marca com as
+  cores do tema claro), `apple-icon.png` (180 × 180, 2.011 bytes) e `opengraph-image.png`
+  (1200 × 630, 60.717 bytes), gerados uma vez com o Chromium do Playwright e a Inter do
+  app por um script temporário fora do repositório e conferidos visualmente;
+  `opengraph-image.alt.txt`.
+- **US8**: o teste de ordem do teclado passou a esperar o botão de tema logo depois da
+  marca (o contrato já previa a troca de tema no cabeçalho).
+
+### T054 — Números medidos
+
+| Projeto     | Lucro, CPU 4× (ms)      | Pior caso da busca (ms) | JS inicial (gzip)    |
+| ----------- | ----------------------- | ----------------------- | -------------------- |
+| celular     | 4,8 3,3 3,5 3,8 2,8 2,0 | 5,8 6,4 4,3 5,9 2,9 4,9 | 154,8 KB, 7 arquivos |
+| celular-390 | 4,3 2,9 4,0 3,1 3,7 1,4 | 5,4 6,8 3,0 5,6 2,4 5,5 | 154,8 KB, 7 arquivos |
+| computador  | 4,9 4,1 3,4 3,5 3,1 2,1 | 6,0 6,8 3,5 6,3 3,4 5,1 | 154,8 KB, 7 arquivos |
+
+Metas: 100 ms (SC-012) e 200 KB. O servidor local não comprime; o gzip é calculado no
+teste.
+
+### T055 — Revisão visual: pré-verificação pelo agente
+
+MCP `chrome-devtools`, build estático em `http://127.0.0.1:4178/`, contexto isolado.
+
+- **1440 px, claro, exemplo**: confere com `referencia-visual.png` (cabeçalho, abertura,
+  três cartões, painel "R$ 28,83 / 22,2% de margem", composição, preço de equilíbrio
+  R$ 92,95, nota, rodapé). Diferenças vistas são as deliberadas: troca de modo, ajudas
+  dos campos, botão de tema, "Copiar resultado", links do rodapé, sem "Calcular lucro".
+- **1440 px, escuro, comparação**: cartões lado a lado, linha de classificação, destaque
+  do vencedor; contraste e foco coerentes; sem rolagem horizontal.
+- **320 px, escuro, prejuízo**: painel "Prejuízo estimado −R$ 123,17", barra com hachura e
+  rótulo "Prejuízo"; cabeçalho quebra em duas linhas (marca; selo + tema); largura 320.
+- **390 px, claro, "Que preço cobrar"**: largura 390; rodapé com os links quebrando em
+  duas linhas.
+- **390 px, escuro, Perguntas frequentes**: leitura confortável, um `<h1>`, `<h2>` por
+  pergunta.
+- Console sem mensagens; rede só com o documento, CSS, JS, fonte e `icon.svg` da própria
+  origem. Estados de erro, vazio, equilíbrio e copiado ficaram cobertos pelos E2E com axe
+  nos dois temas (us1–us8, tema), não por captura.
+
+Achados para o responsável (nada alterado):
+
+1. **Cenário 2 do exemplo** (já registrado na Phase 8): vazio, aparece como "Maior lucro"
+   com R$ 81,90.
+2. **Ícone do painel de prejuízo**: continua a seta de tendência subindo, a mesma do
+   lucro. Um ícone de queda seria mais coerente; é decisão visual.
+3. **"Que preço cobrar" com o exemplo**: a margem desejada vem vazia (RN-008: obrigatória
+   e explícita), então o modo abre com "Informe o custo do produto e a margem desejada…"
+   ao lado do selo "Exemplo". Coerente com a spec, mas pode parecer um exemplo incompleto.
+
+### Verificação
+
+```text
+$ pnpm lint && pnpm typecheck && pnpm test      # apps/lucromarket/web, Node 24
+ESLint: No issues found
+$ tsc --noEmit
+      Tests  193 passed (193)
+
+$ pnpm build
+csp-estatica: 7 páginas, 8 hashes
+
+$ pnpm exec playwright test                     # todos os E2E do LucroMarket
+  41 skipped
+  322 passed (42.3s)
+
+$ node scripts/check-boundaries.mjs
+check-boundaries: 10 pacote(s) verificado(s), nenhuma violação.
+
+$ pnpm format:check                             # raiz
+[warn] specs/006-reciboja-mvp/validation.md    # de outro produto (Phase 10)
+```
+
+Os 41 pulados são os `test.skip` por tamanho de tela: as specs das US1 a US6 não rodam
+no `celular-390` (já cobertas em 320 e 1440 px) e o teste de alvos de toque só roda no
+celular.
+
+### T056 — Aprovação da revisão visual (responsável)
+
+**Aprovada pelo responsável em 2026-12-11**, sem alterações: identidade, marca (ícone,
+`apple-icon`, imagem de compartilhamento) e telas, conforme a pré-verificação da T055,
+revisadas no build estático servido em `http://127.0.0.1:4178/`. Os achados 1 a 3 ficam
+como estão: a aprovação não pediu mudança neles.
