@@ -6,14 +6,15 @@ resolvendo uma dor principal.
 Este repositório contém a fundação da fábrica (workspace, configurações compartilhadas e
 documentação), os produtos e o site institucional:
 
-| Aplicação                                           | O que resolve                                                             | Estado                                |
-| --------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------- |
-| [Precifica](apps/precifica/web/README.md) (web)     | Preço de venda a partir de custos, margem e taxas, calculado no navegador | No ar em `precifica.nativcode.com.br` |
-| [ReciboJá](apps/reciboja/web/README.md) (web)       | Recibo de pagamento em PDF, sem cadastro, gerado no navegador             | No ar em `reciboja.nativcode.com.br`  |
-| [OrçaPro](apps/orcapro/web/README.md) (web)         | Orçamento profissional em PDF, sem cadastro, salvo em arquivo para editar | No ar em `orcapro.nativcode.com.br`   |
-| [PrintCost](apps/printcost/web/README.md) (web)     | Custo e preço de venda de peças impressas em 3D, calculados no navegador  | No ar em `printcost.nativcode.com.br` |
-| [Site institucional](apps/site/web/README.md) (web) | Apresenta a NativCode, os produtos disponíveis e o contato                | No ar em `nativcode.com.br`           |
-| [Envio do contato](apps/site/api/README.md) (api)   | Repassa o formulário do site ao e-mail da NativCode, sem guardar nada     | No ar, atrás do site (`/api/contato`) |
+| Aplicação                                           | O que resolve                                                             | Estado                                  |
+| --------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------- |
+| [Precifica](apps/precifica/web/README.md) (web)     | Preço de venda a partir de custos, margem e taxas, calculado no navegador | No ar em `precifica.nativcode.com.br`   |
+| [ReciboJá](apps/reciboja/web/README.md) (web)       | Recibo de pagamento em PDF, sem cadastro, gerado no navegador             | No ar em `reciboja.nativcode.com.br`    |
+| [OrçaPro](apps/orcapro/web/README.md) (web)         | Orçamento profissional em PDF, sem cadastro, salvo em arquivo para editar | No ar em `orcapro.nativcode.com.br`     |
+| [PrintCost](apps/printcost/web/README.md) (web)     | Custo e preço de venda de peças impressas em 3D, calculados no navegador  | No ar em `printcost.nativcode.com.br`   |
+| [LucroMarket](apps/lucromarket/web/README.md) (web) | Lucro, margem e preço de vendas em marketplace, calculados no navegador   | No ar em `lucromarket.nativcode.com.br` |
+| [Site institucional](apps/site/web/README.md) (web) | Apresenta a NativCode, os produtos disponíveis e o contato                | No ar em `nativcode.com.br`             |
+| [Envio do contato](apps/site/api/README.md) (api)   | Repassa o formulário do site ao e-mail da NativCode, sem guardar nada     | No ar, atrás do site (`/api/contato`)   |
 
 O site institucional não é um produto: fica em `apps/site/web` por exceção de nomenclatura
 ([ADR 0006](docs/adr/0006-institutional-site.md)), com o serviço de envio do formulário de
@@ -119,8 +120,8 @@ pnpm format:check   # só verifica
 ```
 
 Hoje o Precifica (`@nativcode/precifica-web`), o ReciboJá (`@nativcode/reciboja-web`), o
-OrçaPro (`@nativcode/orcapro-web`), o PrintCost (`@nativcode/printcost-web`) e o site
-institucional (`@nativcode/site-web`) declaram
+OrçaPro (`@nativcode/orcapro-web`), o PrintCost (`@nativcode/printcost-web`), o LucroMarket
+(`@nativcode/lucromarket-web`) e o site institucional (`@nativcode/site-web`) declaram
 essas tarefas; o serviço de envio
 (`@nativcode/site-api`) declara `lint`, `typecheck`, `test` e `clean`. Além delas,
 `pnpm lint` roda a verificação de fronteiras e `pnpm test` roda os testes dela, descritos
@@ -136,6 +137,7 @@ pnpm exec turbo run test:e2e --filter=@nativcode/precifica-web   # build + E2E
 pnpm exec turbo run test:e2e --filter=@nativcode/reciboja-web    # build + E2E do ReciboJá
 pnpm exec turbo run test:e2e --filter=@nativcode/orcapro-web     # build + E2E do OrçaPro
 pnpm exec turbo run test:e2e --filter=@nativcode/printcost-web   # build + E2E do PrintCost
+pnpm exec turbo run test:e2e --filter=@nativcode/lucromarket-web # build + E2E do LucroMarket
 pnpm exec turbo run test:e2e --filter=@nativcode/site-web        # build + E2E do site
 ```
 
@@ -148,6 +150,7 @@ apps/precifica/web                 # @nativcode/precifica-web
 apps/reciboja/web                  # @nativcode/reciboja-web (ADR 0009)
 apps/orcapro/web                   # @nativcode/orcapro-web (ADR 0010)
 apps/printcost/web                 # @nativcode/printcost-web (ADR 0011)
+apps/lucromarket/web               # @nativcode/lucromarket-web (ADR 0013)
 apps/site/web                      # @nativcode/site-web (site institucional, ADR 0006)
 apps/site/api                      # @nativcode/site-api (envio do contato, ADR 0007)
 packages/shared/csp-estatica       # @nativcode/shared-csp-estatica (CSP por página no build)
@@ -328,7 +331,8 @@ Spec [005](specs/005-production-deploy/spec.md) e
 [ADR 0008](docs/adr/0008-production-deploy.md), com a unidade `reciboja` acrescentada pela spec
 [006](specs/006-reciboja-mvp/spec.md) ([ADR 0009](docs/adr/0009-reciboja-architecture.md)) e a
 `orcapro` pela spec [007](specs/007-orcapro-mvp/spec.md) ([ADR 0010](docs/adr/0010-orcapro-architecture.md)) e a
-`printcost` pela spec [008](specs/008-printcost-mvp/spec.md) ([ADR 0011](docs/adr/0011-printcost-architecture.md)).
+`printcost` pela spec [008](specs/008-printcost-mvp/spec.md) ([ADR 0011](docs/adr/0011-printcost-architecture.md)) e a
+`lucromarket` pela spec [009](specs/009-lucromarket-mvp/spec.md) ([ADR 0013](docs/adr/0013-lucromarket-architecture.md)).
 O passo a passo do servidor (preparação
 única, publicação manual, levantamento e rollback) está em
 [`infra/README.md`](infra/README.md).
@@ -336,12 +340,13 @@ O passo a passo do servidor (preparação
 - **Unidades**: `site` (estático, `nativcode.com.br`), `site-api` (serviço Node com pm2,
   atrás do site), `precifica` (estático, `precifica.nativcode.com.br`), `reciboja`
   (estático, `reciboja.nativcode.com.br`), `orcapro` (estático,
-  `orcapro.nativcode.com.br`) e `printcost` (estático, `printcost.nativcode.com.br`): seis
-  unidades no mesmo VPS. Cada uma é publicada e revertida sozinha.
-- **Visitas do ReciboJá, do OrçaPro e do PrintCost**: o Nginx grava, para cada um, um
+  `orcapro.nativcode.com.br`), `printcost` (estático, `printcost.nativcode.com.br`) e
+  `lucromarket` (estático, `lucromarket.nativcode.com.br`): sete unidades no mesmo VPS. Cada uma é publicada e revertida sozinha.
+- **Visitas do ReciboJá, do OrçaPro, do PrintCost e do LucroMarket**: o Nginx grava, para cada um, um
   registro próprio sem IP, referer, query string nem user agent. O script só de leitura
-  `infra/servidor/visitas.sh <reciboja|orcapro|printcost> [dias]` conta as visitas por
-  dia; no PrintCost, também os cálculos (o sinal `GET /uso/calculo`, uma vez por sessão).
+  `infra/servidor/visitas.sh <reciboja|orcapro|printcost|lucromarket> [dias]` conta as
+  visitas por dia; no PrintCost e no LucroMarket, também os cálculos (o sinal
+  `GET /uso/calculo`, uma vez por sessão).
 - **Pull request para `main`**: roda só a verificação, que nunca lê segredos
   (ADR 0012): `checagens` (lint, typecheck, testes, build, `pnpm audit`, `shellcheck`,
   busca de chaves privadas e pacotes), `e2e` (um runner por app, sobre o pacote que será

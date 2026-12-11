@@ -89,6 +89,7 @@ apps/precifica/web                 # @nativcode/precifica-web (Next.js, exporta�
 apps/reciboja/web                  # @nativcode/reciboja-web (Next.js, exportação estática, PDF no navegador; ADR 0009)
 apps/orcapro/web                   # @nativcode/orcapro-web (Next.js, exportação estática, PDF com jsPDF sob demanda; ADR 0010, spec 007)
 apps/printcost/web                 # @nativcode/printcost-web (Next.js, exportação estática, frações exatas; ADR 0011, spec 008; unidade `printcost`)
+apps/lucromarket/web               # @nativcode/lucromarket-web (Next.js, exportação estática, inteiros seguros; ADR 0013, spec 009; unidade `lucromarket`)
 apps/site/web                      # @nativcode/site-web (site institucional; exceção de nome, ADR 0006)
 apps/site/api                      # @nativcode/site-api (envio do formulário de contato; ADR 0007)
 packages/shared/csp-estatica       # @nativcode/shared-csp-estatica (CSP por página no build; spec 005)
@@ -106,17 +107,17 @@ Publicação (spec 005, ADR 0008, `infra/README.md`): em PR para `main` roda só
 que nunca lê segredos (ADR 0012): `checagens` (lint, typecheck, testes, build, pacotes),
 `e2e` (um runner por app, sobre o pacote que será publicado; em PR só os apps afetados,
 `infra/ci/apps-e2e.mjs`) e o `verificar`, que junta tudo e é o check exigido na `main`. Em push na `main`, cada unidade (`site`, `site-api`,
-`precifica`, `reciboja`, `orcapro`, `printcost`) é empacotada (`infra/ci/empacotar.mjs`) e publicada apenas se mudou desde a
+`precifica`, `reciboja`, `orcapro`, `printcost`, `lucromarket`) é empacotada (`infra/ci/empacotar.mjs`) e publicada apenas se mudou desde a
 versão no ar (`infra/ci/precisa-publicar.mjs`); depois roda o smoke test
 (`infra/ci/smoke.mjs`), e uma falha reverte a unidade. O `workflow_dispatch` aceita
 `publicar` ou `reverter`. No servidor, a chave da CI só executa
 `infra/servidor/publicar.mjs` (comando forçado). Nginx, pm2 e a conta são configurados à
 mão: a CI nunca aplica `infra/` no servidor. As actions ficam fixadas pelo SHA (regra das
 24 h, ADR 0003). A unidade `reciboja` emenda o ADR 0008 (ADR 0009) e grava um registro
-de visitas sem IP; as unidades `orcapro` (spec 007, ADR 0010) e `printcost` (spec 008, ADR 0011) seguem
-o mesmo padrão. A contagem diária das três é
-`infra/servidor/visitas.sh <reciboja|orcapro|printcost> [dias]` (no PrintCost, com a
-coluna dos cálculos, sinal `GET /uso/calculo`).
+de visitas sem IP; as unidades `orcapro` (spec 007, ADR 0010), `printcost` (spec 008, ADR 0011) e
+`lucromarket` (spec 009, ADR 0013) seguem o mesmo padrão. A contagem diária das quatro é
+`infra/servidor/visitas.sh <reciboja|orcapro|printcost|lucromarket> [dias]` (no PrintCost
+e no LucroMarket, com a coluna dos cálculos, sinal `GET /uso/calculo`).
 
 Destino de cada coisa nova:
 
@@ -153,7 +154,8 @@ pnpm clean                                               # artefatos e .turbo/
 Tasks do Turborepo (`turbo.json`): `build` (depende de `^build`, outputs `dist/**`),
 `lint`, `typecheck` e `test` (sem dependências entre pacotes), `dev` (sem cache,
 persistente) e `clean` (sem cache). Hoje `@nativcode/precifica-web`,
-`@nativcode/reciboja-web`, `@nativcode/orcapro-web`, `@nativcode/printcost-web` e `@nativcode/site-web` declaram essas tarefas; o `turbo.json` de cada um acrescenta os
+`@nativcode/reciboja-web`, `@nativcode/orcapro-web`, `@nativcode/printcost-web`,
+`@nativcode/lucromarket-web` e `@nativcode/site-web` declaram essas tarefas; o `turbo.json` de cada um acrescenta os
 outputs `.next/**` e `out/**` e a tarefa `test:e2e` (depende de `build`, sem cache).
 `@nativcode/site-api` declara só `lint`, `typecheck`, `test` e `clean` (TypeScript
 executado direto pelo Node, sem build).
@@ -214,6 +216,17 @@ PrintCost (Vitest no domínio, ambiente Node; Playwright + axe nos E2E, projetos
 ```sh
 pnpm --filter @nativcode/printcost-web exec vitest run src/domain/calcular.test.ts
 pnpm exec turbo run test:e2e --filter=@nativcode/printcost-web   # build + E2E (Chromium)
+```
+
+LucroMarket (Vitest no domínio, ambiente Node, em inteiros seguros; Playwright + axe nos
+E2E, projetos `celular` 320 px, `celular-390` e `computador`; porta 4178). O build usa
+`--form-action none`. No CI, `e2e/desempenho.spec.ts` roda num passo próprio
+(`E2E_SEM_DESEMPENHO=1` o deixa fora do passo E2E paralelo):
+
+```sh
+pnpm --filter @nativcode/lucromarket-web exec vitest run src/domain/calcular.test.ts -t "REF"
+pnpm exec turbo run test:e2e --filter=@nativcode/lucromarket-web # build + E2E (Chromium)
+pnpm --filter @nativcode/lucromarket-web exec playwright test e2e/us4-comparar.spec.ts --project=celular
 ```
 
 Site institucional (Vitest no conteúdo e na renderização, Playwright + axe nos E2E; porta
