@@ -4,9 +4,9 @@ import { abrir, verificarAcessibilidade } from "./helpers";
 
 // US2 — Conhecer os produtos, no estado real: o Precifica está `disponivel` desde a
 // publicação em produção (spec 005, FR-027) e o ReciboJá desde a verificação em produção
-// (spec 006, FR-094), o OrçaPro desde a verificação em produção (spec 007, FR-069) e o
-// PrintCost desde a verificação em produção (spec 008, FR-028), então a seção mostra os
-// quatro cards (contracts/ui.md, "Produtos"). O estado vazio é
+// (spec 006, FR-094), o OrçaPro desde a verificação em produção (spec 007, FR-069), o
+// PrintCost desde a verificação em produção (spec 008, FR-028) e o LucroMarket desde a
+// verificação em produção (spec 009, FR-058), então a seção mostra os cinco cards (contracts/ui.md, "Produtos"). O estado vazio é
 // verificado com registros de teste em
 // `src/components/render.test.tsx`.
 
@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
   await abrir(page);
 });
 
-test("seção de produtos com título, apoio e os cards do Precifica, do ReciboJá, do OrçaPro e do PrintCost", async ({
+test("seção de produtos com título, apoio e os cards do Precifica, do ReciboJá, do OrçaPro, do PrintCost e do LucroMarket", async ({
   page,
 }) => {
   const secao = page.locator("section#produtos");
@@ -32,6 +32,7 @@ test("seção de produtos com título, apoio e os cards do Precifica, do ReciboJ
     "ReciboJá",
     "OrçaPro",
     "PrintCost",
+    "LucroMarket",
   ]);
   await expect(secao).toContainText("Ferramenta de precificação");
   await expect(secao).toContainText("Gratuito");
@@ -68,6 +69,39 @@ test("seção de produtos com título, apoio e os cards do Precifica, do ReciboJ
     "Material, energia, desgaste e taxas na conta, com o lucro à vista.",
   );
   await expect(printcost.locator('[data-icone="impressora-3d"]')).toBeVisible();
+
+  const lucromarket = secao.locator("article#lucromarket");
+  await expect(lucromarket).toContainText("Marketplace");
+  await expect(lucromarket).toContainText("Gratuito");
+  await expect(lucromarket).toContainText(
+    "Descubra quanto sobra de cada venda em marketplace, depois de comissões, frete e impostos, de graça e sem cadastro.",
+  );
+  await expect(lucromarket).toContainText(
+    "Lucro, margem e preço de equilíbrio na hora, e o preço certo para a margem que você quer.",
+  );
+  await expect(
+    lucromarket.locator('[data-icone="grafico-alta"]'),
+  ).toBeVisible();
+});
+
+test("o card e o rodapé levam ao LucroMarket (spec 009, FR-058)", async ({
+  page,
+}) => {
+  const card = page
+    .locator("section#produtos")
+    .getByRole("link", { name: "Acessar LucroMarket, site externo" });
+  await expect(card).toHaveText("Acessar LucroMarket");
+  await expect(card).toHaveAttribute(
+    "href",
+    "https://lucromarket.nativcode.com.br",
+  );
+  const rodape = page
+    .locator("footer")
+    .getByRole("link", { name: "LucroMarket", exact: true });
+  await expect(rodape).toHaveAttribute(
+    "href",
+    "https://lucromarket.nativcode.com.br",
+  );
 });
 
 test("o card e o rodapé levam ao PrintCost (spec 008, SC-018)", async ({

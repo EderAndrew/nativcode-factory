@@ -64,13 +64,13 @@ describe("Products com o Precifica disponível (US2)", () => {
   });
 });
 
-describe("Products com o registro real (spec 005 FR-027; spec 006 FR-094; spec 007 FR-069; spec 008 FR-028)", () => {
+describe("Products com o registro real (spec 005 FR-027; spec 006 FR-094; spec 007 FR-069; spec 008 FR-028; spec 009 FR-058)", () => {
   const html = renderToStaticMarkup(<Products registro={produtos} />);
 
-  it("lista o Precifica, o ReciboJá, o OrçaPro e o PrintCost, nessa ordem, sem o estado vazio", () => {
+  it("lista o Precifica, o ReciboJá, o OrçaPro, o PrintCost e o LucroMarket, nessa ordem, sem o estado vazio", () => {
     expect(
       [...html.matchAll(/<h3[^>]*>([^<]*)<\/h3>/g)].map((m) => m[1]),
-    ).toEqual(["Precifica", "ReciboJá", "OrçaPro", "PrintCost"]);
+    ).toEqual(["Precifica", "ReciboJá", "OrçaPro", "PrintCost", "LucroMarket"]);
     expect(html).toContain('href="https://precifica.nativcode.com.br"');
     expect(texto(html)).not.toContain(
       "Nosso primeiro produto está quase pronto.",
@@ -146,6 +146,29 @@ describe("Products com o registro real (spec 005 FR-027; spec 006 FR-094; spec 0
     expect(conteudo).not.toContain("target=");
   });
 
+  it("card do LucroMarket completo, com o próprio ícone e o link de acesso", () => {
+    const card = html.match(/<article[^>]*id="lucromarket"[\s\S]*?<\/article>/);
+    expect(card).not.toBeNull();
+    const [conteudo = ""] = card ?? [];
+    const t = texto(conteudo);
+    expect(t).toContain("LucroMarket");
+    expect(t).toContain("Marketplace");
+    expect(t).toContain("Gratuito");
+    expect(t).toContain(
+      "Descubra quanto sobra de cada venda em marketplace, depois de comissões, frete e impostos, de graça e sem cadastro.",
+    );
+    expect(t).toContain(
+      "Lucro, margem e preço de equilíbrio na hora, e o preço certo para a margem que você quer.",
+    );
+    expect(conteudo).toContain("background-color:#2f7a57");
+    expect(conteudo).toContain('data-icone="grafico-alta"');
+    expect(conteudo).toMatch(
+      /<a[^>]*href="https:\/\/lucromarket\.nativcode\.com\.br"[^>]*aria-label="Acessar LucroMarket, site externo"[^>]*>/,
+    );
+    expect(t).toContain("Acessar LucroMarket");
+    expect(conteudo).not.toContain("target=");
+  });
+
   it("carrossel: um slide por produto com a posição, botões antes da faixa e status", () => {
     expect(html).toMatch(/<section[^>]*aria-roledescription="carrossel"/);
     const slides = [
@@ -153,7 +176,7 @@ describe("Products com o registro real (spec 005 FR-027; spec 006 FR-094; spec 0
         /<div role="group" aria-roledescription="slide" aria-label="([^"]+)"/g,
       ),
     ].map((m) => m[1]);
-    expect(slides).toEqual(["1 de 4", "2 de 4", "3 de 4", "4 de 4"]);
+    expect(slides).toEqual(["1 de 5", "2 de 5", "3 de 5", "4 de 5", "5 de 5"]);
     const t = texto(html);
     expect(t.indexOf("Produtos anteriores")).toBeGreaterThan(-1);
     expect(t.indexOf("Próximos produtos")).toBeLessThan(t.indexOf("Precifica"));

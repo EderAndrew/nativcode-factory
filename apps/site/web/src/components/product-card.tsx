@@ -2,6 +2,7 @@ import { linkDeAcesso } from "../content/derive";
 import type { IconeProduto, Produto } from "../content/produtos";
 import {
   EtiquetaPrecoIcon,
+  GraficoAltaIcon,
   Impressora3dIcon,
   OrcamentoIcon,
   ReciboIcon,
@@ -15,6 +16,7 @@ const ICONES: Record<IconeProduto, typeof EtiquetaPrecoIcon> = {
   recibo: ReciboIcon,
   orcamento: OrcamentoIcon,
   "impressora-3d": Impressora3dIcon,
+  "grafico-alta": GraficoAltaIcon,
 };
 
 /**
