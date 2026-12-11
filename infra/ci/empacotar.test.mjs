@@ -209,6 +209,27 @@ test("printcost: exige index.html e 404.html (spec 008, contracts/publicacao.md)
   }
 });
 
+test("lucromarket: exige os cinco arquivos obrigatórios (spec 009, contracts/publicacao.md)", (t) => {
+  const obrigatorios = ["index.html", "404.html", "perguntas-frequentes/index.html", "privacidade/index.html", "termos/index.html"];
+  const completo = Object.fromEntries([...obrigatorios, "_next/static/a.js"].map((nome) => [nome, "x"]));
+  const ok = cenario(completo, "lucromarket");
+  const faltando = obrigatorios.map((item) => {
+    const arquivos = { ...completo };
+    delete arquivos[item];
+    return [item, cenario(arquivos, "lucromarket")];
+  });
+  t.after(() => {
+    for (const c of [ok, ...faltando.map(([, c]) => c)]) fs.rmSync(c.base, { recursive: true, force: true });
+  });
+  assert.equal(ok.resultado.status, 0, ok.resultado.stderr);
+  assert.ok(fs.existsSync(`${ok.destino}.sha256`));
+  for (const [item, c] of faltando) {
+    assert.notEqual(c.resultado.status, 0, `sem ${item}`);
+    assert.match(c.resultado.stderr, new RegExp(`${item.replace(".", "\\.")} \\(conteúdo mínimo ausente\\)`));
+    assert.ok(!fs.existsSync(c.destino));
+  }
+});
+
 test("recusa link simbólico que aponta para fora da pasta", (t) => {
   const base = pastaTemporaria();
   t.after(() => fs.rmSync(base, { recursive: true, force: true }));

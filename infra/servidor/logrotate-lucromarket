@@ -1,0 +1,20 @@
+# Registro de visitas do LucroMarket (spec 009, contracts/publicacao.md; research §17).
+# Instalar em /etc/logrotate.d/nativcode-lucromarket (root, 644); conferir com
+#   sudo logrotate -d /etc/logrotate.d/nativcode-lucromarket
+# O arquivo não tem dado pessoal (sem IP); 53 semanas guardam cerca de um ano de série.
+# Subpasta própria: fora do /var/log/nginx/*.log de /etc/logrotate.d/nginx (a mesma
+# entrada em duas regras faz o logrotate pular a do Nginx inteira).
+/var/log/nginx/lucromarket/visitas.log {
+	weekly
+	rotate 53
+	compress
+	delaycompress
+	missingok
+	notifempty
+	create 0640 www-data adm
+	sharedscripts
+	postrotate
+		# Reabre os registros só se a configuração estiver válida (um erro não derruba o Nginx).
+		if [ -f /run/nginx.pid ]; then nginx -t -q && nginx -s reopen; fi
+	endscript
+}

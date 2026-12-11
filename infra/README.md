@@ -14,10 +14,11 @@ infra/
 ├── servidor/publicar.mjs      # comando forçado da chave da CI (contracts/publicar.md)
 ├── servidor/ecosystem.config.cjs   # pm2 da conta nativcode
 ├── servidor/levantamento.sh   # retrato do servidor, só leitura (research §16)
-├── servidor/visitas.sh        # visitas por dia do ReciboJá, do OrçaPro ou do PrintCost, só leitura
+├── servidor/visitas.sh        # visitas por dia do ReciboJá, do OrçaPro, do PrintCost ou do LucroMarket, só leitura
 ├── servidor/logrotate-reciboja    # rotação do registro de visitas do ReciboJá (spec 006)
 ├── servidor/logrotate-orcapro     # rotação do registro de visitas do OrçaPro (spec 007)
 ├── servidor/logrotate-printcost   # rotação do registro de visitas do PrintCost (spec 008)
+├── servidor/logrotate-lucromarket # rotação do registro de visitas do LucroMarket (spec 009)
 └── nginx/                     # um arquivo por domínio + cabeçalhos comuns
 ```
 
@@ -1333,11 +1334,314 @@ podem mudar: a data; no Nginx, o hash do `nginx -T` e o `server_name`
 `printcost.nativcode.com.br`; em Certificados, o novo; disco e memória. Qualquer outra
 diferença: pare e use o **desfazer** do passo que a causou.
 
+## LucroMarket
+
+Unidade `lucromarket` (spec [009](../specs/009-lucromarket-mvp/spec.md),
+`contracts/publicacao.md`): estática como o PrintCost, sem pm2, em
+`https://lucromarket.nativcode.com.br` (sem `www`), pasta `/srv/nativcode/lucromarket`.
+Os passos abaixo valem só para ela; nada muda nas outras unidades nem no outro sistema. A
+única mudança compartilhada é o script de visitas, que passa a aceitar `lucromarket`
+(com a coluna dos cálculos, como o PrintCost); a saída de `reciboja`, `orcapro` e
+`printcost` não muda (passo 9).
+
+Diferenças em relação ao PrintCost: o conteúdo mínimo do pacote tem cinco arquivos
+(`index.html`, `404.html`, `perguntas-frequentes/index.html`,
+`privacidade/index.html` e `termos/index.html`), e o smoke confere também essas três
+páginas. O Nginx é o mesmo, com o nome trocado, inclusive o sinal de cálculo
+(`location = /uso/calculo`: `GET`/`HEAD` → `204` sem corpo e `no-store`; outro
+método → `405`), que o app pede uma vez por sessão, no primeiro resultado válido.
+
+**Ordem obrigatória**: o `publicar.mjs` novo (que aceita `lucromarket`) precisa estar
+instalado no servidor **antes** do merge que traz o job `publicar-lucromarket`. Sem ele, o
+`receber lucromarket` é recusado (código 2) e o job falha, sem afetar as outras unidades.
+Os passos 1 a 9 vêm antes do merge; do 10 em diante, depois. Cada passo só é marcado em
+`specs/009-lucromarket-mvp/validation.md` com a saída real colada (sem IP, chave, e-mail nem
+nomes do outro sistema).
+
+Os arquivos de `infra/` do commit a publicar (o da branch do PR) vão para
+`/tmp/nativcode-infra` no servidor, como na preparação:
+
+```sh
+$ scp -r infra <admin>@<servidor>:/tmp/nativcode-infra
+```
+
+### 1. Levantamento "antes"
+
+**Fazer**:
+
+```sh
+# sudo bash /tmp/nativcode-infra/servidor/levantamento.sh > ~/levantamento-antes-lucromarket.txt
+```
+
+**Conferir**: `# head -n 1 ~/levantamento-antes-lucromarket.txt` mostra `# levantamento —
+<data UTC>`; `# grep -c '^## ' ~/levantamento-antes-lucromarket.txt` → `9`.
+
+**Desfazer**: nada a desfazer (só leitura).
+
+### 2. DNS
+
+**Fazer**: no painel do domínio, registro `A` `lucromarket` → IPv4 do VPS (o mesmo dos
+outros; sem `AAAA`, como eles).
+
+**Conferir**:
+
+```sh
+$ dig +short lucromarket.nativcode.com.br A      # o mesmo IPv4 de printcost.nativcode.com.br
+$ dig +short lucromarket.nativcode.com.br AAAA   # vazio
+```
+
+**Desfazer**: apagar o registro `A` `lucromarket`.
+
+### 3. Pasta
+
+**Fazer**:
+
+```sh
+# install -d -o nativcode -g nativcode -m 755 /srv/nativcode/lucromarket
+```
+
+**Conferir**: `# stat -c '%U:%G %a %n' /srv/nativcode/lucromarket` →
+`nativcode:nativcode 755`.
+
+**Desfazer**: `# rmdir /srv/nativcode/lucromarket` (vazia antes da primeira publicação).
+
+### 4. Programa de publicação com `lucromarket`
+
+**Fazer**: reinstalar o `infra/servidor/publicar.mjs` da branch do PR, como em
+"Atualizar o programa no servidor" (seção "Rollback"), conferindo o SHA-256:
+
+```sh
+$ shasum -a 256 infra/servidor/publicar.mjs           # no seu computador
+$ scp infra/servidor/publicar.mjs <admin>@<servidor>:/tmp/publicar.mjs
+# install -o root -g root -m 644 /tmp/publicar.mjs /usr/local/lib/nativcode/publicar.mjs && rm /tmp/publicar.mjs
+# sha256sum /usr/local/lib/nativcode/publicar.mjs     # o mesmo hash
+```
+
+**Conferir**:
+
+```sh
+# sudo -u nativcode -H /opt/nativcode/node/bin/node /usr/local/lib/nativcode/publicar.mjs estado
+```
+
+O JSON mostra `"lucromarket": { "no_ar": null, … }` e as outras seis unidades com as
+mesmas versões de antes.
+
+**Desfazer**: reinstalar o `publicar.mjs` da `main` do mesmo jeito (só depois de
+reverter o merge, se ele já aconteceu; senão o job `publicar-lucromarket` falha).
+
+### 5. Certificado
+
+O `server` 443 do arquivo do LucroMarket aponta para o certificado, então ele vem antes do
+Nginx. Enquanto o arquivo do domínio não está ativo, um `server` temporário só para o
+desafio responde na porta 80 (como no PrintCost).
+
+**Fazer**:
+
+```sh
+# tee /etc/nginx/conf.d/nativcode-acme-lucromarket.conf >/dev/null <<'EOF'
+server {
+    listen 80;
+    listen [::]:80;
+    server_name lucromarket.nativcode.com.br;
+    access_log off;
+    location ^~ /.well-known/acme-challenge/ { root /var/www/letsencrypt; default_type text/plain; }
+    location / { return 404; }
+}
+EOF
+# nginx -t && systemctl reload nginx
+# certbot certonly --webroot -w /var/www/letsencrypt --cert-name lucromarket.nativcode.com.br \
+    -d lucromarket.nativcode.com.br \
+    --deploy-hook 'nginx -t && systemctl reload nginx'
+```
+
+**Conferir**:
+
+```sh
+# certbot certificates                                            # o novo; os outros iguais
+# certbot renew --dry-run --cert-name lucromarket.nativcode.com.br  # simulação com sucesso
+```
+
+**Desfazer**: `# certbot delete --cert-name lucromarket.nativcode.com.br`;
+`# rm /etc/nginx/conf.d/nativcode-acme-lucromarket.conf && nginx -t && systemctl reload nginx`.
+
+### 6. Pasta de registros
+
+Subpasta própria pelo mesmo motivo do ReciboJá (passo 6 dele): fica fora do
+`/var/log/nginx/*.log` do logrotate do pacote do Nginx.
+
+**Fazer**: `# install -d -o root -g adm -m 755 /var/log/nginx/lucromarket`
+
+**Conferir**: `# stat -c '%U:%G %a %n' /var/log/nginx/lucromarket` → `root:adm 755`.
+
+**Desfazer**: `# rm -r /var/log/nginx/lucromarket` (depois de desfazer o passo 7).
+
+### 7. Nginx
+
+`infra/nginx/lucromarket.nativcode.com.br.conf` é uma cópia autocontida do arquivo do
+PrintCost com o nome trocado. Ele traz:
+
+- o `map` próprio (`$lucromarket_robo`);
+- o `log_format lucromarket_visitas`, que grava só data, método, caminho sem consulta,
+  status e "é robô?" (nunca IP, user agent, referer ou query string);
+- `try_files $uri $uri.html $uri/ =404` (o LucroMarket exporta com barra no fim:
+  `/perguntas-frequentes/` é `perguntas-frequentes/index.html`);
+- a 404 do próprio app;
+- o sinal de cálculo, `location = /uso/calculo`, sem `deny` nem `limit_req` (o número é
+  indicativo).
+
+Se `open_file_cache` estiver ativo no `http {}`, descomente `open_file_cache off;` nele
+também.
+
+Antes deste passo, um snapshot do VPS como apoio ao **desfazer** (contracts/publicacao.md),
+pelo MCP `hostinger` ou pelo painel, só com a sua autorização para essa ação. O snapshot
+substitui o anterior da conta.
+
+**Fazer**:
+
+```sh
+# nginx -T 2>/dev/null | sha256sum                                   # hash "antes"
+# nginx -T 2>/dev/null | grep '^# configuration file' > ~/nginx-arquivos-antes-lucromarket.txt
+# install -o root -g root -m 644 /tmp/nativcode-infra/nginx/lucromarket.nativcode.com.br.conf /etc/nginx/sites-available/
+# ln -s ../sites-available/lucromarket.nativcode.com.br.conf /etc/nginx/sites-enabled/
+# rm /etc/nginx/conf.d/nativcode-acme-lucromarket.conf
+# nginx -t && systemctl reload nginx
+```
+
+(Se o servidor usa só `conf.d/`, copie o arquivo para lá.) Recarregue **só** se o
+`nginx -t` passar.
+
+**Conferir** (antes da primeira publicação as páginas dão `404`; o sinal já responde):
+
+```sh
+# nginx -T 2>/dev/null | sha256sum                                   # mudou
+# nginx -T 2>/dev/null | grep '^# configuration file' | diff ~/nginx-arquivos-antes-lucromarket.txt -
+#   → só entra lucromarket.nativcode.com.br.conf (e sai o nativcode-acme-lucromarket.conf)
+$ curl -sI 'http://lucromarket.nativcode.com.br/x?y=1' | grep -Ei '^(HTTP|location)'   # 301 → https://lucromarket.nativcode.com.br/x?y=1
+$ curl -sI https://lucromarket.nativcode.com.br/ | grep -Ei '^(HTTP|strict|x-frame)'  # 404 com os cabeçalhos
+$ curl -s -o /dev/null -w '%{http_code}\n' https://lucromarket.nativcode.com.br/uso/calculo            # 204
+$ curl -s -o /dev/null -w '%{http_code}\n' -X POST https://lucromarket.nativcode.com.br/uso/calculo    # 405
+$ curl -sI https://lucromarket.nativcode.com.br/uso/calculo | grep -Ei '^(cache-control|x-frame)'    # no-store e os cabeçalhos
+$ curl -sI https://nativcode.com.br/ | grep -Ei '^HTTP'                              # como antes
+$ curl -sI https://precifica.nativcode.com.br/ | grep -Ei '^HTTP'                    # como antes
+$ curl -sI https://reciboja.nativcode.com.br/ | grep -Ei '^HTTP'                     # como antes
+$ curl -sI https://orcapro.nativcode.com.br/ | grep -Ei '^HTTP'                      # como antes
+$ curl -sI https://printcost.nativcode.com.br/ | grep -Ei '^HTTP'                    # como antes
+$ curl -sI http://<domínio do outro sistema>/                                        # como antes
+# tail -n 3 /var/log/nginx/lucromarket/visitas.log     # "data método caminho status robô", sem IP
+```
+
+**Desfazer**: `# rm /etc/nginx/sites-enabled/lucromarket.nativcode.com.br.conf
+/etc/nginx/sites-available/lucromarket.nativcode.com.br.conf && nginx -t && systemctl
+reload nginx`.
+
+### 8. Rotação do registro de visitas
+
+Semanal, 53 rotações (cerca de um ano), comprimido; as mesmas opções do PrintCost.
+
+**Fazer**:
+
+```sh
+# install -o root -g root -m 644 /tmp/nativcode-infra/servidor/logrotate-lucromarket /etc/logrotate.d/nativcode-lucromarket
+```
+
+**Conferir**:
+
+```sh
+# logrotate -d /etc/logrotate.d/nativcode-lucromarket 2>&1 | grep -Ei 'error:|lucromarket'  # sem "error:"
+# logrotate -d /etc/logrotate.conf 2>&1 | grep -Ei 'error:|duplicate'                  # vazio
+```
+
+Se o segundo comando mostrar `duplicate` ou `error:`, desfaça na hora (abaixo): a regra
+do Nginx está sendo pulada.
+
+**Desfazer**: `# rm /etc/logrotate.d/nativcode-lucromarket` (o registro de visitas fica sem
+rotação; nada mais muda).
+
+### 9. Script de visitas
+
+`infra/servidor/visitas.sh` passa a aceitar `lucromarket`. Como no PrintCost, a saída tem
+uma linha `# data visitas calculos` e três colunas por dia (visitas: `GET /` com `200`;
+cálculos: `GET /uso/calculo` com `204`; sem robôs nas duas). Para `reciboja`, `orcapro` e
+`printcost`, a saída é a mesma de antes. Troque o script onde você o guarda (por exemplo, a cópia em `/tmp` ou na
+sua pasta do servidor).
+
+**Fazer**:
+
+```sh
+$ git show origin/main:infra/servidor/visitas.sh > /tmp/visitas-antes.sh   # o atual, para comparar
+$ scp infra/servidor/visitas.sh /tmp/visitas-antes.sh <admin>@<servidor>:/tmp/
+```
+
+**Conferir** (só a linha `# visitas …` pode diferir, pelo horário):
+
+```sh
+# diff <(sudo bash /tmp/visitas-antes.sh orcapro 7 | tail -n +2) <(sudo bash /tmp/visitas.sh orcapro 7 | tail -n +2)     # vazio
+# diff <(sudo bash /tmp/visitas-antes.sh reciboja 7 | tail -n +2) <(sudo bash /tmp/visitas.sh reciboja 7 | tail -n +2)   # vazio
+# diff <(sudo bash /tmp/visitas-antes.sh printcost 7 | tail -n +2) <(sudo bash /tmp/visitas.sh printcost 7 | tail -n +2) # vazio
+# sudo bash /tmp/visitas.sh lucromarket 7     # cabeçalho, "# data visitas calculos" e as linhas do passo 7
+# sudo bash /tmp/visitas.sh precifica       # uso e código 2
+# rm /tmp/visitas-antes.sh
+```
+
+**Desfazer**: voltar a usar o `visitas.sh` da `main` anterior ao merge. Ele só lê os
+registros, e nada no servidor depende dele.
+
+### 10. Primeira publicação
+
+Depois do merge, o push na `main` publica a unidade (sem versão no ar, o
+`precisa-publicar` responde "nenhuma versão no ar"). As outras unidades também
+republicam, porque o merge muda `infra/` e o workflow (regra de sempre). Se o job do
+LucroMarket não rodou ou falhou antes do envio: Actions → principal → Run workflow,
+`acao=publicar`, `unidade=lucromarket`.
+
+**Conferir**: no resumo do job, `lucromarket` publicado com smoke test `success` (o smoke
+inclui `/uso/calculo` → `204` e `POST` → `405`); e, de fora:
+
+```sh
+$ node infra/ci/smoke.mjs lucromarket
+$ curl -s -o /dev/null -w '%{http_code}\n' https://lucromarket.nativcode.com.br/uso/calculo   # 204
+# tail -n 1 /var/log/nginx/lucromarket/visitas.log   # "<data> GET /uso/calculo 204 1" (curl é robô), sem IP
+```
+
+**Desfazer**: `reverter lucromarket` (seção "Rollback"). Na primeira publicação não há
+versão anterior: tirar o domínio do ar é desfazer o passo 7.
+
+### 11. Rollback de verificação (SC-013, SC-014)
+
+Precisa de duas versões guardadas: a primeira publicação e uma seguinte (um commit novo
+que mude o LucroMarket, ou `acao=publicar` depois de um commit novo na `main`).
+
+**Fazer**: Actions → principal → Run workflow, `acao=reverter`, `unidade=lucromarket`, sem
+versão; depois `acao=publicar`, `unidade=lucromarket`.
+
+**Conferir**:
+
+- no resumo do `reverter`, "Antes" e "Depois" são diferentes e o smoke dá `success`;
+- depois do `publicar`, a versão mais nova volta ao ar;
+- as outras unidades estão nas mesmas versões de antes.
+
+```sh
+# sudo -u nativcode -H /opt/nativcode/node/bin/node /usr/local/lib/nativcode/publicar.mjs estado
+# sudo bash /tmp/visitas.sh lucromarket 7                                                       # visitas e cálculos por dia
+# zcat -f /var/log/nginx/lucromarket/visitas.log* | grep -cE '([0-9]{1,3}\.){3}[0-9]{1,3}'     # 0 (sem IP)
+# zcat -f /var/log/nginx/lucromarket/visitas.log* | grep -c '?'                                # 0 (sem valores nem consulta)
+```
+
+**Desfazer**: `acao=publicar`, `unidade=lucromarket` (volta para a versão do commit da
+`main`).
+
+### 12. Levantamento "depois"
+
+Como em "Depois da preparação", comparado com `~/levantamento-antes-lucromarket.txt`. Só
+podem mudar: a data; no Nginx, o hash do `nginx -T` e o `server_name`
+`lucromarket.nativcode.com.br`; em Certificados, o novo; disco e memória. Qualquer outra
+diferença: pare e use o **desfazer** do passo que a causou.
+
 ## Métrica de visitas
 
-O ReciboJá, o OrçaPro e o PrintCost gravam cada um o próprio registro, sem IP, e um só
-script conta as visitas das três unidades:
-`infra/servidor/visitas.sh <reciboja|orcapro|printcost> [dias]`. Ele conta, por dia (a data do registro), os carregamentos da página inicial (`GET /` com
+O ReciboJá, o OrçaPro, o PrintCost e o LucroMarket gravam cada um o próprio registro, sem
+IP, e um só script conta as visitas das quatro unidades:
+`infra/servidor/visitas.sh <reciboja|orcapro|printcost|lucromarket> [dias]`. Ele conta, por dia (a data do registro), os carregamentos da página inicial (`GET /` com
 status `200`) que não vêm de robôs. Não conta pessoas nem documentos gerados. Robôs que se
 passam por navegador entram na conta. O smoke test se identifica
 (`User-Agent: nativcode-smoke/1`) e não conta.
@@ -1351,10 +1655,10 @@ $ scp infra/servidor/visitas.sh <admin>@<servidor>:/tmp/
 2026-12-19 20
 ```
 
-No PrintCost há uma terceira coluna, a dos cálculos: `GET /uso/calculo` com status `204`
+No PrintCost e no LucroMarket há uma terceira coluna, a dos cálculos: `GET /uso/calculo` com status `204`
 (o sinal que o app manda uma vez por sessão, no primeiro resultado), também sem robôs.
 Conta sessões com pelo menos um resultado, não cálculos individuais nem pessoas; o sinal
-não leva nenhum valor da peça.
+não leva nenhum valor da peça nem da venda.
 
 ```sh
 # sudo bash /tmp/visitas.sh printcost 7
@@ -1396,8 +1700,8 @@ logo depois do teste.
 Actions → principal → Run workflow, na `main`:
 
 - `acao`: `reverter`;
-- `unidade`: `site`, `site-api`, `precifica`, `reciboja`, `orcapro` ou `printcost` (um app
-  por vez; `todas` é recusado);
+- `unidade`: `site`, `site-api`, `precifica`, `reciboja`, `orcapro`, `printcost` ou
+  `lucromarket` (um app por vez; `todas` é recusado);
 - `versao`: vazio para a anterior, ou o commit de 40 caracteres de uma versão guardada
   (veja `guardadas` no `estado`).
 

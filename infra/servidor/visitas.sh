@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Visitas por dia de uma unidade com registro sem IP: ReciboJá, OrçaPro ou PrintCost
-# (spec 006, SC-017; spec 007, SC-017; spec 008, SC-017; research §17;
-# contracts/publicacao.md).
+# Visitas por dia de uma unidade com registro sem IP: ReciboJá, OrçaPro, PrintCost ou
+# LucroMarket (spec 006, SC-017; spec 007, SC-017; spec 008, SC-017; spec 009, SC-014;
+# research §17; contracts/publicacao.md).
 #
 # Só leitura: lê /var/log/nginx/<unidade>/visitas.log e os rotacionados (inclusive .gz) e
 # imprime "AAAA-MM-DD total", contando GET em / com status 200 e robô 0. O registro não
 # tem IP, user agent nem consulta (infra/nginx/<unidade>.nativcode.com.br.conf). Conta
 # carregamentos da página inicial, não pessoas nem documentos gerados.
 #
-# PrintCost (spec 008): também conta GET /uso/calculo com status 204 e robô 0 (o sinal
+# PrintCost (spec 008) e LucroMarket (spec 009): também contam GET /uso/calculo com status 204 e robô 0 (o sinal
 # que o app manda uma vez por sessão, no primeiro resultado) e imprime
 # "AAAA-MM-DD visitas calculos", inclusive os dias com só uma das duas. As outras
 # unidades continuam com duas colunas.
@@ -17,13 +17,14 @@
 #   sudo bash visitas.sh reciboja          # todo o histórico disponível
 #   sudo bash visitas.sh orcapro 30        # só os últimos 30 dias, contando hoje
 #   sudo bash visitas.sh printcost 7       # visitas e cálculos dos últimos 7 dias
+#   sudo bash visitas.sh lucromarket 7     # idem, no LucroMarket
 #
 # A unidade vem de uma lista fechada: qualquer outro valor encerra com o uso e código 2.
 # VISITAS_PASTA troca a pasta dos registros (testes).
 set -euo pipefail
 
 uso() {
-  echo "uso: visitas.sh <reciboja|orcapro|printcost> [dias]  (dias: inteiro positivo)" >&2
+  echo "uso: visitas.sh <reciboja|orcapro|printcost|lucromarket> [dias]  (dias: inteiro positivo)" >&2
   exit 2
 }
 
@@ -33,6 +34,7 @@ case "$unidade" in
   reciboja) nome="ReciboJá" ;;
   orcapro) nome="OrçaPro" ;;
   printcost) nome="PrintCost" ;;
+  lucromarket) nome="LucroMarket" ;;
   *) uso ;;
 esac
 dias=""
@@ -53,7 +55,7 @@ fi
 
 gerado="$(date -u +%Y-%m-%dT%H:%MZ)"
 calculos=0
-if [ "$unidade" = printcost ]; then
+if [ "$unidade" = printcost ] || [ "$unidade" = lucromarket ]; then
   calculos=1
   printf '# visitas %s (GET / 200 e GET /uso/calculo 204, sem robôs) — gerado em %s\n' "$nome" "$gerado"
   printf '# data visitas calculos\n'

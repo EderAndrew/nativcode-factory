@@ -1118,3 +1118,152 @@ celular.
 `apple-icon`, imagem de compartilhamento) e telas, conforme a pré-verificação da T055,
 revisadas no build estático servido em `http://127.0.0.1:4178/`. Os achados 1 a 3 ficam
 como estão: a aprovação não pediu mudança neles.
+
+## Phase 12 — Publicação (unidade `lucromarket`, T057–T066)
+
+Seguiu a skill `nova-unidade-estatica`, com o PrintCost (spec 008) como modelo. Node 24.23.0.
+
+### T057–T058 — Testes primeiro
+
+Casos da unidade em `infra/ci/precisa-publicar.test.mjs` (lista, `ESTRUTURA` com as mesmas
+dependências `workspace:` do `package.json` real, "só `apps/lucromarket/web` → só
+`lucromarket`", "sem mudança → não publica" e a unidade em todos os objetos de decisão),
+`empacotar.test.mjs` (cinco arquivos obrigatórios, um a um), `smoke.test.mjs` (páginas,
+canônica, perguntas frequentes, legais, 404 do app e de outro app, `/uso/calculo` 204 e
+`no-store`, `POST` 405, 301, `SMOKE_FALHAR`, `User-Agent`), `apps-e2e.test.mjs`,
+`workflow.test.mjs` (job, grupo, `options`, `reverter`, pacote, artefato e o passo
+"Desempenho do LucroMarket") e `infra/servidor/publicar.test.mjs` (pacote sem cada arquivo
+→ 6; `receber`/`ativar`/`reverter`/`estado` sem pm2 nem saúde, sem tocar as outras; `estado`
+inicial). Em `visitas.test.mjs`, a unidade entra em `UNIDADES` com `calculos: true`: rodam
+para ela os testes de contagem (três colunas, `GET /uso/calculo 204` contado, robôs fora),
+do Nginx (formato de log sem IP, referer, consulta nem user agent fora do `map`;
+`location = /uso/calculo` sem `deny` nem `limit_req`; autocontido) e do logrotate; os das
+outras unidades seguem iguais.
+
+Vistos falhando antes da implementação:
+
+```text
+$ node --test "infra/**/*.test.mjs"
+# tests 283
+# pass 217
+# fail 66
+```
+
+(Na primeira rodada, um `ativar site-api: sem 200 no prazo` também falhou, por tempo; não
+se repetiu em nenhuma das rodadas seguintes.)
+
+### T059–T062 — Implementação
+
+- `infra/ci/precisa-publicar.mjs`, `empacotar.mjs`, `smoke.mjs`, `apps-e2e.mjs` e
+  `infra/servidor/publicar.mjs`: `lucromarket` nas listas (conteúdo mínimo com os cinco
+  arquivos; smoke com o texto "Descubra quanto realmente sobra de cada venda.", a canônica,
+  as três páginas, a 404 com "LucroMarket" e o sinal).
+- `infra/servidor/visitas.sh`: `lucromarket) nome="LucroMarket"` no `case` e a coluna dos
+  cálculos, como no PrintCost.
+- `infra/nginx/lucromarket.nativcode.com.br.conf` e `infra/servidor/logrotate-lucromarket`:
+  cópias dos arquivos do PrintCost; o `diff` com os nomes normalizados mostra só
+  comentários (spec, cabeçalho, sinal).
+- `.github/workflows/principal.yml`: pacote e artefato `pacote-lucromarket`, passo
+  "Desempenho do LucroMarket" (o E2E roda com `E2E_SEM_DESEMPENHO`, como o PrintCost; sem
+  esse passo, a `desempenho.spec.ts` da T054 nunca rodaria na CI), job
+  `publicar-lucromarket` (grupo `producao-lucromarket`), `options` do `workflow_dispatch` e
+  `case` do `reverter`. Nenhuma action nova.
+
+```text
+$ node --test "infra/**/*.test.mjs"
+# tests 283
+# pass 283
+# fail 0
+$ node --test scripts/check-boundaries.test.mjs
+# tests 14
+# pass 14
+$ shellcheck infra/servidor/levantamento.sh infra/servidor/visitas.sh   # sem avisos
+$ actionlint .github/workflows/principal.yml                          # sem avisos
+$ pnpm --filter @nativcode/lucromarket-web build
+csp-estatica: 7 páginas, 8 hashes
+$ node infra/ci/empacotar.mjs lucromarket apps/lucromarket/web/out "$TMPDIR/lucromarket.tar.gz"
+empacotar: lucromarket lucromarket.tar.gz 424254 bytes sha256=e0ed404b…
+```
+
+Textos do smoke no `out/` (`grep -c`, 1 em cada): "Descubra quanto realmente sobra de cada
+venda." e a canônica `https://lucromarket.nativcode.com.br/` em `index.html`; "Perguntas
+frequentes", "Privacidade" e "Termos de uso" nas três páginas; "LucroMarket" em `404.html`.
+
+### T063 — `infra/README.md`
+
+Seção "LucroMarket" com os 12 passos (fazer, conferir, desfazer), a ordem obrigatória
+(`publicar.mjs` novo antes do merge), o snapshot do VPS antes do Nginx (só com
+autorização), a unidade na árvore de arquivos, em "Métrica de visitas" e em "Rollback" →
+"Pelo GitHub (manual)". `prettier --check` sem avisos.
+
+### T064 — Passo 2 (DNS), conferido pelo agente
+
+O responsável criou o registro. Consulta pública (`dig +short`, sem gravar o endereço):
+
+```text
+$ dig +short lucromarket.nativcode.com.br A      # o mesmo IPv4 de printcost.nativcode.com.br
+$ dig +short lucromarket.nativcode.com.br AAAA   # vazio
+```
+
+Resultado em 2026-12-11: o `A` é igual ao do PrintCost; `AAAA` vazio.
+
+### T064 — Preparação do servidor (concluída em 2026-12-11)
+
+Servidor: o mesmo VPS da Hostinger (KVM 2) das outras unidades. Passos 1 e 3–9 executados
+pelo agente por SSH de administrador, com autorização do responsável nesta sessão, com os
+arquivos de `infra/` da working tree da branch `009-lucromarket-mvp` (os mesmos desta
+fase) em `/tmp/nativcode-infra`. Sem IP, chave, e-mail nem nomes do outro sistema.
+
+- **Snapshot do VPS (apoio ao desfazer)**: criado pelo MCP `hostinger`
+  (`vps_snapshots_create`, autorizado) às 16:12 UTC, antes de qualquer mudança. Não havia
+  snapshot anterior (`vps_snapshots_get` → 404; nada foi sobrescrito). Expira em
+  2026-12-12 16:12 UTC; restauração ~30 min.
+- **Passo 1 (levantamento "antes")**: `# levantamento — 2026-12-11T16:13:19Z`, 9 seções
+  (`~/levantamento-antes-lucromarket.txt`).
+- **Passo 3 (pasta)**: `nativcode:nativcode 755 /srv/nativcode/lucromarket`.
+- **Passo 4 (`publicar.mjs`)**: antes, `23ec9ae4…` (o da spec 008; cópia em
+  `/root/publicar.mjs.antes-lucromarket` para o desfazer). Depois,
+  `832af5e2a6517096de8e9f29aaf59d941239537d9381fdb0dd03f20a26c39bd4`, igual ao do
+  computador. O `estado` ganhou `lucromarket: null` (0 guardadas); as outras seis
+  unidades, idênticas ao `estado` anterior: `site=918e148`, `site-api=614386d`,
+  `precifica=614386d`, `reciboja=614386d`, `orcapro=614386d`, `printcost=07cd9a8`
+  (5 guardadas cada).
+- **Passo 5 (certificado)**: `server` temporário da porta 80 com `nginx -t` ok;
+  `certbot certonly --webroot` emitiu `lucromarket.nativcode.com.br` (válido até
+  2027-03-11, 89 dias). `certbot certificates`: 7 → 8. O aviso "deploy-hook ran with
+  error output" é só a linha do `nginx -t` no stderr ("test is successful"). `certbot
+renew --dry-run --cert-name lucromarket.nativcode.com.br`: "Congratulations, all
+  simulated renewals succeeded" (16:14 UTC).
+- **Passo 6 (pasta de registros)**: `root:adm 755 /var/log/nginx/lucromarket`.
+- **Passo 7 (Nginx)**: `open_file_cache` inativo; `nginx -t` ok e reload. O hash do
+  `nginx -T` mudou (`7976117b…` → `502d7362…`); na lista de arquivos, só saiu o
+  `conf.d/nativcode-acme-lucromarket.conf` e entrou o
+  `sites-enabled/lucromarket.nativcode.com.br.conf` (o resto só mudou de ordem). De fora:
+
+  ```text
+  http://lucromarket.nativcode.com.br/x?y=1  → 301, Location https://lucromarket.nativcode.com.br/x?y=1
+  https://lucromarket.nativcode.com.br/      → 404 (antes da primeira publicação), com HSTS e X-Frame-Options DENY
+  GET /uso/calculo                           → 204, Cache-Control no-store, X-Frame-Options DENY
+  POST /uso/calculo                          → 405
+  nativcode.com.br, precifica, reciboja, orcapro, printcost → 200 (como antes)
+  os dois domínios do outro sistema          → 307 e 200 (como na spec 008)
+  ```
+
+  Registro (`/var/log/nginx/lucromarket/visitas.log`), 17 linhas, resumo por
+  "método caminho status robô": `13 GET /404.html 404 0`, `1 HEAD /404.html 404 1`,
+  `1 GET /uso/calculo 204 1`, `1 HEAD /uso/calculo 204 1`, `1 POST /uso/calculo 405 1`.
+  Nenhum IP (`grep -cE` de IPv4 → 0). As requisições do `curl` ficaram como robô (1); as
+  13 `GET /404.html` com robô 0 são de clientes externos que se apresentam como navegador
+  (robôs disfarçados entram na conta, como já documentado), e o `$uri` mostra `/404.html`
+  por causa do `error_page`. Nenhuma conta como visita (`GET /` com 200).
+
+- **Passo 8 (logrotate)**: `/etc/logrotate.d/nativcode-lucromarket`; `logrotate -d` do
+  arquivo sem `error:`; `logrotate -d /etc/logrotate.conf` sem `error:` nem
+  `duplicate`.
+- **Passo 9 (`visitas.sh`)**: em `/tmp/visitas.sh`. Saída sem a linha do horário igual à
+  do `visitas.sh` da `main` para `reciboja`, `orcapro` e `printcost` (7 dias);
+  `lucromarket 7` mostra o cabeçalho e `# data visitas calculos`, sem linhas (ainda não
+  houve visita); `precifica` → uso e código 2.
+
+Falta, com o responsável: T065 (PR, merge e primeira publicação) e T066 (rollback de
+verificação e levantamento "depois", a comparar com `~/levantamento-antes-lucromarket.txt`).

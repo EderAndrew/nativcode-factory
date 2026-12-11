@@ -24,6 +24,7 @@ const APPS = [
   { unidade: "reciboja", pacote: "@nativcode/reciboja-web", pasta: "apps/reciboja/web" },
   { unidade: "orcapro", pacote: "@nativcode/orcapro-web", pasta: "apps/orcapro/web" },
   { unidade: "printcost", pacote: "@nativcode/printcost-web", pasta: "apps/printcost/web" },
+  { unidade: "lucromarket", pacote: "@nativcode/lucromarket-web", pasta: "apps/lucromarket/web" },
 ];
 
 /** Unidades sem E2E próprio cujos E2E estão em outro app. */

@@ -225,17 +225,17 @@ Seguir a skill `nova-unidade-estatica`.
 
 ### Testes primeiro
 
-- [ ] T057 [P] Acrescentar casos da unidade `lucromarket` em `infra/ci/precisa-publicar.test.mjs`, `infra/ci/empacotar.test.mjs` (cinco arquivos obrigatórios), `infra/ci/smoke.test.mjs` (páginas, `/uso/calculo` 204, `POST` 405), `infra/ci/apps-e2e.test.mjs`, `infra/ci/workflow.test.mjs` e `infra/servidor/publicar.test.mjs` (contracts/publicacao.md)
-- [ ] T058 [P] Acrescentar em `infra/servidor/visitas.test.mjs` os casos de `lucromarket` (três colunas, `GET /uso/calculo 204` contado, robôs fora, saída das outras unidades inalterada) e o teste estático de `infra/nginx/lucromarket.nativcode.com.br.conf` (formato de log sem IP, referer, consulta nem user agent fora do `map`; `location = /uso/calculo` sem `deny` nem `limit_req`)
+- [x] T057 [P] Acrescentar casos da unidade `lucromarket` em `infra/ci/precisa-publicar.test.mjs`, `infra/ci/empacotar.test.mjs` (cinco arquivos obrigatórios), `infra/ci/smoke.test.mjs` (páginas, `/uso/calculo` 204, `POST` 405), `infra/ci/apps-e2e.test.mjs`, `infra/ci/workflow.test.mjs` e `infra/servidor/publicar.test.mjs` (contracts/publicacao.md)
+- [x] T058 [P] Acrescentar em `infra/servidor/visitas.test.mjs` os casos de `lucromarket` (três colunas, `GET /uso/calculo 204` contado, robôs fora, saída das outras unidades inalterada) e o teste estático de `infra/nginx/lucromarket.nativcode.com.br.conf` (formato de log sem IP, referer, consulta nem user agent fora do `map`; `location = /uso/calculo` sem `deny` nem `limit_req`)
 
 ### Implementação
 
-- [ ] T059 Acrescentar `lucromarket` em `infra/ci/precisa-publicar.mjs`, `infra/ci/empacotar.mjs`, `infra/ci/smoke.mjs`, `infra/ci/apps-e2e.mjs` e `infra/servidor/publicar.mjs` até T057 passar
-- [ ] T060 Acrescentar `lucromarket` em `infra/servidor/visitas.sh` até T058 passar; `shellcheck` sem avisos
-- [ ] T061 [P] Criar `infra/nginx/lucromarket.nativcode.com.br.conf` (cópia autocontida do arquivo do PrintCost com o nome trocado) e `infra/servidor/logrotate-lucromarket`
-- [ ] T062 Atualizar `.github/workflows/principal.yml` (E2E por app, pacote e artefato `pacote-lucromarket`, job `publicar-lucromarket` com grupo `producao-lucromarket`, opções no `workflow_dispatch` e no `reverter`) com as actions fixadas pelo SHA (ADR 0003); `node --test "infra/**/*.test.mjs"` verde
-- [ ] T063 Atualizar `infra/README.md` (seção do LucroMarket com os 12 passos, cada um com fazer, conferir e desfazer; `visitas.sh lucromarket`); registrar em `validation.md`
-- [ ] T064 **(responsável)** Preparar o servidor: passos 1–9 de contracts/publicacao.md (levantamento, DNS `A lucromarket` sem `AAAA`, pasta, `publicar.mjs` novo com SHA-256 antes do merge, certificado, pasta de registros, snapshot autorizado e Nginx com `nginx -t`, logrotate, `visitas.sh`); colar as saídas e registrá-las em `validation.md`
+- [x] T059 Acrescentar `lucromarket` em `infra/ci/precisa-publicar.mjs`, `infra/ci/empacotar.mjs`, `infra/ci/smoke.mjs`, `infra/ci/apps-e2e.mjs` e `infra/servidor/publicar.mjs` até T057 passar
+- [x] T060 Acrescentar `lucromarket` em `infra/servidor/visitas.sh` até T058 passar; `shellcheck` sem avisos
+- [x] T061 [P] Criar `infra/nginx/lucromarket.nativcode.com.br.conf` (cópia autocontida do arquivo do PrintCost com o nome trocado) e `infra/servidor/logrotate-lucromarket`
+- [x] T062 Atualizar `.github/workflows/principal.yml` (E2E por app, pacote e artefato `pacote-lucromarket`, job `publicar-lucromarket` com grupo `producao-lucromarket`, opções no `workflow_dispatch` e no `reverter`) com as actions fixadas pelo SHA (ADR 0003); `node --test "infra/**/*.test.mjs"` verde
+- [x] T063 Atualizar `infra/README.md` (seção do LucroMarket com os 12 passos, cada um com fazer, conferir e desfazer; `visitas.sh lucromarket`); registrar em `validation.md`
+- [x] T064 **(responsável)** Preparar o servidor: passos 1–9 de contracts/publicacao.md (levantamento, DNS `A lucromarket` sem `AAAA`, pasta, `publicar.mjs` novo com SHA-256 antes do merge, certificado, pasta de registros, snapshot autorizado e Nginx com `nginx -t`, logrotate, `visitas.sh`); colar as saídas e registrá-las em `validation.md`
 - [ ] T065 **(responsável)** Abrir o PR, conferir o `verificar` verde, fazer o merge e a primeira publicação (`workflow_dispatch` com `lucromarket`); conferir `/uso/calculo` → 204 e a linha no registro sem IP; registrar o job e o smoke em `validation.md` (SC-013)
 - [ ] T066 **(responsável)** Rollback de verificação (`reverter lucromarket`, depois `publicar lucromarket`), conferindo que as outras unidades não mudaram; `sudo bash visitas.sh lucromarket 7` sem IP nem valores; levantamento depois; registrar em `validation.md` (SC-013, SC-014)
 

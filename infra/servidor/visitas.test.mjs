@@ -1,7 +1,7 @@
-// Métrica de visitas sem IP do ReciboJá, do OrçaPro e do PrintCost (spec 006, T061; spec 007,
-// T076; spec 008, T057; research §17; contracts/publicacao.md).
+// Métrica de visitas sem IP do ReciboJá, do OrçaPro, do PrintCost e do LucroMarket (spec 006,
+// T061; spec 007, T076; spec 008, T057; spec 009, T058; research §17; contracts/publicacao.md).
 //
-// Um script de contagem para as três unidades (só leitura, como o levantamento, com a
+// Um script de contagem para as quatro unidades (só leitura, como o levantamento, com a
 // unidade de uma lista fechada) e, por unidade, o arquivo do Nginx (o formato de log nunca
 // grava IP, user agent, referer nem consulta) e o logrotate. A contagem roda de verdade
 // sobre logs de exemplo (inclusive rotacionados em .gz), apontando o script para uma
@@ -25,6 +25,7 @@ const UNIDADES = [
   { unidade: "reciboja", nome: "ReciboJá", pdf: true, calculos: false },
   { unidade: "orcapro", nome: "OrçaPro", pdf: true, calculos: false },
   { unidade: "printcost", nome: "PrintCost", pdf: false, calculos: true },
+  { unidade: "lucromarket", nome: "LucroMarket", pdf: false, calculos: true },
 ];
 
 const nginxDe = (unidade) => path.join(import.meta.dirname, "..", "nginx", `${unidade}.nativcode.com.br.conf`);
@@ -145,10 +146,10 @@ test("o script antigo, só do ReciboJá, saiu (substituído por visitas.sh)", ()
 
 test("unidade ausente ou fora da lista fechada → código 2 com o uso, nada contado", (t) => {
   const { pasta } = pastaDeLogs(t);
-  for (const args of [[], [""], ["site"], ["precifica"], ["Reciboja"], ["../reciboja"], ["orcapro;id"], ["PrintCost"], ["print-cost"], ["7"], ["7", "orcapro"]]) {
+  for (const args of [[], [""], ["site"], ["precifica"], ["Reciboja"], ["../reciboja"], ["orcapro;id"], ["PrintCost"], ["print-cost"], ["LucroMarket"], ["lucro-market"], ["7"], ["7", "orcapro"]]) {
     const r = contar(pasta, ...args);
     assert.equal(r.status, 2, `${JSON.stringify(args)}: ${r.stdout}${r.stderr}`);
-    assert.match(r.stderr, /uso: visitas\.sh <reciboja\|orcapro\|printcost> \[dias\]/);
+    assert.match(r.stderr, /uso: visitas\.sh <reciboja\|orcapro\|printcost\|lucromarket> \[dias\]/);
     assert.deepEqual(contagens(r.stdout), []);
   }
 });

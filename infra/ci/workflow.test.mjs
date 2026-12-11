@@ -49,6 +49,7 @@ test("o workflow tem os jobs esperados", () => {
     "checagens",
     "e2e",
     "escolher-e2e",
+    "publicar-lucromarket",
     "publicar-orcapro",
     "publicar-precifica",
     "publicar-printcost",
@@ -147,10 +148,10 @@ test("publicar-reciboja: igual ao publicar-precifica, no ambiente production e g
   assert.match(job, /inputs\.unidade == 'todas' \|\| inputs\.unidade == 'reciboja'/);
 });
 
-test("workflow_dispatch e reverter aceitam reciboja, orcapro e printcost", () => {
-  assert.match(texto, /^ {8}options: \[todas, site, site-api, precifica, reciboja, orcapro, printcost\]$/m);
+test("workflow_dispatch e reverter aceitam reciboja, orcapro, printcost e lucromarket", () => {
+  assert.match(texto, /^ {8}options: \[todas, site, site-api, precifica, reciboja, orcapro, printcost, lucromarket\]$/m);
   const pedido = passoCom(jobs().reverter, "name: Pedido");
-  assert.match(pedido, /site \| site-api \| precifica \| reciboja \| orcapro \| printcost\) ;;/);
+  assert.match(pedido, /site \| site-api \| precifica \| reciboja \| orcapro \| printcost \| lucromarket\) ;;/);
 });
 
 test("checagens: shellcheck, pacote e artefato do reciboja", () => {
@@ -223,6 +224,41 @@ test("e2e: desempenho do PrintCost num passo próprio, depois do E2E do app", ()
     /run: pnpm --filter @nativcode\/printcost-web exec playwright test e2e\/desempenho\.spec\.ts --workers=1$/m,
   );
   assert.ok(e2eJob.indexOf("name: E2E") < e2eJob.indexOf("name: Desempenho do PrintCost"));
+});
+
+// ---------------------------------------------------- LucroMarket (spec 009, T057) ---
+
+test("publicar-lucromarket: igual ao publicar-printcost, no ambiente production e grupo próprio", () => {
+  const job = jobs()["publicar-lucromarket"];
+  assert.ok(job, "job publicar-lucromarket ausente");
+  assert.match(job, /^ {4}needs: verificar$/m);
+  assert.match(job, /^ {4}environment: production$/m);
+  assert.match(job, /^ {6}group: producao-lucromarket$/m);
+  assert.match(job, /^ {6}cancel-in-progress: false$/m);
+  assert.match(job, /^ {6}UNIDADE: lucromarket$/m);
+  assert.match(job, /^ {4}steps: \*passos-de-publicacao$/m);
+  assert.match(job, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(job, /inputs\.unidade == 'todas' \|\| inputs\.unidade == 'lucromarket'/);
+});
+
+test("checagens: pacote e artefato do lucromarket", () => {
+  const verificar = jobs().checagens;
+  assert.match(
+    verificar,
+    /node infra\/ci\/empacotar\.mjs lucromarket apps\/lucromarket\/web\/out "\$P\/lucromarket\/lucromarket\.tar\.gz"/,
+  );
+  assert.match(verificar, /name: pacote-lucromarket\n {10}path: \$\{\{ runner\.temp \}\}\/pacotes\/lucromarket\//);
+});
+
+test("e2e: desempenho do LucroMarket num passo próprio, depois do E2E do app", () => {
+  const e2eJob = jobs().e2e;
+  const desempenho = passoCom(e2eJob, "name: Desempenho do LucroMarket");
+  assert.match(desempenho, /if: matrix\.app\.unidade == 'lucromarket'$/m);
+  assert.match(
+    desempenho,
+    /run: pnpm --filter @nativcode\/lucromarket-web exec playwright test e2e\/desempenho\.spec\.ts --workers=1$/m,
+  );
+  assert.ok(e2eJob.indexOf("name: E2E") < e2eJob.indexOf("name: Desempenho do LucroMarket"));
 });
 
 test("ssh da publicação tenta a conexão até 3 vezes (perda intermitente na rede até o VPS)", () => {

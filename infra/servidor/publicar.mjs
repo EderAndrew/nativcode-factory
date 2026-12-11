@@ -23,7 +23,7 @@ import path from "node:path";
 import { setTimeout as esperar } from "node:timers/promises";
 import { gunzipSync } from "node:zlib";
 
-const UNIDADES = ["site", "site-api", "precifica", "reciboja", "orcapro", "printcost"];
+const UNIDADES = ["site", "site-api", "precifica", "reciboja", "orcapro", "printcost", "lucromarket"];
 const RE_COMMIT = /^[0-9a-f]{40}$/;
 const RE_SHA256 = /^[0-9a-f]{64}$/;
 const LIMITE_BYTES = 50 * 1024 * 1024;
@@ -50,6 +50,10 @@ const CONTEUDO_MINIMO = {
   orcapro: { arquivos: ["index.html", "privacidade/index.html", "termos/index.html", "404.html"], pastas: [] },
   // spec 008: sem páginas legais próprias; a 404 do app.
   printcost: { arquivos: ["index.html", "404.html"], pastas: [] },
+  lucromarket: {
+    arquivos: ["index.html", "404.html", "perguntas-frequentes/index.html", "privacidade/index.html", "termos/index.html"],
+    pastas: [],
+  },
   "site-api": { arquivos: ["package.json", "src/servidor.ts"], pastas: ["node_modules"] },
 };
 
