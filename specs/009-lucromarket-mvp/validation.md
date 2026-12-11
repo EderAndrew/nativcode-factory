@@ -1267,3 +1267,30 @@ renew --dry-run --cert-name lucromarket.nativcode.com.br`: "Congratulations, all
 
 Falta, com o responsável: T065 (PR, merge e primeira publicação) e T066 (rollback de
 verificação e levantamento "depois", a comparar com `~/levantamento-antes-lucromarket.txt`).
+
+### T065 — PR, merge e primeira publicação (2026-12-11)
+
+Feitos pelo agente com autorização do responsável nesta sessão ("aguarde o CI e faça o
+merge").
+
+- PR #37 (`009-lucromarket-mvp` → `main`): `checagens`, `escolher-e2e`, `e2e` dos seis
+  apps (inclusive `e2e (lucromarket)`) e `verificar` com sucesso. Merge por squash:
+  `537f155`.
+- Run 48824768749 (push na `main`): `verificar` com sucesso; no `e2e (lucromarket)`, o
+  passo novo "Desempenho do LucroMarket" rodou com sucesso. `publicar-lucromarket`:
+  "Precisa publicar?", "Receber e ativar" e "Smoke test" com sucesso (primeira versão,
+  `537f155`). `publicar-site`, `site-api` e `printcost` também com sucesso.
+- **Achado**: `publicar-precifica`, `publicar-reciboja` e `publicar-orcapro` falharam no
+  primeiro passo ("Versão no ar") com `ssh: connect to host *** port 22: Connection
+timed out`, mesmo com as 3 tentativas do `ssh`: a conexão não chegou ao VPS (sem fail2ban,
+  nenhum `MaxStartups`/descarte no log do `sshd`), e nada foi enviado. As três ficaram na
+  versão anterior (`614386d`) até a reexecução. "Re-run failed jobs": `orcapro` passou,
+  `precifica` e `reciboja` deram o mesmo timeout; reexecutados um de cada vez, os dois
+  passaram. É a perda intermitente na rede até o VPS já vista na spec 008, que aparece
+  quando sete jobs abrem conexões ao mesmo tempo.
+- `estado` depois: as sete unidades em `537f155`; `lucromarket` com 1 versão guardada.
+- De fora, `node infra/ci/smoke.mjs lucromarket`: todas as linhas `ok` (página inicial,
+  perguntas frequentes, privacidade, termos, 404 do app, `/uso/calculo` 204 sem corpo com
+  `no-store` e `POST` 405, 301, certificado até 2027-03-11), "smoke lucromarket: ok".
+- Registro: `… GET /uso/calculo 204 1` (o smoke é robô), sem IP (`grep -cE` de IPv4 → 0)
+  e sem consulta (`grep -c '?'` → 0).
