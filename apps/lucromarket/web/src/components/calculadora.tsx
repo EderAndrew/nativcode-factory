@@ -268,7 +268,11 @@ export function Calculadora() {
           <h2 id="titulo-dados" className="text-xl font-semibold">
             Dados da venda
           </h2>
-          <Button variante="secundaria" onClick={limpar}>
+          <Button
+            variante="fantasma"
+            className="text-texto-suave hover:text-texto"
+            onClick={limpar}
+          >
             <IconeDesfazer />
             Limpar
           </Button>

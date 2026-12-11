@@ -642,3 +642,86 @@ PASS (62) FAIL (0)
 $ pnpm exec prettier --check <arquivos alterados>
 All matched files use Prettier code style!
 ```
+
+## Phase 7 — User Story 8: celular e computador (T039–T040)
+
+Guias consultados antes da tela (2026-12-11): modern-web-guidance
+`2026_11_26-0b45137d` (`css-layout`, §3: flexbox para uma coluna simples, `subgrid` só
+quando é preciso alinhar irmãos; `accessibility`, §5, já lido na Phase 6).
+`gemini-frontend-design`: sem recomendação nova; a referência visual prevalece.
+
+### T039 — Testes
+
+`e2e/us8-dispositivos.spec.ts` (projetos `celular` 320 px, `celular-390` e `computador`
+1440 px; modos "Quanto eu lucro" e "Que preço cobrar"):
+
+- cenário 1: sem rolagem horizontal da página com exemplo, vazio e erro de campo;
+- cenário 2: celular em uma coluna, resultado abaixo de "Dados da venda", `position:
+static`; a partir de 1024 px, duas colunas (proporção entre 0,54 e 0,62, ~ 7/12),
+  resultado `sticky` preso a 16 px do topo ao rolar dentro do formulário, conteúdo longe
+  das bordas (largura máxima);
+- cenário 4: só teclado, desde o início da página (troca de modo por seta): marca, rádio
+  marcado, "Limpar", marketplace, campos na ordem visual, links do rodapé; posições de cima
+  para baixo (no celular, nunca volta para cima); anel `:focus-visible` em cada parada;
+- alvos ≥ 44 × 44 px no celular (`a[href]`, `button`, `input`, `select` visíveis);
+- `<noscript>` com "A calculadora precisa de JavaScript ativado." no HTML servido;
+- axe sem violações nos dois modos.
+
+Falhas da primeira execução, todas do próprio teste (a página já atendia): o percurso de
+teclado começava depois do rádio clicado (agora parte do topo e troca o modo pela seta); o
+`sticky` era medido depois do fim da grade, onde ele se solta por definição (agora rola
+100 px dentro do formulário); o `javaScriptEnabled: false` do Playwright não liga o modo
+"sem scripts" do parser, então o `<noscript>` é conferido no HTML. Cenários 3 (comparação)
+e 5 (troca de tema) ficam para a US4 e a US7.
+
+### T040 — Ajustes e conferência
+
+Pré-verificação pelo agente (MCP `chrome-devtools`, build estático servido por
+`e2e/serve-static.mjs`, tema claro), contra `referencia-visual.png` em 1440 px:
+
+- Confere: cabeçalho, sobretítulo com travessão, título, subtítulo; "Dados da venda" com
+  "Limpar" na linha; três cartões com as grades 2 / 3 / 2 + 3; painel "Lucro líquido
+  estimado" R$ 28,83 e 22,2% de margem, "Como o preço se divide", "Preço de equilíbrio"
+  R$ 92,95 e a nota; duas colunas (~ 7/12 e 5/12) com largura máxima.
+- Diferenças deliberadas da spec vistas: troca de modo, sem "Calcular lucro", explicações
+  dos campos, grupos expansíveis na composição, links do rodapé.
+- **Corrigido**: "Limpar" tinha contorno (variante `secundaria`); na referência é só ícone
+  e texto cinza. Passou para a variante `fantasma` com `text-texto-suave` (hover
+  `text-texto`), ainda secundário e com 44 px; o E2E da US6 confere fundo transparente,
+  borda 0 e altura ≥ 44 px.
+- **Corrigido** (320 px): campos sem ajuda (Marketplace, Embalagem, Outros custos) tinham
+  97 px de altura por causa das linhas vazias do `subgrid` com `gap`. No celular o campo
+  passa a ser uma pilha flex e as linhas vazias somem (`CLASSE_CAMPO`,
+  `CLASSE_LINHA_VAZIA` em `formulario/cartao.tsx`); a partir de `sm` volta o `subgrid`.
+  Depois: 70 px em 320 px; em 1440 px as caixas de cada linha continuam com o mesmo topo
+  (648 / 909 / 1190 / 1333 px).
+- 320 px: uma coluna, `scrollWidth` 320 = largura, resultado depois do formulário.
+- Console: só `GET /favicon.ico` 404 (os ícones entram na T053). Sem violação de CSP.
+- **Achado (para a US7)**: com o sistema no escuro, a página fica clara: o escuro só entra
+  por `data-color-scheme`, que depende da troca de tema (T049). Os dois temas e o
+  contraste no escuro ficam para a US7.
+- **Nota** (research §16, "limitado à altura da janela"): o resultado tem 773 px em 1440 ×
+  900; não foi posto `max-height` com rolagem interna (criaria uma região rolável que
+  precisa de foco). Em janelas mais baixas, a parte de baixo do resultado aparece ao
+  chegar ao fim do formulário, que é mais alto (974 px). Fica para a revisão visual do
+  responsável.
+
+```text
+$ pnpm lint && pnpm typecheck && pnpm test     # apps/lucromarket/web, Node 24
+ESLint: No issues found
+$ tsc --noEmit
+ Test Files  9 passed (9)
+      Tests  193 passed (193)
+
+$ pnpm exec turbo run build --filter=@nativcode/lucromarket-web
+csp-estatica: 4 páginas, 4 hashes
+
+$ pnpm exec playwright test e2e/us8-dispositivos.spec.ts
+  17 passed          # 1 pulado: alvos de toque no computador
+
+$ pnpm exec playwright test                    # todos os E2E do LucroMarket
+  79 passed, 26 skipped
+
+$ pnpm exec prettier --check "apps/lucromarket/web/**/*.{ts,tsx,css,md}"
+All matched files use Prettier code style!
+```

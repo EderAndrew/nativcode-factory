@@ -174,9 +174,19 @@ test('cenário 4: "Limpar" é secundário, com ícone e texto, ao lado de "Dados
   await expect(botao).toBeVisible();
   await expect(botao).toHaveAttribute("type", "button");
   await expect(botao.locator("svg")).toHaveAttribute("aria-hidden", "true");
-  // Secundário: contorno e fundo de cartão (não o fundo da marca do botão principal).
-  await expect(botao).toHaveClass(/border-campo/);
-  await expect(botao).not.toHaveClass(/bg-marca/);
+  // Secundário, como na referência visual: sem fundo nem contorno (variante
+  // `fantasma`), texto suave; nunca o fundo da marca do botão principal.
+  const visual = await botao.evaluate((el) => {
+    const estilo = getComputedStyle(el);
+    return {
+      fundo: estilo.backgroundColor,
+      borda: estilo.borderTopWidth,
+      altura: el.getBoundingClientRect().height,
+    };
+  });
+  expect(visual.fundo).toBe("rgba(0, 0, 0, 0)");
+  expect(visual.borda).toBe("0px");
+  expect(visual.altura).toBeGreaterThanOrEqual(44);
   // Na mesma linha do título "Dados da venda".
   const titulo = secao.getByRole("heading", { name: "Dados da venda" });
   const [caixaTitulo, caixaBotao] = await Promise.all([

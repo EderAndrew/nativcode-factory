@@ -11,7 +11,7 @@ import { Label } from "../ui/label";
 import { Select } from "../ui/select";
 import { CampoNumerico, type EventosCampo } from "./campo-numerico";
 import { idCenario, type CampoNumericoId } from "./campos";
-import { Cartao, GradeCampos } from "./cartao";
+import { Cartao, CLASSE_CAMPO, GradeCampos } from "./cartao";
 
 // Cartões dos modos "Quanto eu lucro" e "Que preço cobrar" (contracts/ui.md, "Campos" e
 // "Por modo"; referência visual): "Marketplace e preço" (ou "Marketplace e margem"),
@@ -37,7 +37,7 @@ export function SeletorMarketplace({
 }) {
   const id = idCenario("marketplace", indice);
   return (
-    <div className="row-span-4 grid min-w-0 grid-rows-subgrid gap-y-1.5">
+    <div className={CLASSE_CAMPO}>
       <Label htmlFor={id} className="self-end">
         Marketplace
       </Label>

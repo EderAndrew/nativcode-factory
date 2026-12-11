@@ -159,8 +159,8 @@ modo (spec US6).
 **Independent Test**: "Quanto eu lucro" e "Que preço cobrar" em 320, 390 e 1440 px, só
 teclado (spec US8).
 
-- [ ] T039 [P] [US8] Escrever `apps/lucromarket/web/e2e/us8-dispositivos.spec.ts`: sem rolagem horizontal da página em 320 px nos modos e estados; uma coluna no celular com o resultado depois do formulário; duas colunas a partir de 1024 px com resultado `sticky`; ordem de foco igual à visual; foco visível; alvos ≥ 44 px no celular; `<noscript>` presente
-- [ ] T040 [US8] Ajustar o layout em `apps/lucromarket/web/src/app/page.tsx`, `globals.css` e cartões do formulário (grades de campos de research §16, largura máxima, `sticky`) até T039 passar; conferir contra `referencia-visual.png` em 1440 px e registrar capturas em `validation.md`
+- [x] T039 [P] [US8] Escrever `apps/lucromarket/web/e2e/us8-dispositivos.spec.ts`: sem rolagem horizontal da página em 320 px nos modos e estados; uma coluna no celular com o resultado depois do formulário; duas colunas a partir de 1024 px com resultado `sticky`; ordem de foco igual à visual; foco visível; alvos ≥ 44 px no celular; `<noscript>` presente
+- [x] T040 [US8] Ajustar o layout em `apps/lucromarket/web/src/app/page.tsx`, `globals.css` e cartões do formulário (grades de campos de research §16, largura máxima, `sticky`) até T039 passar; conferir contra `referencia-visual.png` em 1440 px e registrar capturas em `validation.md`
 
 **Checkpoint**: todas as histórias P1 prontas (exceto o modo de comparação, P2).
 

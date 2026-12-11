@@ -7,6 +7,7 @@ import { IconeAlerta } from "../icones";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { definicao, type CampoNumericoId } from "./campos";
+import { CLASSE_CAMPO, CLASSE_LINHA_VAZIA } from "./cartao";
 
 /** Pausa na digitação que libera a mensagem do campo (research §6). */
 const PAUSA_MS = 1_000;
@@ -26,9 +27,9 @@ export type PropsCampo = EventosCampo & {
 
 /**
  * Campo numérico de contracts/ui.md ("Campos"): rótulo acima, unidade dentro do campo,
- * ajuda curta sempre visível e mensagem de erro abaixo. As quatro partes ocupam quatro
- * linhas de `subgrid`: numa grade de várias colunas os rótulos e as caixas ficam
- * alinhados mesmo com ajudas de tamanhos diferentes.
+ * ajuda curta sempre visível e mensagem de erro abaixo. A partir de `sm`, as quatro
+ * partes ocupam quatro linhas de `subgrid` (`CLASSE_CAMPO`): numa grade de várias colunas
+ * os rótulos e as caixas ficam alinhados mesmo com ajudas de tamanhos diferentes.
  *
  * Guias modern-web-guidance `forms`, `validate-input-after-interaction` e
  * `accessible-error-announcement`: `aria-invalid` começa em "false"; o erro entra no
@@ -54,7 +55,7 @@ export function CampoNumerico({
   const descricao = [unidadeId, ajudaId, erroId].filter(Boolean).join(" ");
 
   return (
-    <div className="row-span-4 grid min-w-0 grid-rows-subgrid gap-y-1.5">
+    <div className={CLASSE_CAMPO}>
       <Label htmlFor={id} className="self-end">
         {def.rotulo}
       </Label>
@@ -84,9 +85,13 @@ export function CampoNumerico({
           {def.ajuda}
         </p>
       ) : (
-        <span aria-hidden="true" />
+        <span aria-hidden="true" className={CLASSE_LINHA_VAZIA} />
       )}
-      {erro && erroId ? <MensagemErro id={erroId} texto={erro} /> : <span />}
+      {erro && erroId ? (
+        <MensagemErro id={erroId} texto={erro} />
+      ) : (
+        <span aria-hidden="true" className={CLASSE_LINHA_VAZIA} />
+      )}
     </div>
   );
 }

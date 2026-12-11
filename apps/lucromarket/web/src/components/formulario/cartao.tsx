@@ -46,6 +46,18 @@ export function Cartao({
 }
 
 /**
+ * Um campo dentro de `GradeCampos` (rótulo, caixa, ajuda, erro). No celular, uma coluna:
+ * pilha simples (flexbox), sem linhas vazias. A partir de `sm`, com várias colunas, quatro
+ * linhas de `subgrid` alinham rótulos e caixas entre colunas (guia `css-layout`: subgrid
+ * só quando é preciso alinhar irmãos; research §16).
+ */
+export const CLASSE_CAMPO =
+  "flex min-w-0 flex-col gap-y-1.5 sm:row-span-4 sm:grid sm:grid-rows-subgrid";
+
+/** Linha vazia do `subgrid` (sem ajuda ou sem erro): some no celular. */
+export const CLASSE_LINHA_VAZIA = "hidden sm:block";
+
+/**
  * Grade dos campos de um cartão: as linhas do `subgrid` de cada campo (rótulo, caixa,
  * ajuda, erro) se alinham entre colunas; entre campos empilhados, 16 px.
  */
