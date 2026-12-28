@@ -1568,19 +1568,19 @@ Nenhuma pendência de código.
 Conferida contra a Constitution ("Definition of Done"); tarefa encerrada pelo
 responsável em 2026-12-06, ciente das pendências marcadas abaixo.
 
-| Item                                                     | Evidência                                                                       | Estado       |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------ |
-| Dor resolvida e critérios de aceitação atendidos         | T077 (FR e cenários cobertos); SC-001, SC-008, SC-009, SC-010, SC-015 pendentes | parcial      |
-| Escopo mínimo e dependências justificadas                | T004, ADR 0009                                                                  | ok           |
-| Identidade própria, fluxo responsivo e acessível         | T020, axe nos E2E, 320 px; verificação manual de acessibilidade não feita       | parcial      |
-| Regras críticas e casos limite testados; fluxo verificado | unit + E2E (SC-016); fluxo em produção no computador e no Android (T076)       | ok           |
-| Lint, typecheck, testes e build                          | T075                                                                            | ok           |
-| Segurança verificada; riscos bloqueadores tratados       | E2E `us6-privacidade`, CSP por página, registro sem IP (T068)                   | ok           |
-| Dados, credenciais e dependências isolados               | exportação estática, sem backend, banco nem segredos (ADR 0009)                 | ok           |
-| ADRs e instruções de execução/deploy atualizados         | T073, T074                                                                      | ok           |
-| Publicação e rollback independentes                      | T068 (SC-011)                                                                   | ok           |
-| Métricas mínimas e hipótese comercial, com privacidade   | contagem diária sem IP (SC-017); hipótese na spec                               | ok           |
-| Smoke test em produção após a publicação                 | T068, T072                                                                      | ok           |
+| Item                                                      | Evidência                                                                       | Estado  |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------- | ------- |
+| Dor resolvida e critérios de aceitação atendidos          | T077 (FR e cenários cobertos); SC-001, SC-008, SC-009, SC-010, SC-015 pendentes | parcial |
+| Escopo mínimo e dependências justificadas                 | T004, ADR 0009                                                                  | ok      |
+| Identidade própria, fluxo responsivo e acessível          | T020, axe nos E2E, 320 px; verificação manual de acessibilidade não feita       | parcial |
+| Regras críticas e casos limite testados; fluxo verificado | unit + E2E (SC-016); fluxo em produção no computador e no Android (T076)        | ok      |
+| Lint, typecheck, testes e build                           | T075                                                                            | ok      |
+| Segurança verificada; riscos bloqueadores tratados        | E2E `us6-privacidade`, CSP por página, registro sem IP (T068)                   | ok      |
+| Dados, credenciais e dependências isolados                | exportação estática, sem backend, banco nem segredos (ADR 0009)                 | ok      |
+| ADRs e instruções de execução/deploy atualizados          | T073, T074                                                                      | ok      |
+| Publicação e rollback independentes                       | T068 (SC-011)                                                                   | ok      |
+| Métricas mínimas e hipótese comercial, com privacidade    | contagem diária sem IP (SC-017); hipótese na spec                               | ok      |
+| Smoke test em produção após a publicação                  | T068, T072                                                                      | ok      |
 
 Pendências que ficam abertas: as da T076 (acima) e a limitação do download no Android do
 responsável.

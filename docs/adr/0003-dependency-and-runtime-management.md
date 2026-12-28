@@ -70,16 +70,16 @@ tipos. A verificação de tipos fica com o `tsc` (`typecheck`).
 
 | Pacote                     | Versão  | Onde                       | Justificativa                                                                              |
 | -------------------------- | ------- | -------------------------- | ------------------------------------------------------------------------------------------ |
-| `turbo`                    | 2.11.13 | raiz                       | Orquestração de tarefas ([ADR 0001](0001-monorepo-turborepo-pnpm.md))                      |
-| `typescript`               | 7.0.2   | raiz                       | Linguagem padrão (Constitution, stack); valida `base.json`                                 |
-| `prettier`                 | 3.9.6   | raiz                       | Formatação única (`pnpm format`, `format:check`)                                           |
-| `eslint`                   | 10.16.0 | `@nativcode/eslint-config` | Motor de lint; erros falham a tarefa (FR-006)                                              |
+| `turbo`                    | 2.11.17 | raiz                       | Orquestração de tarefas ([ADR 0001](0001-monorepo-turborepo-pnpm.md))                      |
+| `typescript`               | 7.1.2   | raiz                       | Linguagem padrão (Constitution, stack); valida `base.json`                                 |
+| `prettier`                 | 3.10.3  | raiz                       | Formatação única (`pnpm format`, `format:check`)                                           |
+| `eslint`                   | 10.17.0 | `@nativcode/eslint-config` | Motor de lint; erros falham a tarefa (FR-006)                                              |
 | `@eslint/js`               | 10.0.1  | `@nativcode/eslint-config` | Regras recomendadas de JavaScript (`js.configs.recommended`)                               |
-| `@babel/eslint-parser`     | 8.0.1   | `@nativcode/eslint-config` | Parser que lê TypeScript 7 (o typescript-eslint não suporta TS 7)                          |
-| `@babel/preset-typescript` | 8.0.1   | `@nativcode/eslint-config` | Sintaxe TypeScript para o parser Babel                                                     |
-| `@babel/core`              | 8.0.1   | `@nativcode/eslint-config` | Peer obrigatório do parser Babel                                                           |
-| `eslint-config-prettier`   | 10.1.8  | `@nativcode/eslint-config` | Desliga regras que conflitam com o Prettier                                                |
-| `eslint-plugin-turbo`      | 2.10.12 | `@nativcode/eslint-config` | `turbo/no-undeclared-env-vars`: variáveis de ambiente declaradas por pacote (modo estrito) |
+| `@babel/eslint-parser`     | 8.1.8   | `@nativcode/eslint-config` | Parser que lê TypeScript 7 (o typescript-eslint não suporta TS 7)                          |
+| `@babel/preset-typescript` | 8.1.8   | `@nativcode/eslint-config` | Sintaxe TypeScript para o parser Babel                                                     |
+| `@babel/core`              | 8.1.9   | `@nativcode/eslint-config` | Peer obrigatório do parser Babel                                                           |
+| `eslint-config-prettier`   | 10.2.0  | `@nativcode/eslint-config` | Desliga regras que conflitam com o Prettier                                                |
+| `eslint-plugin-turbo`      | 2.11.17 | `@nativcode/eslint-config` | `turbo/no-undeclared-env-vars`: variáveis de ambiente declaradas por pacote (modo estrito) |
 
 `@nativcode/typescript-config` não tem dependências.
 
@@ -99,8 +99,8 @@ por resolução de intervalo:
 
 | Pacote                    | Versão       | Trazido por                              | Situação                                                |
 | ------------------------- | ------------ | ---------------------------------------- | ------------------------------------------------------- |
-| `@jridgewell/gen-mapping` | 0.4.0-beta.0 | `@babel/generator@8.1.4` ← `@babel/core` | `latest` é 0.3.13; o Babel 8 exige a 0.4.0-beta.0       |
-| `gensync`                 | 1.0.0-beta.2 | `@babel/core@8.0.1`                      | É a dist-tag `latest` do pacote (não há versão estável) |
+| `@jridgewell/gen-mapping` | 0.4.0-beta.0 | `@babel/generator@8.1.9` ← `@babel/core` | `latest` é 0.3.13; o Babel 8 exige a 0.4.0-beta.0       |
+| `gensync`                 | 1.0.0-beta.2 | `@babel/core@8.1.9`                      | É a dist-tag `latest` do pacote (não há versão estável) |
 
 Aceitas porque estão só na ferramenta de lint (fora de qualquer produto), sem advisory no
 `pnpm audit` e passam pela `trustPolicy`. Removê-las exigiria trocar o parser de lint, sem
@@ -121,6 +121,19 @@ Nenhum `overrides` foi necessário. Risco residual conhecido: nenhum. Detalhes e
 O lockfile foi recriado (decisão do responsável, 2026-12-02) porque a entrada antiga
 `semver@6.3.1` falhava na `trustPolicy`; a recriação deu-se com a política ativa, sem
 exceção.
+
+## Atualização geral de 2026-12-28
+
+Pedida pelo responsável pela NativCode para todas as unidades, sem advisory pendente: é uma
+exceção pontual à regra "nunca para ficar em dia", que continua valendo.
+
+- Mesma major: `next` 16.5.3, `typescript` 7.1.2, `eslint` 10.17.0, Babel 8.1,
+  `eslint-config-prettier` 10.2.0, `eslint-plugin-turbo` e `turbo` 2.11.17, `prettier`
+  3.10.3, `vite` 8.4.6, `@playwright/test` 1.66.1, `@types/react` 19.3.4 e `@types/node`
+  24.19.5.
+- Major: `nodemailer` 10.6.3 → 11.4.1 (`@nativcode/site-api`). A quebra declarada é a
+  recusa de endereços malformados; os do serviço já são validados com Zod.
+- Mantidos: `@types/node` na linha 24 (a do runtime) e pnpm 11.25.0 (a 12 segue adiada).
 
 ## Alternativas
 

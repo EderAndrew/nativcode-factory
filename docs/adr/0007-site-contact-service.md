@@ -25,7 +25,7 @@ ser afetado (FR-019).
 2. **Node 24 com `node:http`**, sem framework, executando `.ts` direto (remoção de tipos
    nativa), sem etapa de build. Desvio do catálogo (NestJS para API dedicada), justificado
    por ser um único endpoint.
-3. **Dependências**: `nodemailer` 10.6.3 (envio SMTP) e `zod` 4.6.7 (validação), versões
+3. **Dependências**: `nodemailer` 11.4.1 (envio SMTP) e `zod` 4.6.7 (validação), versões
    exatas (ADR 0003).
 4. **Segredos e destino** só em variáveis de ambiente, num arquivo do servidor fora do
    repositório (permissão 600), carregado por `node --env-file`. `.env.example` sem
